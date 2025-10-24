@@ -4,37 +4,45 @@ import React from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { MapPin } from "lucide-react";
+import { HEADER_CONFIG } from "./constants";
+import {
+  ACTIONS_WRAPPER,
+  LOCATION_LABEL,
+  LOCATION_LINK,
+  LOGIN_BUTTON,
+  LOGO_WRAPPER,
+  NAV_CONTAINER,
+  NAV_INNER,
+  NAV_LINK_ITEM,
+  NAV_LINKS_LIST,
+  NAV_LINKS_WRAPPER,
+  REGISTER_BUTTON,
+} from "./styles";
 
 export const Header = () => {
   return (
-    <nav className="w-full bg-white shadow-sm border-b border-gray-100 sticky top-0 z-50">
-      <div className="max-w-7xl mx-auto flex items-center justify-between px-6 py-3">
+    <nav className={NAV_CONTAINER}>
+      <div className={NAV_INNER}>
         {/* Logo + Links */}
-        <div className="flex items-center gap-10">
-          <Link href="/" className="flex items-center">
+        <div className={NAV_LINKS_WRAPPER}>
+          <Link href={HEADER_CONFIG.PATHS.HOME} className={LOGO_WRAPPER}>
             <Image
-              src="/logo-inkari.png"
-              alt="Inkari Logo"
+              src={HEADER_CONFIG.LOGO.DEFAULT}
+              alt={HEADER_CONFIG.LOGO.ALT}
               width={130}
               height={150}
               priority
             />
           </Link>
 
-          <ul className="flex items-center gap-15 text-sm font-semibold tracking-wide text-gray-800">
+          <ul className={NAV_LINKS_LIST}>
             <li>
-              <Link
-                href="#"
-                className="font-bold text-lg hover:text-[#5E3E2B] transition-colors duration-200"
-              >
+              <Link href="#" className={NAV_LINK_ITEM}>
                 MENÚ
               </Link>
             </li>
             <li>
-              <Link
-                href="#"
-                className="font-bold text-lg hover:text-[#5E3E2B] transition-colors duration-200"
-              >
+              <Link href="#" className={NAV_LINK_ITEM}>
                 TIENDAS
               </Link>
             </li>
@@ -42,26 +50,15 @@ export const Header = () => {
         </div>
 
         {/* Acciones */}
-        <div className="flex items-center gap-15 text-sm">
-          <Link
-            href="#"
-            className="flex items-center gap-1 text-gray-700 hover:text-[#5E3E2B] transition-colors duration-200"
-          >
+        <div className={ACTIONS_WRAPPER}>
+          <Link href="#" className={LOCATION_LINK}>
             <MapPin size={25} />
-            <span className="font-bold text-lg">Encuentra tu tienda</span>
+            <span className={LOCATION_LABEL}>Encuentra tu tienda</span>
           </Link>
 
-          <button
-            className="px-4 py-1 border border-gray-800 rounded-full font-bold
-             hover:text-[#5E3E2B] hover:border-[#5E3E2B] cursor-pointer
-             transition-all duration-200"
-          >
-            Iniciar sesión
-          </button>
+          <button className={LOGIN_BUTTON}>Iniciar sesión</button>
 
-          <button className="px-4 py-1 bg-black text-white rounded-full font-bold hover:bg-[#92443A] cursor-pointer transition-all duration-200">
-            Regístrate
-          </button>
+          <button className={REGISTER_BUTTON}>Regístrate</button>
         </div>
       </div>
     </nav>
