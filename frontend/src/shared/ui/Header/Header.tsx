@@ -1,66 +1,117 @@
-"use client";
-
-import React from "react";
+import { Button } from "@/components/ui/button";
+import {
+  Sheet,
+  SheetContent,
+  SheetTrigger,
+  SheetTitle,
+} from "@/components/ui/sheet";
+import { Search, Menu } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { MapPin } from "lucide-react";
 import { HEADER_CONFIG } from "./constants";
 import {
-  ACTIONS_WRAPPER,
+  HEADER_CONTAINER,
+  HEADER_INNER,
+  HEADER_LEFT,
+  HEADER_RIGHT,
+  HEADER_ROW,
   LOCATION_LABEL,
   LOCATION_LINK,
   LOGIN_BUTTON,
   LOGO_WRAPPER,
-  NAV_CONTAINER,
-  NAV_INNER,
-  NAV_LINK_ITEM,
-  NAV_LINKS_LIST,
-  NAV_LINKS_WRAPPER,
+  MOBILE_TRIGGER,
+  NAV_DESKTOP,
+  NAV_ITEM,
   REGISTER_BUTTON,
+  SHEET_AUTH_BUTTON,
+  SHEET_BODY,
+  SHEET_CONTENT,
+  SHEET_DIVIDER,
+  SHEET_LINK,
+  SHEET_LOCATION_LINK,
+  SHEET_REGISTER_BUTTON,
 } from "./styles";
+import { VisuallyHidden } from "@radix-ui/react-visually-hidden";
 
-export const Header = () => {
+const Header = () => {
   return (
-    <nav className={NAV_CONTAINER}>
-      <div className={NAV_INNER}>
-        {/* Logo + Links */}
-        <div className={NAV_LINKS_WRAPPER}>
-          <Link href={HEADER_CONFIG.PATHS.HOME} className={LOGO_WRAPPER}>
-            <Image
-              src={HEADER_CONFIG.LOGO.DEFAULT}
-              alt={HEADER_CONFIG.LOGO.ALT}
-              width={130}
-              height={150}
-              priority
-            />
-          </Link>
+    <header className={HEADER_CONTAINER}>
+      <div className={HEADER_INNER}>
+        <div className={HEADER_ROW}>
+          {/* Logo + Desktop Links */}
+          <div className={HEADER_LEFT}>
+            <Link href={HEADER_CONFIG.PATHS.HOME} className={LOGO_WRAPPER}>
+              <Image
+                src={HEADER_CONFIG.LOGO.DEFAULT}
+                alt={HEADER_CONFIG.LOGO.ALT}
+                width={130}
+                height={150}
+                priority
+              />
+            </Link>
 
-          <ul className={NAV_LINKS_LIST}>
-            <li>
-              <Link href="#" className={NAV_LINK_ITEM}>
+            {/* Desktop Navigation */}
+            <nav className={NAV_DESKTOP}>
+              <a href="#menu" className={NAV_ITEM}>
                 MENÚ
-              </Link>
-            </li>
-            <li>
-              <Link href="#" className={NAV_LINK_ITEM}>
+              </a>
+              <a href="#about" className={NAV_ITEM}>
                 TIENDAS
-              </Link>
-            </li>
-          </ul>
-        </div>
+              </a>
+            </nav>
+          </div>
 
-        {/* Acciones */}
-        <div className={ACTIONS_WRAPPER}>
-          <Link href="#" className={LOCATION_LINK}>
-            <MapPin size={25} />
-            <span className={LOCATION_LABEL}>Encuentra tu tienda</span>
-          </Link>
+          {/* Desktop Actions */}
+          <div className={HEADER_RIGHT}>
+            <a href="#" className={LOCATION_LINK}>
+              <Search className="h-5 w-5" />
+              <span className={LOCATION_LABEL}>Encuentra tu tienda</span>
+            </a>
+            <Button variant="outline" className={LOGIN_BUTTON}>
+              Iniciar sesión
+            </Button>
+            <Button className={REGISTER_BUTTON}>Regístrate</Button>
+          </div>
 
-          <button className={LOGIN_BUTTON}>Iniciar sesión</button>
+          {/* Mobile Menu */}
+          <Sheet>
+            <SheetTrigger asChild>
+              <Button size="icon" variant="ghost" className={MOBILE_TRIGGER}>
+                <Menu className="h-6 w-6" />
+              </Button>
+            </SheetTrigger>
+            <SheetContent side="right" className={SHEET_CONTENT}>
+              {/* Título oculto para accesibilidad */}
+              <VisuallyHidden>
+                <SheetTitle>Menú móvil</SheetTitle>
+              </VisuallyHidden>
 
-          <button className={REGISTER_BUTTON}>Regístrate</button>
+              <div className={SHEET_BODY}>
+                <a href="#menu" className={SHEET_LINK}>
+                  MENÚ
+                </a>
+                <a href="#about" className={SHEET_LINK}>
+                  TIENDAS
+                </a>
+                <div className={SHEET_DIVIDER}>
+                  <a href="#" className={SHEET_LOCATION_LINK}>
+                    <Search className="h-5 w-5" />
+                    <span className="font-bold">Encuentra tu tienda</span>
+                  </a>
+                </div>
+                <div className="flex flex-col gap-3 mt-4">
+                  <Button variant="outline" className={SHEET_AUTH_BUTTON}>
+                    Iniciar sesión
+                  </Button>
+                  <Button className={SHEET_REGISTER_BUTTON}>Regístrate</Button>
+                </div>
+              </div>
+            </SheetContent>
+          </Sheet>
         </div>
       </div>
-    </nav>
+    </header>
   );
 };
+
+export default Header;
