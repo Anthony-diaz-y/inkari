@@ -49,6 +49,13 @@
   --color-irish: #5E3E2B;
 
   --font-montserrat: 'Montserrat', sans-serif;
+
+  --color-coffee-cream: oklch(95% 0.02 85);
+  --color-coffee-light: oklch(90% 0.03 85);
+  --color-coffee-accent: oklch(75% 0.15 75);
+  --color-coffee-dark: oklch(30% 0.05 75);
+  --color-coffee-brown: oklch(40% 0.08 75);
+  --color-accent: oklch(75% 0.18 70)
 }
 
 :root {
@@ -128,4 +135,12 @@
   body {
     @apply bg-background text-foreground;
   }
+}
+
+
+.bg-about {
+  background-image: url('/fondo-coffee.png');
+  background-repeat: repeat;
+  background-size: contain; /* o cover si prefieres que se expanda */
+  background-color: #f8ebd8;
 }
