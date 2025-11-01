@@ -55,7 +55,7 @@ const Header = () => {
               <a href="#menu" className={NAV_ITEM}>
                 MENÚ
               </a>
-              <a href="#about" className={NAV_ITEM}>
+              <a href="/store" className={NAV_ITEM}>
                 TIENDAS
               </a>
             </nav>
@@ -90,7 +90,7 @@ const Header = () => {
                 <a href="#menu" className={SHEET_LINK}>
                   MENÚ
                 </a>
-                <a href="#about" className={SHEET_LINK}>
+                <a href="/store" className={SHEET_LINK}>
                   TIENDAS
                 </a>
                 <div className={SHEET_DIVIDER}>
