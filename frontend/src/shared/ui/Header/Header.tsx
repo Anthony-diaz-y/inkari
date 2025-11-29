@@ -56,12 +56,12 @@ const Header = () => {
 
             {/* Desktop Navigation */}
             <nav className={NAV_DESKTOP}>
-              <a href="#menu" className={NAV_ITEM}>
+              <Link href="/menu" className={NAV_ITEM}>
                 MENÚ
-              </a>
-              <a href="/store" className={NAV_ITEM}>
+              </Link>
+              <Link href="/store" className={NAV_ITEM}>
                 TIENDAS
-              </a>
+              </Link>
             </nav>
           </div>
 
@@ -95,17 +95,17 @@ const Header = () => {
               </VisuallyHidden>
 
               <div className={SHEET_BODY}>
-                <a href="#menu" className={SHEET_LINK}>
+                <Link href="/menu" className={SHEET_LINK}>
                   MENÚ
-                </a>
-                <a href="/store" className={SHEET_LINK}>
+                </Link>
+                <Link href="/store" className={SHEET_LINK}>
                   TIENDAS
-                </a>
+                </Link>
                 <div className={SHEET_DIVIDER}>
-                  <a href="#" className={SHEET_LOCATION_LINK}>
+                  <Link href="#" className={SHEET_LOCATION_LINK}>
                     <Search className="h-5 w-5" />
                     <span className="font-bold">Encuentra tu tienda</span>
-                  </a>
+                  </Link>
                 </div>
                 <div className="flex flex-col gap-3 mt-4">
                   <Button variant="outline" className={SHEET_AUTH_BUTTON}>
