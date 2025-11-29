@@ -1,12 +1,17 @@
+"use client";
+
 import React from "react";
+import { usePathname } from "next/navigation";
 import { getLayoutClasses } from "./styles";
 import { LayoutProps } from "./types";
 import Header from "../Header/Header";
 
 export const Layout: React.FC<LayoutProps> = ({ children }) => {
+  const pathname = usePathname();
+  const isAdmin = pathname === "/admin";
   return (
     <div className={getLayoutClasses()}>
-      <Header />
+      {!isAdmin && <Header />}
       <main>{children}</main>
     </div>
   );

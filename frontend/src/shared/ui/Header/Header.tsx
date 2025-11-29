@@ -1,3 +1,6 @@
+"use client";
+
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -34,6 +37,7 @@ import {
 import { VisuallyHidden } from "@radix-ui/react-visually-hidden";
 
 const Header = () => {
+  const router = useRouter();
   return (
     <header className={HEADER_CONTAINER}>
       <div className={HEADER_INNER}>
@@ -67,7 +71,11 @@ const Header = () => {
               <Search className="h-5 w-5" />
               <span className={LOCATION_LABEL}>Encuentra tu tienda</span>
             </a>
-            <Button variant="outline" className={LOGIN_BUTTON}>
+            <Button
+              variant="outline"
+              className={LOGIN_BUTTON}
+              onClick={() => router.push(HEADER_CONFIG.PATHS.ADMIN)}
+            >
               Iniciar sesión
             </Button>
             <Button className={REGISTER_BUTTON}>Regístrate</Button>
