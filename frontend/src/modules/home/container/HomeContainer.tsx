@@ -66,7 +66,7 @@ export const HomeContainer = () => {
             <h2 className="text-4xl font-bold text-foreground mb-2">
               Popular{" "}
               <span className="text-accent relative inline-block">
-                Now
+                Ahora
                 <span className="absolute -bottom-2 left-0 w-full h-1.5 bg-accent rounded-full"></span>
               </span>
             </h2>
