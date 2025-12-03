@@ -14,7 +14,7 @@ export const HomeContainer = () => {
             {/* Texto principal */}
             <div className="relative z-10 text-center md:text-left">
               <h1 className="text-3xl md:text-6xl font-bold text-foreground mb-6 leading-tight">
-                Disfruta tu <span className="text-accent">café</span>
+                Disfruta tu <span className="text-[#5B3C29]">café</span>
                 <br />
                 antes de comenzar el día
               </h1>
@@ -23,12 +23,12 @@ export const HomeContainer = () => {
                 mañana con una taza de café Inkari.
               </p>
               <div className="flex flex-col sm:flex-row gap-4 justify-center md:justify-start">
-                <Button className="w-full sm:w-auto bg-coffee-dark hover:bg-coffee-dark/90 text-coffee-cream h-13 px-8 text-base rounded-full shadow-lg hover:shadow-xl transition-all duration-300 cursor-pointer">
+                <Button className="w-full sm:w-auto border-2 border-[#5B3C29] bg-[#5B3C29] hover:bg-white text-white hover:text-black  h-13 px-8 text-base rounded-full shadow-lg  hover:scale-105 hover:shadow-xl transition-all duration-300 cursor-pointer">
                   Ordenar ahora
                 </Button>
                 <Button
                   variant="outline"
-                  className="w-full sm:w-auto border-2 border-accent text-accent hover:bg-accent/10 h-13 px-8 text-base rounded-full transition-all duration-300 cursor-pointer"
+                  className="w-full sm:w-auto border-2 border-[#5B3C29] hover:bg-[#5B3C29] h-13 px-8 text-base rounded-full hover:scale-105 transition-all duration-300 cursor-pointer"
                 >
                   Ver menú
                 </Button>
@@ -44,13 +44,13 @@ export const HomeContainer = () => {
                   alt="Taza de café con arte latte"
                   className="relative w-full h-full object-cover rounded-full shadow-2xl ring-8 ring-white/50 group-hover:scale-105 transition-transform duration-500"
                 />
-                <Badge className="absolute -top-3 left-1/2 -translate-x-1/2 bg-white text-foreground border-0 px-8 py-3 shadow-xl text-lg font-bold rounded-full hover:scale-110 transition-transform duration-300">
+                <Badge className="absolute -top-3 left-1/2 -translate-x-1/2 bg-white text-foreground border-0 px-8 py-3 shadow-xl text-lg font-bold rounded-full hover:scale-110 transition-transform duration-300 cursor-pointer">
                   Cappuccino
                 </Badge>
-                <Badge className="absolute top-1/4 -right-6 bg-gradient-to-br from-yellow-400 to-yellow-500 text-coffee-dark border-0 px-5 py-3 shadow-xl font-bold flex items-center gap-2 rounded-full hover:scale-110 transition-transform duration-300">
+                <Badge className="absolute top-1/4 -right-6 bg-gradient-to-br from-yellow-400 to-yellow-500 text-coffee-dark border-0 px-5 py-3 shadow-xl font-bold flex items-center gap-2 rounded-full hover:scale-110 transition-transform duration-300 text-xl cursor-pointer">
                   4.8 <Star className="h-5 w-5 fill-white text-white" />
                 </Badge>
-                <Badge className="absolute bottom-16 -left-6 bg-gradient-to-br from-accent to-orange-600 text-white border-0 px-8 py-3 shadow-xl text-xl font-bold rounded-full hover:scale-110 transition-transform duration-300">
+                <Badge className="absolute bottom-16 -left-6 bg-gradient-to-br from-accent to-orange-600 text-white border-0 px-8 py-3 shadow-xl text-xl font-bold rounded-full hover:scale-110 transition-transform duration-300 cursor-pointer">
                   18K
                 </Badge>
               </div>
@@ -65,9 +65,9 @@ export const HomeContainer = () => {
           <div className="mb-10 text-center">
             <h2 className="text-4xl font-bold text-foreground mb-2">
               Popular{" "}
-              <span className="text-accent relative inline-block">
+              <span className="text-[#5B3C29] relative inline-block">
                 Ahora
-                <span className="absolute -bottom-2 left-0 w-full h-1.5 bg-accent rounded-full"></span>
+                <span className="absolute -bottom-2 left-0 w-full h-1.5 bg-[#5B3C29] rounded-full"></span>
               </span>
             </h2>
             <p className="text-muted-foreground mt-3 text-lg">
@@ -144,7 +144,7 @@ export const HomeContainer = () => {
                 <br />
                 Inspirado en las culturas originarias del Perú.
               </h3>
-              <p className="text-muted-foreground mb-8 leading-relaxed text-base">
+              <p className="text-muted-foreground mb-8 leading-relaxed text-[17px]">
                 Inkari es más que una cafetería: es un homenaje a nuestras
                 raíces. Nacida en el corazón del Valle Sagrado, fusionamos el
                 arte del café con la riqueza cultural de las civilizaciones
@@ -152,9 +152,6 @@ export const HomeContainer = () => {
                 nuestros antepasados, con ingredientes seleccionados y una
                 experiencia que conecta tradición y modernidad.
               </p>
-              <Button className="bg-coffee-dark hover:bg-coffee-dark/90 text-coffee-cream h-13 px-8 rounded-full cursor-pointer text-base">
-                Descubre Inkari
-              </Button>
             </div>
           </div>
         </div>

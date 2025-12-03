@@ -257,7 +257,7 @@ export const ProductDialog = ({
               </Button>
               <Button
                 type="submit"
-                className="bg-coffee-dark hover:bg-coffee-dark/90 cursor-pointer"
+                className="bg-[#5D4032] hover:bg-[#5D4032]/90 cursor-pointer"
               >
                 {isEditing ? "Guardar Cambios" : "Crear Producto"}
               </Button>

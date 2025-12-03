@@ -117,7 +117,7 @@ export const AdminContainer = () => {
 
             <Button
               onClick={() => setIsDialogOpen(true)}
-              className="bg-coffee-dark hover:bg-coffee-dark/90 cursor-pointer"
+              className="bg-[#5B3C29] hover:bg-[#5B3C29]/90 cursor-pointer"
             >
               <Plus className="h-4 w-4 mr-2" />
               Agregar Producto
@@ -210,6 +210,7 @@ export const AdminContainer = () => {
                       </TableCell>
                       <TableCell>
                         <Badge
+                          className="text-black font-semibold px-2.5 py-0.5"
                           variant={
                             product.stock < 20 ? "destructive" : "default"
                           }
