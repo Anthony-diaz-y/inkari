@@ -102,7 +102,7 @@ const Header = () => {
                   TIENDAS
                 </Link>
                 <div className={SHEET_DIVIDER}>
-                  <Link href="#" className={SHEET_LOCATION_LINK}>
+                  <Link href="/store/map" className={SHEET_LOCATION_LINK}>
                     <Search className="h-5 w-5" />
                     <span className="font-bold">Encuentra tu tienda</span>
                   </Link>
