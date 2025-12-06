@@ -1,6 +1,6 @@
 import { Request, Response } from "express"
 import { AuthEmail } from "../emails/AuthEmail"
-import User from "../models/User"
+import { User } from "../models"
 import { checkPassword, hashPassword } from "../utils/auth"
 import { generateJWT } from "../utils/jwt"
 import { generateToken } from "../utils/token"
@@ -10,12 +10,15 @@ export class AuthController {
 
   static createAccount = async (req: Request, res: Response) => {
 
-    const { email, password } = req.body
+    const { name, email, password, phone } = req.body
+
+    if (!phone) {
+      res.status(422).json({ error: 'Phone es obligatorio' })
+      return
+    }
 
     const userExists = await User.findOne({
-      where: {
-        email
-      }
+      where: { email }
     })
 
     if (userExists) {
@@ -23,17 +26,31 @@ export class AuthController {
       return
     }
 
+    const phoneExists = await User.findOne({
+      where: { phone }
+    })
+
+    if (phoneExists) {
+      res.status(409).json({ error: 'Phone ya registrado' })
+      return
+    }
+
     try {
-      const user = new User(req.body)
+      const user = new User({ name, email, phone })
       user.password = await hashPassword(password)
       user.token = generateToken()
       await user.save()
 
-      await AuthEmail.sendConfirmationEmail({
-        name: user.name,
-        email: user.email,
-        token: user.token
-      })
+      try {
+        await AuthEmail.sendConfirmationEmail({
+          name: user.name,
+          email: user.email,
+          token: user.token
+        })
+      } catch (mailErr) {
+        console.error('Error enviando email:', mailErr)
+        // No cancelamos la creación; avisamos al front
+      }
 
       res.json('Cuenta creada')
     } catch (error) {
@@ -197,5 +214,22 @@ export class AuthController {
     }
 
     res.json('Password Correcto')
+  }
+
+  static updateProfile = async (req: Request, res: Response) => {
+    const { id } = req.user
+    const { birthYear, address } = req.body
+
+    const user = await User.findByPk(id)
+    if (!user) {
+      res.status(404).json({ error: 'Usuario no encontrado' })
+      return
+    }
+
+    user.birthYear = birthYear ?? user.birthYear
+    user.address = address ?? user.address
+
+    await user.save()
+    res.json('Perfil actualizado')
   }
 }

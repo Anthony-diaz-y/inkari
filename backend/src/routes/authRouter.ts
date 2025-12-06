@@ -14,8 +14,13 @@ router.post('/create-account',
     .notEmpty().withMessage("El nombre no puede ir vacio"),
   body('password')
     .isLength({ min: 8 }).withMessage('El password es muy corto, minimo 8 caracteres'),
+  body('dni')
+    .isLength({ min: 8 }).withMessage('El DNI es muy corto, minimo 8 caracteres'),
   body('email')
     .isEmail().withMessage('Email no valido'),
+  body('phone')
+    .notEmpty().withMessage('El telefono es obligatorio')
+    .isMobilePhone('any').withMessage('Telefono no valido'),
   handleInputErrors,
   AuthController.createAccount
 )
@@ -89,6 +94,14 @@ router.post('/check-password',
     .notEmpty().withMessage('El password es obligatorio'),
   handleInputErrors,
   AuthController.checkPassword
+)
+
+router.put('/profile',
+  authenticate,
+  body('birthYear').optional().isInt({ min: 1900, max: 2100 }).withMessage('Año invalido'),
+  body('address').optional().isString(),
+  handleInputErrors,
+  AuthController.updateProfile
 )
 
 export default router

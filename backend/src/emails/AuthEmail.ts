@@ -9,7 +9,7 @@ type EmailType = {
 export class AuthEmail {
   static sendConfirmationEmail = async (user: EmailType) => {
     const email = await transport.sendMail({
-      from: 'Inkari <admin@inkari.com>',
+      from: 'Inkari <no-reply@inkari.shop>',
       to: user.email,
       subject: 'Inkari - Confirma tu cuenta',
       html: `
@@ -23,7 +23,7 @@ export class AuthEmail {
 
   static sendPasswordResetToken = async (user: EmailType) => {
     const email = await transport.sendMail({
-      from: 'Inkari <admin@Inkari.com>',
+      from: 'Inkari <no-reply@inkari.shop>',
       to: user.email,
       subject: 'Inkari - Reestrablece tu password',
       html: `
