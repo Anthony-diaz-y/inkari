@@ -13,7 +13,7 @@ import { syncDb } from './config/db'
 import authRouter from './routes/authRouter'
 import adminRouter from './routes/admin'
 import clientRouter from './routes/clientRouter'
-//import orderRouter from './routes/orderRouter' // 👈 1. IMPORTA ESTO
+//import orderRouter from './routes/orderRouter' 
 
 const app = express()
 
@@ -40,7 +40,7 @@ app.use('/api/auth', authRouter)
 app.use('/api/admin', adminRouter)
 app.use('/api/upload', uploadRouter)
 app.use('/api/client', clientRouter)
-//app.use('/api/orders', orderRouter) // 👈 2. REGISTRA LA RUTA AQUÍ
+//app.use('/api/orders', orderRouter) // 
 
 // Middleware de manejo de errores
 app.use(errorHandler)
