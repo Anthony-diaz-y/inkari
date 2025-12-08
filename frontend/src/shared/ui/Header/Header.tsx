@@ -108,9 +108,11 @@ const Header = () => {
                   </Link>
                 </div>
                 <div className="flex flex-col gap-3 mt-4">
-                  <Button variant="outline" className={SHEET_AUTH_BUTTON}>
-                    Iniciar sesión
-                  </Button>
+                  <Link href="/admin">
+                    <Button variant="outline" className={SHEET_AUTH_BUTTON}>
+                      Iniciar sesión
+                    </Button>
+                  </Link>
                   <Button className={SHEET_REGISTER_BUTTON}>Regístrate</Button>
                 </div>
               </div>

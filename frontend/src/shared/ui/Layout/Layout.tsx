@@ -8,7 +8,7 @@ import Header from "../Header/Header";
 
 export const Layout: React.FC<LayoutProps> = ({ children }) => {
   const pathname = usePathname();
-  const isAdmin = pathname === "/admin";
+  const isAdmin = pathname?.startsWith("/admin") ?? false;
   return (
     <div className={getLayoutClasses()}>
       {!isAdmin && <Header />}
