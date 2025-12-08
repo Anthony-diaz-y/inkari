@@ -1,3 +1,4 @@
+import 'reflect-metadata' // 👈 ¡IMPORTANTE! Esto debe ir PRIMERO que todo
 import colors from 'colors'
 import server from './server'
 
