@@ -6,7 +6,7 @@ import { AdminSidebar } from "../components/AdminSidebar";
 import { useSidebar } from "../hooks/useSidebar";
 import { ProductosContainer } from "./ProductosContainer";
 import { CategoriasContainer } from "./CategoriasContainer";
-import { ProductosPersonalizadosContainer } from "./ProductosPersonalizadosContainer";
+// import { ProductosPersonalizadosContainer } from "./ProductosPersonalizadosContainer";
 import { DashboardContainer } from "./DashboardContainer";
 
 export const AdminContainer = () => {
@@ -21,7 +21,8 @@ export const AdminContainer = () => {
       case "/admin/categorias":
         return <CategoriasContainer />;
       case "/admin/personalizados":
-        return <ProductosPersonalizadosContainer />;
+        // return <ProductosPersonalizadosContainer />;
+        return <h1>Productos Personalizados - Proximamente</h1>;
       case "/admin/dashboard":
         return <DashboardContainer />;
       default:

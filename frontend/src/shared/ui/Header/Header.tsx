@@ -67,7 +67,7 @@ const Header = () => {
 
           {/* Desktop Actions */}
           <div className={HEADER_RIGHT}>
-            <a href="#" className={LOCATION_LINK}>
+            <a href="/store/map" className={LOCATION_LINK}>
               <Search className="h-5 w-5" />
               <span className={LOCATION_LABEL}>Encuentra tu tienda</span>
             </a>

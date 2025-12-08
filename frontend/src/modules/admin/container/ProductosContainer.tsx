@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Plus, Search, Edit, Trash2, Coffee } from "lucide-react";
+import { Plus, Search, Edit, Trash2, Coffee, Power, PowerOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
@@ -23,19 +23,21 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Product } from "../types/product.types";
 import { CATEGORIES } from "../constants/product.constants";
-import { useProducts } from "../hooks/useProducts";
-import { useProductFilters } from "../hooks/useProductFilters";
+import { useProducts } from "../hooks/Product/useProducts";
+import { useProductFilters } from "../hooks/Product/useProductFilters";
 import { calculateTotalStock } from "../utils/product.utils";
 import { ProductDialog } from "../components/ProductDialog";
 import { DeleteDialog } from "../components/DeleteDialog";
 
 export const ProductosContainer = () => {
-  const { products, saveProduct, deleteProduct } = useProducts();
+  const { products, saveProduct, deleteProduct, toggleProductActive } = useProducts();
   const {
     searchQuery,
     setSearchQuery,
     categoryFilter,
     setCategoryFilter,
+    statusFilter,
+    setStatusFilter,
     filteredProducts,
   } = useProductFilters(products);
 
@@ -104,6 +106,17 @@ export const ProductosContainer = () => {
             </SelectContent>
           </Select>
 
+          <Select value={statusFilter} onValueChange={setStatusFilter}>
+            <SelectTrigger className="w-full bg-[#FBF9F4] md:w-[200px]">
+              <SelectValue placeholder="Todos los estados" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Todos los estados</SelectItem>
+              <SelectItem value="active">Activos</SelectItem>
+              <SelectItem value="inactive">Inactivos</SelectItem>
+            </SelectContent>
+          </Select>
+
           <Button
             onClick={() => setIsDialogOpen(true)}
             className="bg-[#5B3C29] hover:bg-[#5B3C29]/90 cursor-pointer"
@@ -114,7 +127,7 @@ export const ProductosContainer = () => {
         </div>
 
         {/* Stats */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-6">
+        <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mt-6">
           <div className="text-center p-3 bg-[#F2EDE3] rounded-lg">
             <p className="text-2xl font-bold text-[#342419]">
               {products.length}
@@ -128,10 +141,16 @@ export const ProductosContainer = () => {
             <p className="text-sm text-[#857162]">Mostrados</p>
           </div>
           <div className="text-center p-3 bg-[#F2EDE3] rounded-lg">
-            <p className="text-2xl font-bold text-[#342419]">
-              {CATEGORIES.length}
+            <p className="text-2xl font-bold text-green-700">
+              {products.filter((p) => p.isActive).length}
             </p>
-            <p className="text-sm text-[#857162]">Categorías</p>
+            <p className="text-sm text-[#857162]">Activos</p>
+          </div>
+          <div className="text-center p-3 bg-[#F2EDE3] rounded-lg">
+            <p className="text-2xl font-bold text-gray-600">
+              {products.filter((p) => !p.isActive).length}
+            </p>
+            <p className="text-sm text-[#857162]">Inactivos</p>
           </div>
           <div className="text-center p-3 bg-[#F2EDE3] rounded-lg">
             <p className="text-2xl font-bold text-[#342419]">
@@ -153,13 +172,14 @@ export const ProductosContainer = () => {
                 <TableHead className="text-[#847062]">Categoría</TableHead>
                 <TableHead className="text-[#847062]">Precio</TableHead>
                 <TableHead className="text-[#847062]">Stock</TableHead>
+                <TableHead className="text-[#847062]">Estado</TableHead>
                 <TableHead className="text-[#847062]">Acciones</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {filteredProducts.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={6} className="text-center py-8">
+                  <TableCell colSpan={7} className="text-center py-8">
                     <p className="text-muted-foreground">
                       No se encontraron productos
                     </p>
@@ -207,8 +227,37 @@ export const ProductosContainer = () => {
                         {product.stock} und.
                       </Badge>
                     </TableCell>
+                    <TableCell>
+                      <Badge
+                        variant={product.isActive ? "default" : "secondary"}
+                        className={
+                          product.isActive
+                            ? "bg-green-100 text-green-800 hover:bg-green-100"
+                            : "bg-gray-100 text-gray-600 hover:bg-gray-100"
+                        }
+                      >
+                        {product.isActive ? "Activo" : "Inactivo"}
+                      </Badge>
+                    </TableCell>
                     <TableCell className="text-right">
                       <div className="flex gap-2 justify-end">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => toggleProductActive(product.id)}
+                          title={product.isActive ? "Desactivar producto" : "Activar producto"}
+                          className={
+                            product.isActive
+                              ? "hover:bg-orange-50 hover:text-orange-600"
+                              : "hover:bg-green-50 hover:text-green-600"
+                          }
+                        >
+                          {product.isActive ? (
+                            <PowerOff className="h-4 w-4" />
+                          ) : (
+                            <Power className="h-4 w-4" />
+                          )}
+                        </Button>
                         <Button
                           variant="outline"
                           size="sm"

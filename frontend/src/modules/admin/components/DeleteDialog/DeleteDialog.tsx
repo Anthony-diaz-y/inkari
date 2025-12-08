@@ -8,12 +8,17 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Product } from "../../types/product.types";
+
+interface DeleteableItem {
+  id: string;
+  name: string;
+}
 
 interface DeleteDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  product: Product | null;
+  product: DeleteableItem | null;
+  itemType?: string; // Tipo de item para el mensaje (ej: "producto", "categoría", etc.)
   onConfirm: () => void;
 }
 
@@ -21,6 +26,7 @@ export const DeleteDialog = ({
   open,
   onOpenChange,
   product,
+  itemType = "producto",
   onConfirm,
 }: DeleteDialogProps) => {
   const handleConfirm = () => {
@@ -34,7 +40,7 @@ export const DeleteDialog = ({
         <AlertDialogHeader>
           <AlertDialogTitle>¿Estás seguro?</AlertDialogTitle>
           <AlertDialogDescription>
-            Esta acción eliminará permanentemente el producto{" "}
+            Esta acción eliminará permanentemente el {itemType}{" "}
             <span className="font-semibold text-foreground">
               "{product?.name}"
             </span>

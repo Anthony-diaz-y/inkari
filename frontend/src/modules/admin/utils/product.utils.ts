@@ -3,7 +3,8 @@ import { Product } from "../types/product.types";
 export const filterProducts = (
   products: Product[],
   searchQuery: string,
-  categoryFilter: string
+  categoryFilter: string,
+  statusFilter: string = "all"
 ): Product[] => {
   return products.filter((product) => {
     const matchesSearch =
@@ -13,7 +14,12 @@ export const filterProducts = (
     const matchesCategory =
       categoryFilter === "all" || product.category === categoryFilter;
 
-    return matchesSearch && matchesCategory;
+    const matchesStatus =
+      statusFilter === "all" ||
+      (statusFilter === "active" && product.isActive) ||
+      (statusFilter === "inactive" && !product.isActive);
+
+    return matchesSearch && matchesCategory && matchesStatus;
   });
 };
 

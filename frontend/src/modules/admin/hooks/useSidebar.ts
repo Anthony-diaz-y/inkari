@@ -10,11 +10,9 @@ let isInitialized = false;
 
 // Función para obtener el estado inicial de forma segura
 const getInitialState = (): boolean => {
-  // Solo en el cliente y si ya está inicializado, usar el valor global
   if (typeof window !== "undefined" && globalSidebarState !== null) {
     return globalSidebarState;
   }
-  // Siempre false por defecto (servidor o primera carga)
   return false;
 };
 
@@ -43,8 +41,6 @@ export const useSidebar = () => {
         }
       }
       
-      // Solo sincronizar si el valor global es diferente al estado actual
-      // Esto solo pasa en la primera carga cuando el estado inicial era false
       if (globalSidebarState !== null && globalSidebarState !== isCollapsed) {
         setIsCollapsed(globalSidebarState);
       }
