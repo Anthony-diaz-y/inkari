@@ -16,5 +16,6 @@ export const productSchema: z.ZodType<ProductFormValues> = z.object({
   image: z
     .union([z.string().url("Debe ser una URL válida"), z.literal("")])
     .optional(),
+  isActive: z.boolean().default(false),
 });
 

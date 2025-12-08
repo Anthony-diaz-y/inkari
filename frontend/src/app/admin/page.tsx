@@ -1,5 +1,5 @@
-import { AdminContainer } from "@/modules/admin";
+import { redirect } from "next/navigation";
 
 export default function Admin() {
-  return <AdminContainer />;
+  redirect("/admin/productos");
 }

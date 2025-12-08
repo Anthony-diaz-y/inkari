@@ -67,7 +67,7 @@ const Header = () => {
 
           {/* Desktop Actions */}
           <div className={HEADER_RIGHT}>
-            <a href="#" className={LOCATION_LINK}>
+            <a href="/store/map" className={LOCATION_LINK}>
               <Search className="h-5 w-5" />
               <span className={LOCATION_LABEL}>Encuentra tu tienda</span>
             </a>
@@ -108,9 +108,11 @@ const Header = () => {
                   </Link>
                 </div>
                 <div className="flex flex-col gap-3 mt-4">
-                  <Button variant="outline" className={SHEET_AUTH_BUTTON}>
-                    Iniciar sesión
-                  </Button>
+                  <Link href="/admin">
+                    <Button variant="outline" className={SHEET_AUTH_BUTTON}>
+                      Iniciar sesión
+                    </Button>
+                  </Link>
                   <Button className={SHEET_REGISTER_BUTTON}>Regístrate</Button>
                 </div>
               </div>
