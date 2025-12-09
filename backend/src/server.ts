@@ -13,7 +13,7 @@ import { syncDb } from './config/db'
 import authRouter from './routes/authRouter'
 import adminRouter from './routes/admin'
 import clientRouter from './routes/clientRouter'
-//import orderRouter from './routes/orderRouter' 
+//import orderRouter from './routes/orderRouter' //
 
 const app = express()
 
