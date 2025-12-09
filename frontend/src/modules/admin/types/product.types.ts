@@ -6,6 +6,7 @@ export interface Product {
   price: number;
   stock: number;
   image?: string;
+  isActive: boolean;
 }
 
 export type ProductFormValues = Omit<Product, "id">;

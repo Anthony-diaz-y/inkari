@@ -10,6 +10,7 @@ export const initialProducts: Product[] = [
     price: 3.5,
     stock: 50,
     image: "https://images.unsplash.com/photo-1510591509098-f4fdc6d0ff04?w=400",
+    isActive: true,
   },
   {
     id: "2",
@@ -19,6 +20,7 @@ export const initialProducts: Product[] = [
     price: 4.5,
     stock: 45,
     image: "https://images.unsplash.com/photo-1572442388796-11668a67e53d?w=400",
+    isActive: true,
   },
   {
     id: "3",
@@ -29,6 +31,7 @@ export const initialProducts: Product[] = [
     price: 15.99,
     stock: 30,
     image: "https://images.unsplash.com/photo-1559056199-641a0ac8b55e?w=400",
+    isActive: true,
   },
   {
     id: "4",
@@ -38,6 +41,7 @@ export const initialProducts: Product[] = [
     price: 5.0,
     stock: 40,
     image: "https://images.unsplash.com/photo-1485808191679-5f86510681a2?w=400",
+    isActive: true,
   },
   {
     id: "5",
@@ -47,6 +51,7 @@ export const initialProducts: Product[] = [
     price: 4.75,
     stock: 35,
     image: "https://images.unsplash.com/photo-1517487881594-2787fef5ebf7?w=400",
+    isActive: true,
   },
   {
     id: "6",
@@ -56,6 +61,7 @@ export const initialProducts: Product[] = [
     price: 5.5,
     stock: 38,
     image: "https://images.unsplash.com/photo-1461023058943-07fcbe16d735?w=400",
+    isActive: false,
   },
   {
     id: "7",
@@ -65,6 +71,7 @@ export const initialProducts: Product[] = [
     price: 3.25,
     stock: 25,
     image: "https://images.unsplash.com/photo-1555507036-ab1f4038808a?w=400",
+    isActive: true,
   },
   {
     id: "8",
@@ -74,6 +81,7 @@ export const initialProducts: Product[] = [
     price: 3.75,
     stock: 20,
     image: "https://images.unsplash.com/photo-1607920591413-4ec007e70023?w=400",
+    isActive: false,
   },
   {
     id: "9",
@@ -83,6 +91,7 @@ export const initialProducts: Product[] = [
     category: "Café Molido",
     price: 12.99,
     stock: 28,
+    isActive: true,
   },
   {
     id: "10",
@@ -91,7 +100,8 @@ export const initialProducts: Product[] = [
     category: "Bebidas Calientes",
     price: 5.25,
     stock: 42,
-    image: "https://images.unsplash.com/photo-1578374173705-0a63902e9d7a?w=400",
+    image: "",
+    isActive: true,
   },
   {
     id: "11",
@@ -101,6 +111,7 @@ export const initialProducts: Product[] = [
     price: 3.75,
     stock: 55,
     image: "https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?w=400",
+    isActive: true,
   },
   {
     id: "12",
@@ -109,6 +120,7 @@ export const initialProducts: Product[] = [
     category: "Bebidas Calientes",
     price: 4.25,
     stock: 30,
+    isActive: false,
   },
   {
     id: "13",
@@ -117,6 +129,7 @@ export const initialProducts: Product[] = [
     category: "Café en Grano",
     price: 18.99,
     stock: 22,
+    isActive: true,
   },
   {
     id: "14",
@@ -126,6 +139,7 @@ export const initialProducts: Product[] = [
     price: 2.99,
     stock: 32,
     image: "https://images.unsplash.com/photo-1607958996333-41aef7caefaa?w=400",
+    isActive: true,
   },
   {
     id: "15",
@@ -135,6 +149,7 @@ export const initialProducts: Product[] = [
     price: 24.99,
     stock: 15,
     image: "https://images.unsplash.com/photo-1611564308894-33e9e05e47ea?w=400",
+    isActive: false,
   },
 ];
 

@@ -1,8 +1,8 @@
 import { useState, useCallback } from "react";
 import { toast } from "sonner";
-import { Product } from "../types/product.types";
-import { initialProducts } from "../adapters/product.adapter";
-import { generateProductId } from "../utils/product.utils";
+import { Product } from "../../types/product.types";
+import { initialProducts } from "../../adapters/product.adapter";
+import { generateProductId } from "../../utils/product.utils";
 
 export const useProducts = (initialData: Product[] = initialProducts) => {
   const [products, setProducts] = useState<Product[]>(initialData);
@@ -28,6 +28,30 @@ export const useProducts = (initialData: Product[] = initialProducts) => {
     toast.success("Producto eliminado exitosamente");
   }, []);
 
+  const toggleProductActive = useCallback((productId: string) => {
+    let shouldShowToast = false;
+    let newIsActive = false;
+    
+    setProducts((prev) => {
+      const product = prev.find((p) => p.id === productId);
+      if (product) {
+        newIsActive = !product.isActive;
+        shouldShowToast = true;
+        return prev.map((p) =>
+          p.id === productId ? { ...p, isActive: newIsActive } : p
+        );
+      }
+      return prev;
+    });
+    
+    // Mostrar el toast fuera del updater para evitar duplicados en StrictMode
+    if (shouldShowToast) {
+      toast.success(
+        `Producto ${newIsActive ? "activado" : "desactivado"} exitosamente`
+      );
+    }
+  }, []);
+
   const saveProduct = useCallback(
     (product: Product | Omit<Product, "id">) => {
       if ("id" in product) {
@@ -44,6 +68,7 @@ export const useProducts = (initialData: Product[] = initialProducts) => {
     addProduct,
     updateProduct,
     deleteProduct,
+    toggleProductActive,
     saveProduct,
     setProducts,
   };

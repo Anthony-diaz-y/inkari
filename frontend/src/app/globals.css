@@ -110,7 +110,10 @@
 @theme inline {
   /* Fuentes */
   --font-sans: 'Montserrat', sans-serif;
-  --font-mono: var(--font-geist-mono); /* Mantener la fuente mono predeterminada o la cambiamos mas adelante*/
+  --font-mono: var(--font-geist-mono);
+  --font-poppins: 'Poppins', sans-serif;
+  --font-nunito: 'Nunito Sans', sans-serif;
+  --font-roboto: 'Roboto', sans-serif;
 
   /* Colores principales */
   --color-background: var(--background);
@@ -191,4 +194,9 @@
   background-repeat: repeat;
   background-size: contain;
   background-color: #f8ebd8;
+}
+
+/* BACKGROUND AUTH */
+@theme {
+  --background-image-auth: url('/banner-auth.jpeg');
 }

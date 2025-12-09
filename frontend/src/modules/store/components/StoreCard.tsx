@@ -1,4 +1,5 @@
 import { MapPin, Clock } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
 interface Schedule {
   day: string;
@@ -24,8 +25,8 @@ export function StoreCard({ name, address, schedule, image, mapUrl }: StoreCardP
       </div>
 
       {/* Contenido */}
-      <div className="p-6">
-        <h3 className="text-2xl font-semibold text-[#1e3932] mb-3">{name}</h3>
+      <div className="p-6 ">
+        <h3 className="text-2xl text-center font-semibold text-[#1e3932] mb-3">{name}</h3>
 
         <p className="flex items-center text-gray-600 mb-2">
           <MapPin className="h-5 w-5 text-accent mr-2" />
@@ -46,14 +47,22 @@ export function StoreCard({ name, address, schedule, image, mapUrl }: StoreCardP
           </ul>
         </div>
 
-        <a
-          href={mapUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-block bg-coffee-dark hover:bg-coffee-dark/90 text-coffee-cream px-6 py-2 rounded-full font-medium  transition-colors"
-        >
-          Ver ubicación
-        </a>
+        <div className="flex flex-col gap-3 mt-4">
+            <a 
+              href={mapUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-block  px-6 py-2 rounded-full font-medium "
+            >
+              <Button className="w-full sm:w-auto border-2 border-[#5B3C29] bg-[#5B3C29] hover:bg-white text-white hover:text-black  h-13 px-8 text-base rounded-full shadow-lg cursor-pointer">
+                Ver ubicación
+                </Button>
+              
+            </a>
+                  
+        </div>
+
+        
       </div>
     </div>
   );
