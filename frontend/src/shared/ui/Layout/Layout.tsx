@@ -1,14 +1,19 @@
+"use client";
+
 import React from "react";
-import Header from "../Header/Header";
+import { usePathname } from "next/navigation";
+import { Toaster } from "sonner";
 import { getLayoutClasses } from "./styles";
 import { LayoutProps } from "./types";
 
-export const Layout: React.FC<LayoutProps> = async ({ children }) => {
+export const Layout: React.FC<LayoutProps> = ({ children }) => {
+  const pathname = usePathname();
+  const isAdmin = pathname?.startsWith("/admin") ?? false;
   return (
     <div className={getLayoutClasses()}>
-      <Header />
-      {/* {pathname.includes("/auth") ? null : } */}
+      {!isAdmin && <Header />}
       <main>{children}</main>
+      <Toaster />
     </div>
   );
 };

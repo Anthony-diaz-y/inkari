@@ -11,7 +11,7 @@ const ProductCard = ({
 }: ProductCardProps) => {
   return (
     <div className="bg-card rounded-3xl p-6 shadow-lg hover:shadow-2xl transition-all duration-300 hover:-translate-y-2 group">
-      <div className="relative mb-4 rounded-2xl overflow-hidden aspect-square ring-2 ring-transparent group-hover:ring-accent/30 transition-all duration-300">
+      <div className="relative mb-4 rounded-2xl overflow-hidden aspect-square transition-all duration-300">
         <img
           src={image}
           alt={name}

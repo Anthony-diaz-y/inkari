@@ -5,5 +5,6 @@ export const HEADER_CONFIG = {
   },
   PATHS: {
     HOME: '/',
+    ADMIN: '/admin'
   },
 } as const;

@@ -1,3 +1,6 @@
+"use client";
+
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -35,12 +38,8 @@ import { VisuallyHidden } from "@radix-ui/react-visually-hidden";
 import { User } from "@/modules/auth/schemas";
 import { verifySession } from "@/modules/auth/dal/dal";
 
-interface Props {
-  user?: User | null;
-}
-
-const Header = async () => {
-  // const { user } = await verifySession();
+const Header = () => {
+  const router = useRouter();
   return (
     <header className={HEADER_CONTAINER}>
       <div className={HEADER_INNER}>
@@ -70,11 +69,15 @@ const Header = async () => {
 
           {/* Desktop Actions */}
           <div className={HEADER_RIGHT}>
-            <a href="#" className={LOCATION_LINK}>
+            <a href="/store/map" className={LOCATION_LINK}>
               <Search className="h-5 w-5" />
               <span className={LOCATION_LABEL}>Encuentra tu tienda</span>
             </a>
-            <Button variant="outline" className={LOGIN_BUTTON}>
+            <Button
+              variant="outline"
+              className={LOGIN_BUTTON}
+              onClick={() => router.push(HEADER_CONFIG.PATHS.ADMIN)}
+            >
               Iniciar sesión
             </Button>
             <Button className={REGISTER_BUTTON}>Regístrate</Button>
@@ -101,15 +104,17 @@ const Header = async () => {
                   TIENDAS
                 </Link>
                 <div className={SHEET_DIVIDER}>
-                  <Link href="#" className={SHEET_LOCATION_LINK}>
+                  <Link href="/store/map" className={SHEET_LOCATION_LINK}>
                     <Search className="h-5 w-5" />
                     <span className="font-bold">Encuentra tu tienda</span>
                   </Link>
                 </div>
                 <div className="flex flex-col gap-3 mt-4">
-                  <Button variant="outline" className={SHEET_AUTH_BUTTON}>
-                    Iniciar sesión
-                  </Button>
+                  <Link href="/admin">
+                    <Button variant="outline" className={SHEET_AUTH_BUTTON}>
+                      Iniciar sesión
+                    </Button>
+                  </Link>
                   <Button className={SHEET_REGISTER_BUTTON}>Regístrate</Button>
                 </div>
                 {/* <div>{user?.name}</div> */}
