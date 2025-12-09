@@ -35,6 +35,8 @@ import {
   SHEET_REGISTER_BUTTON,
 } from "./styles";
 import { VisuallyHidden } from "@radix-ui/react-visually-hidden";
+import { User } from "@/modules/auth/schemas";
+import { verifySession } from "@/modules/auth/dal/dal";
 
 const Header = () => {
   const router = useRouter();
@@ -115,6 +117,7 @@ const Header = () => {
                   </Link>
                   <Button className={SHEET_REGISTER_BUTTON}>Regístrate</Button>
                 </div>
+                {/* <div>{user?.name}</div> */}
               </div>
             </SheetContent>
           </Sheet>
