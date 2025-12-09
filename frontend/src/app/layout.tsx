@@ -1,7 +1,7 @@
+import { Layout } from "@/shared/ui/Layout/Layout";
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
-import { Layout } from "@/shared/ui/Layout/Layout";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -14,10 +14,12 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Inkari",
+  title: "Inkari - Tu Cafetería en Línea",
+  description:
+    "Bienvenido a Inkari, tu cafetería en línea donde puedes explorar y ordenar tus bebidas favoritas con facilidad.",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;

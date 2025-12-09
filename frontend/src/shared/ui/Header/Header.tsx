@@ -32,8 +32,15 @@ import {
   SHEET_REGISTER_BUTTON,
 } from "./styles";
 import { VisuallyHidden } from "@radix-ui/react-visually-hidden";
+import { User } from "@/modules/auth/schemas";
+import { verifySession } from "@/modules/auth/dal/dal";
 
-const Header = () => {
+interface Props {
+  user?: User | null;
+}
+
+const Header = async () => {
+  // const { user } = await verifySession();
   return (
     <header className={HEADER_CONTAINER}>
       <div className={HEADER_INNER}>
@@ -105,6 +112,7 @@ const Header = () => {
                   </Button>
                   <Button className={SHEET_REGISTER_BUTTON}>Regístrate</Button>
                 </div>
+                {/* <div>{user?.name}</div> */}
               </div>
             </SheetContent>
           </Sheet>
