@@ -1,9 +1,9 @@
-"use server";
+'use server';
 
-import { cookies } from "next/headers";
-import { redirect } from "next/navigation";
+import { cookies } from 'next/headers';
+import { redirect } from 'next/navigation';
 
-export async function logout() {
-  (await cookies()).delete("INKARI_TOKEN");
-  redirect("/auth/login");
+export async function logoutUser() {
+	(await cookies()).delete('INKARI_TOKEN');
+	redirect('/');
 }
