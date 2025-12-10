@@ -30,7 +30,9 @@
 		"react-hook-form": "^7.67.0",
 		"react-icons": "^5.5.0",
 		"react-leaflet": "^5.0.0",
+		"react-otp-input": "^3.1.1",
 		"react-toastify": "^11.0.5",
+		"react-verification-input": "^4.2.2",
 		"sonner": "^2.0.7",
 		"tailwind-merge": "^3.3.1",
 		"zod": "^4.1.13"

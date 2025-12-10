@@ -1,83 +1,50 @@
-"use client";
-
-import { confirmAccount } from "../actions/confirm-account-action";
-import { startTransition, useActionState, useEffect, useState } from "react";
-import { toast } from "react-toastify";
-import { useRouter } from "next/navigation";
-import {
-  InputOTP,
-  InputOTPGroup,
-  InputOTPSeparator,
-  InputOTPSlot,
-} from "@/components/ui/input-otp";
+'use client'
+import { useState, useTransition } from 'react'
+import { useRouter } from 'next/navigation'
+import { toast } from 'sonner' 
+// 1. Importas el componente de la librería
+import VerificationInput from "react-verification-input";
+import { confirmAccount } from '../actions/confirm-account-action' 
 
 export default function ConfirmAccountForm() {
-  const router = useRouter();
-  const [isComplete, setIsComplete] = useState(false);
-  const [token, setToken] = useState("");
+    const router = useRouter()
+    const [isPending, startTransition] = useTransition()
 
-  const confirmAccountWithToken = confirmAccount.bind(null, token);
-  const [state, dispatch, isPending] = useActionState(confirmAccountWithToken, {
-    errors: [],
-    success: "",
-  });
+    const handleComplete = (value: string) => {
+        startTransition(async () => {
+            const result = await confirmAccount(value, { errors: [], success: '' })
 
-  useEffect(() => {
-    if (isComplete) {
-      startTransition(() => {
-        dispatch();
-      });
-    }
-  }, [isComplete]);
+            if (result.errors.length > 0) {
+                toast.error(result.errors[0])
+                return
+            }
 
-  useEffect(() => {
-    if (state.errors) {
-      state.errors.forEach((err) => {
-        toast.error(err);
-      });
+            if (result.success) {
+                toast.success(result.success)
+                router.push('/auth/login')
+            }
+        })
     }
 
-    if (state.success) {
-      toast.success(state.success, {
-        onClose: () => {
-          router.push("/auth/login");
-        },
-      });
-    }
-  }, [state]);
+    return (
+        <div className="flex flex-col items-center gap-4 mt-10">
+            <h2 className="text-2xl font-bold">Confirma tu cuenta</h2>
+            <p className="mb-4">Ingresa el código que te enviamos por correo</p>
 
-  const handleChange = (token: string) => {
-    setIsComplete(false);
-    setToken(token);
-  };
+            {/* 2. Usas el componente aquí */}
+            <VerificationInput
+                onComplete={handleComplete}
+                length={6}
+                placeholder="" // Dejar vacío para que se vea limpio
+                classNames={{
+                    container: "h-14", // Altura del contenedor
+                    character: "bg-white border border-gray-300 rounded-md flex items-center justify-center text-xl font-bold", // Estilo de cada cajita
+                    characterInactive: "bg-gray-100", // Estilo cuando no está seleccionada
+                    characterSelected: "border-orange-500 ring-2 ring-orange-200", // Estilo al escribir (color café/naranja)
+                }}
+            />
 
-  const handleComplete = () => {
-    setIsComplete(true);
-  };
-  // className="h-10 w-10 border border-gray-300 shadow rounded-lg placeholder-white text-center"
-  return (
-    <>
-      <div className="flex justify-center gap-5 my-10">
-        <InputOTP
-          maxLength={6}
-          value={token}
-          onChange={handleChange}
-          onComplete={handleComplete}
-        >
-          <InputOTPGroup>
-            <InputOTPSlot className="border border-primary/80" index={0} />
-            <InputOTPSlot className="border border-primary/80" index={1} />
-            <InputOTPSlot className="border border-primary/80" index={2} />
-          </InputOTPGroup>
-          <InputOTPSeparator />
-          <InputOTPGroup>
-            <InputOTPSlot className="border border-primary/80" index={3} />
-            <InputOTPSlot className="border border-primary/80" index={4} />
-            <InputOTPSlot className="border border-primary/80" index={5} />
-          </InputOTPGroup>
-        </InputOTP>
-        {isPending && <div>Cargando...</div>}
-      </div>
-    </>
-  );
+            {isPending && <p className="text-gray-500">Confirmando...</p>}
+        </div>
+    )
 }

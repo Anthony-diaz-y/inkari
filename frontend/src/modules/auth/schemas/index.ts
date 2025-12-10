@@ -4,8 +4,10 @@ export const RegisterSchema = z
 	.object({
 		email: z.string().min(1, { message: 'El email es obligatorio' }).email({ message: 'Email no valido' }),
 		name: z.string().min(1, { message: 'Tu nombre no puede ir vacio' }),
-		password: z.string().min(8, { message: 'El password es muy corto, minimo 8 caracteres' }),
-		password_confirmation: z.string(),
+		dni: z.string().length(8, "El DNI debe tener 8 dígitos"), 
+  		phone: z.string().min(9, "El teléfono es obligatorio"),
+		password: z.string().min(6, "La contraseña debe tener al menos 6 caracteres"),
+  		password_confirmation: z.string().min(6, "La contraseña debe tener al menos 6 caracteres"),
 	})
 	.refine((data) => data.password === data.password_confirmation, {
 		message: 'Los passwords no son iguales',

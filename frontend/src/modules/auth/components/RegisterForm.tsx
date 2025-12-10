@@ -1,5 +1,4 @@
 "use client";
-
 import { Button } from "@/components/ui/button";
 import {
   Field,
@@ -14,12 +13,15 @@ import { Controller, useForm } from "react-hook-form";
 import z from "zod";
 import { RegisterSchema } from "../schemas";
 import { register } from "../actions/create-account-action";
+import { toast } from "sonner"; // Asegúrate de importar esto
 
 export default function RegisterForm() {
   const form = useForm<z.infer<typeof RegisterSchema>>({
     resolver: zodResolver(RegisterSchema),
     defaultValues: {
       name: "",
+      dni: "",
+      phone: "",
       email: "",
       password: "",
       password_confirmation: "",
@@ -32,23 +34,29 @@ export default function RegisterForm() {
     const formData = new FormData();
     formData.append("name", data.name);
     formData.append("email", data.email);
+    formData.append("dni", data.dni);
+    formData.append("phone", data.phone);
     formData.append("password", data.password);
     formData.append("password_confirmation", data.password_confirmation);
 
     try {
       const { errors, success } = await register(formData);
+      
+      // CASO ERROR
       if (errors.length > 0) {
-        // TODO: TOAST ERROR
-        console.log("ERROR");
-        return;
+        // Mostramos el error del backend ("El correo ya existe")
+        errors.forEach(err => toast.error(err)); 
+        return; // Detenemos aquí, NO redirigimos
       }
+
+      // CASO ÉXITO
       if (success) {
-        // TODO: TOAST SUCCESS
-        console.log("SUCCESS");
-        router.push("/auth/login");
+        toast.success(success);
+        router.push("/auth/confirm-account");
       }
+      
     } catch (error) {
-      console.log({ error });
+      toast.error("Ocurrió un error inesperado");
     }
   }
 
@@ -74,6 +82,38 @@ export default function RegisterForm() {
                 placeholder="Ingresa tu nombre completo"
                 className="border border-secondary/50"
                 autoComplete="off"
+              />
+              {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+            </Field>
+          )}
+        />
+        <Controller
+          name="dni"
+          control={form.control}
+          render={({ field, fieldState }) => (
+            <Field data-invalid={fieldState.invalid}>
+              <FieldLabel htmlFor="dni">Número de documento PE</FieldLabel>
+              <Input
+                {...field}
+                id="dni"
+                placeholder="Tu DNI"
+                className="border border-secondary/50"  
+              />
+              {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+            </Field>
+          )}
+        />
+        <Controller
+          name="phone"
+          control={form.control}
+          render={({ field, fieldState }) => (
+            <Field data-invalid={fieldState.invalid}>
+              <FieldLabel htmlFor="phone">Celular</FieldLabel>
+              <Input
+                {...field}
+                id="phone"
+                placeholder="Ej: 900123456"
+                className="border border-secondary/50"
               />
               {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
             </Field>
