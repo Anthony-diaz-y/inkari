@@ -1,18 +1,30 @@
 import * as z from "zod";
-import { CategoryFormValues } from "../types/category.types";
 
-export const categorySchema: z.ZodType<CategoryFormValues> = z.object({
+// 1. Quitamos el tipado explícito. Dejamos que Zod sea libre.
+export const categorySchema = z.object({
   name: z
     .string()
     .min(3, "El nombre debe tener al menos 3 caracteres")
-    .max(100),
+    .max(100, "El nombre es muy largo"),
+
   description: z
     .string()
-    .min(10, "La descripción debe tener al menos 10 caracteres")
-    .max(500),
+    .max(500, "La descripción no puede exceder 500 caracteres")
+    .optional()
+    .or(z.literal("")), // Acepta vacío o undefined
+
   image: z
-    .union([z.string().url("Debe ser una URL válida"), z.literal("")])
-    .default(""),
+    .string()
+    .optional()
+    .or(z.literal(""))
+    .refine((val) => !val || z.string().url().safeParse(val).success, {
+        message: "Debe ser una URL válida"
+    }),
+
+  // El .default(true) es clave aquí
   isActive: z.boolean().default(true),
 });
 
+// Creamos el tipo TypeScript basado en el esquema de Zod
+// Copia esta línea tal cual:
+export type CategorySchemaType = z.infer<typeof categorySchema>;

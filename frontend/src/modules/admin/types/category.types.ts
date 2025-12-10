@@ -1,12 +1,11 @@
 export interface Category {
-  id: string;
+  id: number;
   name: string;
-  description: string;
-  image: string;
+  description?: string | null; 
+  image?: string | null;       
   isActive: boolean;
-  //TODO: posible lógica de adición
-  productCount: number;
+  productCount?: number;
 }
 
+// Esto se actualiza automáticamente gracias a los cambios de arriba
 export type CategoryFormValues = Omit<Category, "id" | "productCount">;
-

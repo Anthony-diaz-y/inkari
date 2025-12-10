@@ -1,10 +1,9 @@
 import { useState, useCallback } from "react";
 import { toast } from "sonner";
 import { Product } from "../../types/product.types";
-import { initialProducts } from "../../adapters/product.adapter";
 import { generateProductId } from "../../utils/product.utils";
 
-export const useProducts = (initialData: Product[] = initialProducts) => {
+export const useProducts = (initialData: Product[] = []) => {
   const [products, setProducts] = useState<Product[]>(initialData);
 
   const addProduct = useCallback((newProduct: Omit<Product, "id">) => {

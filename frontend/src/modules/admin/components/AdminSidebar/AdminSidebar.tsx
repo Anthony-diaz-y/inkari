@@ -25,7 +25,7 @@ const navItems: NavItem[] = [
   {
     label: "Productos",
     href: "/admin/productos",
-    icon: Boxes,
+    icon: Boxes, 
   },
   {
     label: "Categorías",

@@ -10,7 +10,7 @@ import {
 } from "@/components/ui/alert-dialog";
 
 interface DeleteableItem {
-  id: string;
+  id: number;
   name: string;
 }
 
