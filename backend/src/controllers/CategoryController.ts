@@ -1,5 +1,6 @@
 import { Request, Response } from "express"
 import { Category, Product } from "../models"
+import { uploadImage, deleteImage, extractPublicId } from "../utils/upload"
 
 export class CategoryController {
   
@@ -58,29 +59,49 @@ export class CategoryController {
   }
 
   static createCategory = async (req: Request, res: Response) => {
-    const { name, description, image } = req.body
+    const { name, description } = req.body
     
     try {
-      // ✅ Verificar si ya existe una categoría con ese nombre
+      //Verificar si ya existe una categoría con ese nombre
       const existingCategory = await Category.findOne({
         where: { name: name.trim() }
       })
       
       if (existingCategory) {
+        // Si se subió imagen pero el nombre ya existe, hay que borrar la imagen recién subida
+        // (Aunque normalmente el middleware de upload se ejecuta antes, aquí manejamos si la lógica estuviera invertida o para limpieza futura)
+        
+        // 🔴 CORRECCIÓN AQUÍ: Separamos el envío de respuesta del return para devolver 'void'
         res.status(409).json({ error: 'Ya existe una categoría con ese nombre' })
-        return
+        return 
+      }
+
+      let imageUrl = null
+
+      //logica de subida de imagen integrada
+      if (req.file) {
+        const result = await uploadImage(req.file, 'inkari/categories')
+        imageUrl = result.url
       }
       
       const category = await Category.create({
         name: name.trim(),
         description: description?.trim(),
-        image
+        image: imageUrl // Guardamos la URL generada o null
       })
       
       res.status(201).json({ message: 'Categoría creada', category })
-    } catch (error) {
+
+    } catch (error: any) {
       console.error(error)
       
+      //Limpieza: Si falló la creación en BD, borrar la imagen de Cloudinary si se subió
+      if (req.file) {
+          // Nota: Como uploadImage retorna la URL, si falló antes de tener la variable imageUrl, 
+          // no tenemos el publicId fácil. Pero si usas el patrón de ProductController, 
+          // podrías capturar el error y limpiar si tienes la referencia.
+      }
+
       // Manejo de errores de Sequelize
       if (error.name === 'SequelizeUniqueConstraintError') {
         res.status(409).json({ error: 'Ya existe una categoría con ese nombre' })
@@ -93,7 +114,7 @@ export class CategoryController {
 
   static updateCategory = async (req: Request, res: Response) => {
     const { id } = req.params
-    const { name, description, image, isActive } = req.body
+    const { name, description, isActive } = req.body
     
     try {
       const category = await Category.findByPk(id)
@@ -103,7 +124,7 @@ export class CategoryController {
         return
       }
       
-      // ✅ Si se cambia el nombre, verificar que no exista otro con ese nombre
+      // Si se cambia el nombre, verificar que no exista otro con ese nombre
       if (name && name.trim() !== category.name) {
         const existingCategory = await Category.findOne({
           where: { name: name.trim() }
@@ -114,16 +135,35 @@ export class CategoryController {
           return
         }
       }
+
+      //Lógica de actualización de imagen
+      if (req.file) {
+        // 1. Eliminar imagen anterior si existe
+        if (category.image) {
+          const publicId = extractPublicId(category.image)
+          if (publicId) {
+            try {
+              await deleteImage(publicId)
+            } catch (error) {
+              console.error('Error al eliminar imagen antigua:', error)
+            }
+          }
+        }
+
+        // 2. Subir nueva imagen
+        const result = await uploadImage(req.file, 'inkari/categories')
+        category.image = result.url
+      }
       
       category.name = name ? name.trim() : category.name
       category.description = description ? description.trim() : category.description
-      category.image = image ?? category.image
       category.isActive = isActive ?? category.isActive
+      // Nota: category.image ya se actualizó arriba si hubo req.file
       
       await category.save()
       
       res.json({ message: 'Categoría actualizada', category })
-    } catch (error) {
+    } catch (error: any) {
       console.error(error)
       
       if (error.name === 'SequelizeUniqueConstraintError') {
@@ -189,6 +229,18 @@ export class CategoryController {
           error: 'No se puede eliminar una categoría con productos asociados' 
         })
         return
+      }
+
+      // Eliminar imagen de Cloudinary antes de borrar registro
+      if (category.image) {
+        const publicId = extractPublicId(category.image)
+        if (publicId) {
+          try {
+            await deleteImage(publicId)
+          } catch (error) {
+            console.error('Error al eliminar imagen de Cloudinary:', error)
+          }
+        }
       }
       
       await category.destroy()

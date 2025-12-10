@@ -27,7 +27,7 @@ router.get(
 // POST /api/admin/products
 router.post(
   '/',
-  upload.single('image'), // 👈 2. AGRÉGALO AQUÍ (Esto procesa la imagen Y los campos de texto)
+  upload.single('image'), // AGRÉGALO AQUÍ (Esto procesa la imagen Y los campos de texto)
   
   // Ahora sí, las validaciones podrán leer el body:
   body('name')
