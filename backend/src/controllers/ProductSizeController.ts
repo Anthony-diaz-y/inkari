@@ -12,7 +12,8 @@ export class ProductSizeController {
           productId,
           isActive: true 
         },
-        order: [['sortOrder', 'ASC']]
+        // order: [['sortOrder', 'ASC']] // Eliminado porque no existe sortOrder
+        order: [['priceModifier', 'ASC']] // Ordenamos por precio como alternativa
       })
       
       res.json(sizes)
@@ -25,10 +26,10 @@ export class ProductSizeController {
   // Crear tamaño para un producto
   static createSize = async (req: Request, res: Response) => {
     const { productId } = req.params
-    const { name, priceModifier, mlSize, sortOrder } = req.body
+    // Eliminados: mlSize, sortOrder
+    const { name, priceModifier } = req.body
     
     try {
-      // Verificar que el producto existe
       const product = await Product.findByPk(productId)
       if (!product) {
         res.status(404).json({ error: 'Producto no encontrado' })
@@ -39,8 +40,7 @@ export class ProductSizeController {
         productId,
         name,
         priceModifier: priceModifier || 0,
-        mlSize,
-        sortOrder: sortOrder || 0
+        // Eliminados: mlSize, sortOrder
       })
       
       res.status(201).json({ message: 'Tamaño creado', size })
@@ -53,7 +53,8 @@ export class ProductSizeController {
   // Actualizar tamaño
   static updateSize = async (req: Request, res: Response) => {
     const { id } = req.params
-    const { name, priceModifier, mlSize, sortOrder, isActive } = req.body
+    // Eliminados: mlSize, sortOrder
+    const { name, priceModifier, isActive } = req.body
     
     try {
       const size = await ProductSize.findByPk(id)
@@ -66,6 +67,7 @@ export class ProductSizeController {
       size.name = name ?? size.name
       size.priceModifier = priceModifier ?? size.priceModifier
       size.isActive = isActive ?? size.isActive
+      // Eliminados: asignación de sortOrder y mlSize
       
       await size.save()
       
@@ -97,19 +99,23 @@ export class ProductSizeController {
     }
   }
 
-  // Actualizar orden de múltiples tamaños
+  // Actualizar orden - DEPRECATED / DESACTIVADO
+  // Esta función fallará porque no existe la columna sortOrder en tu modelo actual.
   static updateSizesOrder = async (req: Request, res: Response) => {
-    const { sizes } = req.body // Array de { id, sortOrder }
+    // const { sizes } = req.body 
     
     try {
+      // Código desactivado para evitar errores 500
+      /*
       for (const item of sizes) {
         await ProductSize.update(
           { sortOrder: item.sortOrder },
           { where: { id: item.id } }
         )
       }
+      */
       
-      res.json({ message: 'Orden actualizado' })
+      res.json({ message: 'Ordenamiento no disponible en esta versión de BD' })
     } catch (error) {
       console.error(error)
       res.status(500).json({ error: 'Error al actualizar orden' })

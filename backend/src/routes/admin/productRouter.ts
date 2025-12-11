@@ -53,6 +53,7 @@ router.post(
 // PUT /api/admin/products/:id
 router.put(
   '/:id',
+  upload.single('image'), // Procesa la imagen y el body
   param('id').isInt().withMessage('ID inválido'),
   handleInputErrors,
   ProductController.updateProduct

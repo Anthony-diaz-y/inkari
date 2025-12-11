@@ -12,13 +12,13 @@ import { uploadImage, deleteImage, extractPublicId } from "../utils/upload"
 export class ProductController {
   
   static getAllProducts = async (req: Request, res: Response) => {
-    const { categoryId, featured } = req.query
+    const { categoryId } = req.query // Quitamos 'featured'
     
     try {
       const where: any = { isActive: true }
       
       if (categoryId) where.categoryId = categoryId
-      if (featured === 'true') where.isFeatured = true
+      // Eliminado: if (featured === 'true') where.isFeatured = true
       
       const products = await Product.findAll({
         where,
@@ -34,13 +34,15 @@ export class ProductController {
             as: 'sizes',
             where: { isActive: true },
             required: false,
-            attributes: ['id', 'name', 'priceModifier', 'mlSize', 'sortOrder']
+            // Eliminados: 'mlSize', 'sortOrder'
+            attributes: ['id', 'name', 'priceModifier'] 
           }
         ],
         order: [
-          ['isFeatured', 'DESC'],
+          // Eliminado: ['isFeatured', 'DESC'],
           ['name', 'ASC'],
-          [{ model: ProductSize, as: 'sizes' }, 'sortOrder', 'ASC']
+          // Eliminado ordenamiento por sortOrder de sizes porque no existe la columna
+          [{ model: ProductSize, as: 'sizes' }, 'priceModifier', 'ASC'] 
         ]
       })
       
@@ -69,7 +71,8 @@ export class ProductController {
             as: 'sizes',
             where: { isActive: true },
             required: false,
-            attributes: ['id', 'name', 'priceModifier', 'mlSize', 'sortOrder']
+            // Eliminados: 'mlSize', 'sortOrder'
+            attributes: ['id', 'name', 'priceModifier']
           },
           {
             model: ProductCustomization,
@@ -90,7 +93,8 @@ export class ProductController {
           }
         ],
         order: [
-          [{ model: ProductSize, as: 'sizes' }, 'sortOrder', 'ASC'],
+          // Eliminado sortOrder de sizes
+          [{ model: ProductSize, as: 'sizes' }, 'priceModifier', 'ASC'],
           [{ model: ProductCustomization, as: 'customizations' }, 'sortOrder', 'ASC']
         ]
       })
@@ -146,18 +150,17 @@ export class ProductController {
     }
   }
 
-  // ✅ CREAR PRODUCTO CON IMAGEN OBLIGATORIA
+  // ✅ CREAR PRODUCTO 
   static createProduct = async (req: Request, res: Response) => {
-    const { name, subtitle, description, basePrice, stock, categoryId, isFeatured } = req.body
+    // Quitamos isFeatured del body
+    const { name, description, basePrice, stock, categoryId } = req.body
     
     try {
-      // ✅ Validar que se subió una imagen
       if (!req.file) {
         res.status(400).json({ error: 'La imagen es obligatoria' })
         return
       }
       
-      // Verificar que la categoría existe y está activa
       const category = await Category.findOne({
         where: { id: categoryId, isActive: true }
       })
@@ -167,7 +170,6 @@ export class ProductController {
         return
       }
       
-      // Verificar que no exista un producto con el mismo nombre en esa categoría
       const existingProduct = await Product.findOne({
         where: { 
           name: name.trim(), 
@@ -180,7 +182,6 @@ export class ProductController {
         return
       }
       
-      // Validar precio y stock
       if (basePrice < 0) {
         res.status(400).json({ error: 'El precio no puede ser negativo' })
         return
@@ -191,29 +192,26 @@ export class ProductController {
         return
       }
       
-      // ✅ Subir imagen a Cloudinary
       const imageResult = await uploadImage(req.file, 'inkari/products')
       
-      // Crear producto con la URL de la imagen
       const product = await Product.create({
         name: name.trim(),
-        subtitle: subtitle?.trim(),
+        // subtitle: subtitle?.trim(), // Ojo: Product.ts tampoco tiene subtitle en la definición que pasaste, si da error quítalo
         description: description?.trim(),
         basePrice,
         stock,
-        image: imageResult.url, // ✅ URL de Cloudinary
+        image: imageResult.url,
         categoryId,
-        isFeatured: isFeatured === 'true' || isFeatured === true
+        // Eliminado: isFeatured
       })
       
       res.status(201).json({ 
         message: 'Producto creado exitosamente', 
         product 
       })
-    } catch (error) {
+    } catch (error: any) {
       console.error(error)
       
-      // Si hubo error después de subir la imagen, intentar eliminarla
       if (req.file && error.message !== 'La imagen es obligatoria') {
         try {
           const publicId = extractPublicId(error.imageUrl || '')
@@ -237,10 +235,11 @@ export class ProductController {
     }
   }
 
-  // ✅ ACTUALIZAR PRODUCTO (con opción de cambiar imagen)
+  // ✅ ACTUALIZAR PRODUCTO
   static updateProduct = async (req: Request, res: Response) => {
     const { id } = req.params
-    const { name, subtitle, description, basePrice, stock, categoryId, isActive, isFeatured } = req.body
+    // Quitamos isFeatured del body
+    const { name, subtitle, description, basePrice, stock, categoryId, isActive } = req.body
     
     try {
       const product = await Product.findByPk(id)
@@ -250,7 +249,6 @@ export class ProductController {
         return
       }
       
-      // Si se cambia la categoría, verificar que existe
       if (categoryId && categoryId !== product.categoryId) {
         const category = await Category.findOne({
           where: { id: categoryId, isActive: true }
@@ -262,7 +260,6 @@ export class ProductController {
         }
       }
       
-      // Si se cambia el nombre, verificar duplicados
       if (name && name.trim() !== product.name) {
         const targetCategoryId = categoryId || product.categoryId
         const existingProduct = await Product.findOne({
@@ -278,7 +275,6 @@ export class ProductController {
         }
       }
       
-      // Validar precios y stock
       if (basePrice !== undefined && basePrice < 0) {
         res.status(400).json({ error: 'El precio no puede ser negativo' })
         return
@@ -289,11 +285,9 @@ export class ProductController {
         return
       }
       
-      // ✅ Si hay nueva imagen, subir y eliminar la anterior
       let newImageUrl = product.image
       
       if (req.file) {
-        // Eliminar imagen anterior de Cloudinary
         if (product.image) {
           const oldPublicId = extractPublicId(product.image)
           if (oldPublicId) {
@@ -305,12 +299,10 @@ export class ProductController {
           }
         }
         
-        // Subir nueva imagen
         const imageResult = await uploadImage(req.file, 'inkari/products')
         newImageUrl = imageResult.url
       }
       
-      // Actualizar producto
       product.name = name ? name.trim() : product.name
       product.description = description ? description.trim() : product.description
       product.basePrice = basePrice ?? product.basePrice
@@ -318,7 +310,7 @@ export class ProductController {
       product.image = newImageUrl
       product.categoryId = categoryId ?? product.categoryId
       product.isActive = isActive ?? product.isActive
-      
+      // Eliminado: product.isFeatured
       
       await product.save()
       
@@ -362,7 +354,6 @@ export class ProductController {
     }
   }
 
-  // ✅ SOFT DELETE (mantiene la imagen)
   static deleteProduct = async (req: Request, res: Response) => {
     const { id } = req.params
     
@@ -384,7 +375,6 @@ export class ProductController {
     }
   }
 
-  // ✅ HARD DELETE (elimina imagen también)
   static hardDeleteProduct = async (req: Request, res: Response) => {
     const { id } = req.params
     
@@ -396,21 +386,17 @@ export class ProductController {
         return
       }
       
-      // ✅ Eliminar imagen de Cloudinary
       if (product.image) {
         const publicId = extractPublicId(product.image)
         if (publicId) {
           try {
             await deleteImage(publicId)
-            console.log(`Imagen eliminada de Cloudinary: ${publicId}`)
           } catch (deleteError) {
             console.error('Error al eliminar imagen de Cloudinary:', deleteError)
-            // Continuar con la eliminación del producto aunque falle la imagen
           }
         }
       }
       
-      // Eliminar producto de la BD
       await product.destroy()
       
       res.json({ message: 'Producto e imagen eliminados permanentemente' })
