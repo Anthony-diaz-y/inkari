@@ -20,24 +20,25 @@ import { ProductFormValues } from "../../types/product.types";
 import { UseFormReturn } from "react-hook-form";
 import { Upload, Image as ImageIcon } from "lucide-react";
 
-// Definimos el tipo para las categorías que vienen del backend
+// Actualizamos la interfaz para recibir isActive
 interface CategoryOption {
   id: number;
   name: string;
+  isActive: boolean;
 }
 
 interface ProductFormFieldsProps {
   form: UseFormReturn<ProductFormValues>;
   previewUrl?: string;
   onFileSelect?: (file: File | null) => void;
-  categories: CategoryOption[]; // <--- NUEVA PROP: Lista real de categorías
+  categories: CategoryOption[];
 }
 
 export const ProductFormFields = ({ 
   form, 
   previewUrl, 
   onFileSelect,
-  categories // Recibimos la lista
+  categories 
 }: ProductFormFieldsProps) => {
   return (
     <>
@@ -102,15 +103,23 @@ export const ProductFormFields = ({
                   </SelectTrigger>
                 </FormControl>
                 <SelectContent>
-                  {/* Renderizamos las categorías reales */}
                   {categories.map((cat) => (
-                    <SelectItem key={cat.id} value={String(cat.id)}>
-                      {cat.name}
+                    //LÓGICA DE CATEGORÍAS INACTIVAS:
+                    // Usamos el prop 'disabled' para impedir su selección si está inactiva.
+                    // Agregamos un indicador visual (Inactiva) en el texto.
+                    <SelectItem 
+                        key={cat.id} 
+                        value={String(cat.id)}
+                        disabled={!cat.isActive} 
+                        className={!cat.isActive ? "text-gray-400" : ""}
+                    >
+                      {cat.name} {!cat.isActive && "(Inactiva)"}
                     </SelectItem>
                   ))}
+                  
                   {categories.length === 0 && (
                     <div className="p-2 text-sm text-gray-500 text-center">
-                      No hay categorías creadas
+                      No hay categorías disponibles
                     </div>
                   )}
                 </SelectContent>

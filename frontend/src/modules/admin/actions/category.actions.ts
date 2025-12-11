@@ -77,7 +77,7 @@ export async function createCategoryAction(data: any) {
 
     const json = await res.json();
 
-    if (!res.ok) {
+    if (!res.ok) { 
       return { success: false, error: json.error || json.message || "Error al crear categoría" };
     }
 

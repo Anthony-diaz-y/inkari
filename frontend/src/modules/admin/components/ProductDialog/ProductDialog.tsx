@@ -20,7 +20,14 @@ interface ProductDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   product: Product | null;
-  onSave: (data: any) => Promise<void> | void; // ✅ CORREGIDO: Promise<void> con <>
+  onSave: (data: any) => Promise<boolean | void>;
+}
+
+//Interface extendida para incluir isActive
+interface CategoryOption {
+  id: number;
+  name: string;
+  isActive: boolean; 
 }
 
 export const ProductDialog = ({
@@ -32,51 +39,72 @@ export const ProductDialog = ({
   const isEditing = !!product;
   const form = useProductForm({ product });
 
-  const [categories, setCategories] = useState<{ id: number; name: string }[]>([]);
-  const [selectedFile, setSelectedFile] = useState<File | null>(null); // ✅ TIPADO
+  //Estado tipado correctamente con isActive
+  const [categories, setCategories] = useState<CategoryOption[]>([]);
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Cargar categorías
   useEffect(() => {
     const fetchCategories = async () => {
+      if (!open) return;
       try {
         const data = await getCategoriesAction();
         if (Array.isArray(data)) {
-          setCategories(data);
+          // Asumimos que data trae {id, name, isActive}
+          setCategories(data as CategoryOption[]);
         } else {
-          console.error("Formato de categorías inválido:", data);
           setCategories([]);
         }
       } catch (error) {
         console.error("Error cargando categorías:", error);
-        toast.error("No se pudieron cargar las categorías");
       }
     };
     fetchCategories();
-  }, []);
+  }, [open]);
 
-  // Sincronizar preview al abrir
+  // Reset al abrir/cerrar
   useEffect(() => {
     if (open) {
       if (product) {
         setPreviewUrl(product.image || "");
+        form.reset({
+          name: product.name,
+          description: product.description || "",
+          category: product.categoryId ? String(product.categoryId) : "",
+          price: Number(product.basePrice) || 0,
+          stock: product.stock,
+          image: product.image || "",
+          isActive: product.isActive,
+        });
       } else {
         setPreviewUrl("");
+        form.reset({
+            name: "",
+            description: "",
+            category: "",
+            price: 0,
+            stock: 0,
+            image: "",
+            isActive: true, // Nuevo producto activo por defecto
+          });
       }
       setSelectedFile(null);
-    }
-  }, [open, product]);
+    } 
+  }, [open, product, form]);
 
   const handleFileSelect = (file: File | null) => {
     if (file) {
       setSelectedFile(file);
       setPreviewUrl(URL.createObjectURL(file));
+      form.setValue("image", file, { shouldValidate: true });
     }
   };
 
   const onSubmit = async (data: ProductFormValues) => {
-    if (!isEditing && !selectedFile) {
+    // Validación manual de imagen solo al crear
+    if (!isEditing && !selectedFile && !data.image) {
       toast.error("Debes seleccionar una imagen");
       return;
     }
@@ -86,23 +114,21 @@ export const ProductDialog = ({
       const payload = {
         ...data,
         id: product?.id,
+        // Enviamos el archivo si existe, sino lo que haya en data.image
         image: selectedFile ? selectedFile : (data.image || ""),
-        basePrice: data.price,
-        categoryId: Number(data.category), // ✅ Convertir a número
-        description: data.description, // ✅ Asegurar que existe
       };
 
-      await onSave(payload);
+      const success = await onSave(payload);
       
-      form.reset();
-      setSelectedFile(null);
-      setPreviewUrl("");
-      onOpenChange(false);
-      
-      toast.success(isEditing ? "Producto actualizado" : "Producto creado");
+      if (success !== false) {
+          form.reset();
+          setSelectedFile(null);
+          setPreviewUrl("");
+          onOpenChange(false);
+      }
     } catch (error) {
       console.error(error);
-      toast.error("Error al guardar producto");
+      toast.error("Error al procesar solicitud");
     } finally {
       setIsSubmitting(false);
     }
@@ -126,7 +152,7 @@ export const ProductDialog = ({
               form={form}
               previewUrl={previewUrl}
               onFileSelect={handleFileSelect}
-              categories={categories} // ✅ Pasamos categorías reales
+              categories={categories} // Pasamos la lista con isActive
             />
 
             <ProductDialogActions

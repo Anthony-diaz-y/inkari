@@ -21,8 +21,8 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Product } from "../types/product.types"; // ✅ TU INTERFACE
-import { CATEGORIES } from "../constants/product.constants";
+import { Product } from "../types/product.types";
+import { useCategories } from "../hooks/Category/useCategories";
 import { useProducts } from "../hooks/Product/useProducts";
 import { useProductFilters } from "../hooks/Product/useProductFilters";
 import { calculateTotalStock } from "../utils/product.utils";
@@ -30,7 +30,11 @@ import { ProductDialog } from "../components/ProductDialog";
 import { DeleteDialog } from "../components/DeleteDialog";
 
 export const ProductosContainer = () => {
-  const { products, saveProduct, deleteProduct, toggleProductActive } = useProducts();
+  // 1. Datos dinámicos desde la BBDD
+  const { products, saveProduct, deleteProduct, toggleProductActive, loading } = useProducts();
+  const { categories } = useCategories(); //Obtenemos categorías reales
+
+  // 2. Filtros locales sobre los datos traídos
   const {
     searchQuery,
     setSearchQuery,
@@ -41,11 +45,13 @@ export const ProductosContainer = () => {
     filteredProducts,
   } = useProductFilters(products);
 
+  // 3. Estados de los diálogos
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [productToDelete, setProductToDelete] = useState<Product | null>(null);
 
+  // Handlers para abrir modales
   const openEditDialog = (product: Product) => {
     setSelectedProduct(product);
     setIsDialogOpen(true);
@@ -61,17 +67,27 @@ export const ProductosContainer = () => {
     setSelectedProduct(null);
   };
 
-  const handleDeleteProduct = () => {
+  // Handler de eliminación
+  const handleDeleteProduct = async () => {
     if (productToDelete) {
-      deleteProduct(productToDelete.id);
+      await deleteProduct(productToDelete.id);
       setProductToDelete(null);
       setIsDeleteDialogOpen(false);
     }
   };
 
+  // Handler de guardado (Crear/Editar)
+  const handleSaveWrapper = async (data: any) => {
+    // saveProduct ya maneja la lógica de crear o actualizar internamente
+    const success = await saveProduct(data);
+    if (success) {
+      closeDialog();
+    }
+  };
+
   return (
     <>
-      {/* Page Title */}
+      {/* Título de la Página */}
       <div className="mb-6">
         <h2 className="text-3xl font-bold text-foreground">Productos</h2>
         <p className="text-sm text-muted-foreground mt-1">
@@ -79,9 +95,10 @@ export const ProductosContainer = () => {
         </p>
       </div>
 
-      {/* Actions Bar */}
+      {/* Barra de Acciones y Filtros */}
       <Card className="p-6 mb-6">
         <div className="flex flex-col md:flex-row gap-4">
+          {/* Buscador */}
           <div className="flex-1 relative">
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
@@ -92,20 +109,23 @@ export const ProductosContainer = () => {
             />
           </div>
 
+          {/* Filtro de Categoría (Dinámico) */}
           <Select value={categoryFilter} onValueChange={setCategoryFilter}>
             <SelectTrigger className="w-full bg-[#FBF9F4] md:w-[200px]">
               <SelectValue placeholder="Todas las categorías" />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">Todas las categorías</SelectItem>
-              {CATEGORIES.map((category) => (
-                <SelectItem key={category} value={category}>
-                  {category}
+              {/*Mapeamos las categorías de la BBDD */}
+              {categories.map((category) => (
+                <SelectItem key={category.id} value={category.name}>
+                  {category.name}
                 </SelectItem>
               ))}
             </SelectContent>
           </Select>
 
+          {/* Filtro de Estado */}
           <Select value={statusFilter} onValueChange={setStatusFilter}>
             <SelectTrigger className="w-full bg-[#FBF9F4] md:w-[200px]">
               <SelectValue placeholder="Todos los estados" />
@@ -117,8 +137,9 @@ export const ProductosContainer = () => {
             </SelectContent>
           </Select>
 
+          {/* Botón Agregar */}
           <Button
-            onClick={() => setIsDialogOpen(true)}
+            onClick={() => { setSelectedProduct(null); setIsDialogOpen(true); }}
             className="bg-[#5B3C29] hover:bg-[#5B3C29]/90 cursor-pointer"
           >
             <Plus className="h-4 w-4 mr-2" />
@@ -126,7 +147,7 @@ export const ProductosContainer = () => {
           </Button>
         </div>
 
-        {/* Stats */}
+        {/* Tarjetas de Estadísticas */}
         <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mt-6">
           <div className="text-center p-3 bg-[#F2EDE3] rounded-lg">
             <p className="text-2xl font-bold text-[#342419]">
@@ -141,14 +162,16 @@ export const ProductosContainer = () => {
             <p className="text-sm text-[#857162]">Mostrados</p>
           </div>
           <div className="text-center p-3 bg-[#F2EDE3] rounded-lg">
+            {/*Tipado explícito para evitar error ts(7006) */}
             <p className="text-2xl font-bold text-green-700">
-              {products.filter((p) => p.isActive).length}
+              {products.filter((p: Product) => p.isActive).length}
             </p>
             <p className="text-sm text-[#857162]">Activos</p>
           </div>
           <div className="text-center p-3 bg-[#F2EDE3] rounded-lg">
+            {/* Tipado explícito */}
             <p className="text-2xl font-bold text-gray-600">
-              {products.filter((p) => !p.isActive).length}
+              {products.filter((p: Product) => !p.isActive).length}
             </p>
             <p className="text-sm text-[#857162]">Inactivos</p>
           </div>
@@ -161,7 +184,7 @@ export const ProductosContainer = () => {
         </div>
       </Card>
 
-      {/* Products Table */}
+      {/* Tabla de Productos */}
       <Card>
         <div className="overflow-x-auto">
           <Table>
@@ -177,7 +200,13 @@ export const ProductosContainer = () => {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {filteredProducts.length === 0 ? (
+              {loading ? (
+                <TableRow>
+                  <TableCell colSpan={7} className="text-center py-8">
+                    <p className="text-muted-foreground">Cargando productos...</p>
+                  </TableCell>
+                </TableRow>
+              ) : filteredProducts.length === 0 ? (
                 <TableRow>
                   <TableCell colSpan={7} className="text-center py-8">
                     <p className="text-muted-foreground">
@@ -213,15 +242,12 @@ export const ProductosContainer = () => {
                     </TableCell>
                     <TableCell>
                       <Badge variant="secondary">
-                        {/* ✅ BACKEND: category.name */}
-                        {product.category?.name || 'Sin categoría'}
+                        {product.category?.name || "Sin categoría"}
                       </Badge>
                     </TableCell>
                     <TableCell className="font-semibold text-foreground">
-                      {/* ✅ BACKEND: basePrice (string o number) */}
-                      S/ {typeof product.basePrice === 'string' 
-                        ? parseFloat(product.basePrice).toFixed(2) 
-                        : product.basePrice.toFixed(2)}
+                      {/* Manejo seguro de basePrice si viene como string */}
+                      S/ {Number(product.basePrice).toFixed(2)}
                     </TableCell>
                     <TableCell>
                       <Badge
@@ -250,8 +276,8 @@ export const ProductosContainer = () => {
                         <Button
                           variant="outline"
                           size="sm"
-                          onClick={() => toggleProductActive(product.id)}
-                          title={product.isActive ? "Desactivar producto" : "Activar producto"}
+                          onClick={() => toggleProductActive(product.id, product.isActive)}
+                          title={product.isActive ? "Desactivar" : "Activar"}
                           className={
                             product.isActive
                               ? "hover:bg-orange-50 hover:text-orange-600"
@@ -293,10 +319,7 @@ export const ProductosContainer = () => {
         open={isDialogOpen}
         onOpenChange={closeDialog}
         product={selectedProduct}
-        onSave={async (product) => {
-        await saveProduct(product);
-}}
-
+        onSave={handleSaveWrapper}
       />
 
       <DeleteDialog
