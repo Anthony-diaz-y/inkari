@@ -10,9 +10,9 @@ export const filterProducts = (
     const matchesSearch =
       product.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
       product.description.toLowerCase().includes(searchQuery.toLowerCase());
-
+    //  DESPUÉS (CORREGIDO PARA BACKEND):
     const matchesCategory =
-      categoryFilter === "all" || product.category === categoryFilter;
+      categoryFilter === "all" || product.category?.name === categoryFilter;
 
     const matchesStatus =
       statusFilter === "all" ||

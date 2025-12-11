@@ -21,7 +21,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Product } from "../types/product.types";
+import { Product } from "../types/product.types"; // ✅ TU INTERFACE
 import { CATEGORIES } from "../constants/product.constants";
 import { useProducts } from "../hooks/Product/useProducts";
 import { useProductFilters } from "../hooks/Product/useProductFilters";
@@ -212,10 +212,16 @@ export const ProductosContainer = () => {
                       </div>
                     </TableCell>
                     <TableCell>
-                      <Badge variant="secondary">{product.category}</Badge>
+                      <Badge variant="secondary">
+                        {/* ✅ BACKEND: category.name */}
+                        {product.category?.name || 'Sin categoría'}
+                      </Badge>
                     </TableCell>
                     <TableCell className="font-semibold text-foreground">
-                      ${product.price.toFixed(2)}
+                      {/* ✅ BACKEND: basePrice (string o number) */}
+                      S/ {typeof product.basePrice === 'string' 
+                        ? parseFloat(product.basePrice).toFixed(2) 
+                        : product.basePrice.toFixed(2)}
                     </TableCell>
                     <TableCell>
                       <Badge
@@ -287,7 +293,10 @@ export const ProductosContainer = () => {
         open={isDialogOpen}
         onOpenChange={closeDialog}
         product={selectedProduct}
-        onSave={saveProduct}
+        onSave={async (product) => {
+        await saveProduct(product);
+}}
+
       />
 
       <DeleteDialog
@@ -299,4 +308,3 @@ export const ProductosContainer = () => {
     </>
   );
 };
-

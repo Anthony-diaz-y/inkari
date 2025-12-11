@@ -18,16 +18,23 @@ export const useProductForm = ({ product }: UseProductFormProps) => {
       price: 0,
       stock: 0,
       image: "",
+      isActive: false,
     },
   });
 
   useEffect(() => {
     if (product) {
+      // ✅ MAPEANDO DATOS DEL BACKEND AL FORMULARIO
       form.reset({
         name: product.name,
-        description: product.description,
-        category: product.category,
-        price: product.price,
+        description: product.description || "",
+        
+        // Mapeamos el ID de la categoría a string para el Select
+        category: product.categoryId ? String(product.categoryId) : "",
+        
+        // Mapeamos 'basePrice' (string del backend) a 'price' (number del input)
+        price: Number(product.basePrice) || 0,
+        
         stock: product.stock,
         image: product.image || "",
         isActive: product.isActive,
@@ -47,4 +54,3 @@ export const useProductForm = ({ product }: UseProductFormProps) => {
 
   return form;
 };
-
