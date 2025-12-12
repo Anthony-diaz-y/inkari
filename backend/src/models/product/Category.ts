@@ -27,6 +27,7 @@ class Category extends Model {
   declare isActive: boolean
 
   // Relaciones 
+  //un producto pertenece a una categoría
   @HasMany(() => Product)
   declare products: Product[];
 }

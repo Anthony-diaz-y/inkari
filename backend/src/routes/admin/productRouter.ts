@@ -13,7 +13,8 @@ router.use(authorizeAdminOrManager)
 
 // ===== PRODUCTOS =====
 // GET /api/admin/products
-router.get('/', ProductController.getAllProducts)
+
+router.get('/', ProductController.getAdminProducts)
 
 // GET /api/admin/products/:id
 router.get(
@@ -24,12 +25,10 @@ router.get(
 )
 
 // POST /api/admin/products
-// POST /api/admin/products
 router.post(
   '/',
-  upload.single('image'), // AGRÉGALO AQUÍ (Esto procesa la imagen Y los campos de texto)
+  upload.single('image'), 
   
-  // Ahora sí, las validaciones podrán leer el body:
   body('name')
     .notEmpty().withMessage('El nombre es obligatorio')
     .isLength({ min: 3, max: 150 }).withMessage('El nombre debe tener entre 3 y 150 caracteres')
@@ -44,16 +43,15 @@ router.post(
     .optional()
     .isLength({ max: 200 }).withMessage('El subtítulo no puede exceder 200 caracteres')
     .trim(),
-  // body('image') <-- NO valides la imagen aquí con express-validator, Multer ya se encarga
   
-  handleInputErrors, // Si falla algo de arriba, esto detiene todo
+  handleInputErrors,
   ProductController.createProduct
 )
 
 // PUT /api/admin/products/:id
 router.put(
   '/:id',
-  upload.single('image'), // Procesa la imagen y el body
+  upload.single('image'), 
   param('id').isInt().withMessage('ID inválido'),
   handleInputErrors,
   ProductController.updateProduct
@@ -83,7 +81,7 @@ router.post(
   body('name').notEmpty().withMessage('El nombre es obligatorio'),
   body('priceModifier').isFloat({ min: 0 }).withMessage('Precio modificador inválido'),
   handleInputErrors,
-  ProductSizeController.createSize  // ✅ Nombre correcto
+  ProductSizeController.createSize 
 )
 
 // PUT /api/admin/products/sizes/:id
@@ -91,7 +89,7 @@ router.put(
   '/sizes/:id',
   param('id').isInt().withMessage('ID inválido'),
   handleInputErrors,
-  ProductSizeController.updateSize  // ✅ Nombre correcto
+  ProductSizeController.updateSize
 )
 
 // DELETE /api/admin/products/sizes/:id
@@ -99,10 +97,10 @@ router.delete(
   '/sizes/:id',
   param('id').isInt().withMessage('ID inválido'),
   handleInputErrors,
-  ProductSizeController.deleteSize  // ✅ Nombre correcto
+  ProductSizeController.deleteSize
 )
 
-// PUT /api/admin/products/sizes/order - Actualizar orden de múltiples tamaños
+// PUT /api/admin/products/sizes/order
 router.put(
   '/sizes/order',
   body('sizes').isArray().withMessage('Debe ser un array'),

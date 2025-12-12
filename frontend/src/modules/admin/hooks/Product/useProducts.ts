@@ -1,120 +1,115 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
+import { toast } from "sonner";
 import { Product } from "../../types/product.types";
+import { ProductSchemaType } from "../../schemas/product.schema";
+
 import { 
-  getProductsAction, 
-  createProductAction, 
-  updateProductAction, 
-  deleteProductAction 
+    getProductsAction, 
+    createProductAction, 
+    updateProductAction, 
+    deleteProductAction,
+    toggleProductStatusAction 
 } from "../../actions/product.actions";
 
 export const useProducts = () => {
   const [products, setProducts] = useState<Product[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
 
-  const fetchProducts = async () => {
+  const refreshProducts = useCallback(async () => {
     try {
-      setLoading(true);
-      setError(null);
-      
-      const data = await getProductsAction();
-      setProducts(data || []);
-    } catch (err) {
-      const message = err instanceof Error ? err.message : "Error al cargar productos";
-      setError(message);
-      console.error("Error fetching products:", err);
+        setLoading(true);
+        const data = await getProductsAction();
+        if (Array.isArray(data)) {
+            setProducts(data as Product[]);
+        } else {
+            setProducts([]);
+        }
+    } catch (error) {
+        console.error(error);
+        toast.error("Error al cargar productos");
     } finally {
-      setLoading(false);
+        setLoading(false);
     }
-  };
-
-  const saveProduct = async (product: Partial<Product> & { image?: string | File; price?: number }): Promise<void> => {
-    try {
-      const productData = {
-        name: product.name,
-        description: product.description,
-        price: product.price || product.basePrice,
-        stock: product.stock,
-        category: product.categoryId,
-        image: product.image,
-        isActive: product.isActive ?? true,
-        isFeatured: product.isFeatured ?? false
-      };
-
-      let result;
-      if (product.id) {
-        result = await updateProductAction(product.id, productData);
-      } else {
-        result = await createProductAction(productData);
-      }
-
-      if (!result.success) {
-        throw new Error(result.error || 'Error al guardar producto');
-      }
-
-      await fetchProducts();
-    } catch (err) {
-      console.error("Error saving product:", err);
-      throw err;
-    }
-  };
-
-  const deleteProduct = async (id: number): Promise<void> => {
-    try {
-      const result = await deleteProductAction(id);
-      
-      if (!result.success) {
-        throw new Error(result.error || 'Error al eliminar producto');
-      }
-
-      setProducts((prev) => prev.filter((p) => p.id !== id));
-    } catch (err) {
-      console.error("Error deleting product:", err);
-      throw err;
-    }
-  };
-
-  const toggleProductActive = async (id: number): Promise<void> => {
-    try {
-      const product = products.find((p) => p.id === id);
-      if (!product) throw new Error("Producto no encontrado");
-
-      const productData = {
-        name: product.name,
-        description: product.description,
-        basePrice: product.basePrice,
-        stock: product.stock,
-        categoryId: product.categoryId,
-        image: product.image,
-        isActive: !product.isActive
-      };
-
-      const result = await updateProductAction(id, productData);
-
-      if (!result.success) {
-        throw new Error(result.error || 'Error al cambiar estado');
-      }
-
-      setProducts((prev) =>
-        prev.map((p) => (p.id === id ? { ...p, isActive: !p.isActive } : p))
-      );
-    } catch (err) {
-      console.error("Error toggling product active:", err);
-      throw err;
-    }
-  };
+  }, []);
 
   useEffect(() => {
-    fetchProducts();
+    refreshProducts();
+  }, [refreshProducts]);
+
+  // USAMOS ProductSchemaType
+  // Aceptamos el esquema del formulario + el ID opcional para edición
+  const saveProduct = useCallback(async (data: ProductSchemaType & { id?: number }) => {
+    try {
+        let result;
+        if (data.id) {
+            result = await updateProductAction(data.id, data);
+        } else {
+            result = await createProductAction(data);
+        }
+
+        if (result.success) {
+            toast.success(result.message);
+            refreshProducts();
+            return true;
+        } else {
+            toast.error(result.error || "Error al guardar");
+            return false;
+        }
+    } catch (error) {
+        toast.error("Error inesperado");
+        return false;
+    }
+  }, [refreshProducts]);
+
+  const deleteProduct = useCallback(async (id: number) => {
+    try {
+        const result = await deleteProductAction(id);
+        if (result.success) {
+            toast.success(result.message);
+            refreshProducts();
+            return true;
+        } else {
+            toast.error(result.error);
+            return false;
+        }
+    } catch (error) {
+        toast.error("Error al eliminar");
+        return false;
+    }
+  }, [refreshProducts]);
+
+  const toggleProductActive = useCallback(async (id: number, currentStatus: boolean) => {
+    // Optimistic UI
+    setProducts(prev => prev.map(p => 
+        p.id === id ? { ...p, isActive: !currentStatus } : p
+    ));
+
+    try {
+        const result = await toggleProductStatusAction(id, !currentStatus);
+        if (result.success) {
+            toast.success(`Producto ${!currentStatus ? "activado" : "desactivado"}`);
+        } else {
+            // Rollback
+            setProducts(prev => prev.map(p => 
+                p.id === id ? { ...p, isActive: currentStatus } : p
+            ));
+            toast.error(result.error);
+        }
+    } catch (error) {
+        // Rollback
+        setProducts(prev => prev.map(p => 
+            p.id === id ? { ...p, isActive: currentStatus } : p
+        ));
+        toast.error("Error de conexión");
+    }
   }, []);
 
   return {
     products,
     loading,
-    error,
+    refreshProducts,
     saveProduct,
     deleteProduct,
-    toggleProductActive,
-    refetch: fetchProducts,
+    toggleProductActive
   };
 };
