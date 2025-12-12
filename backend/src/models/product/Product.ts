@@ -8,7 +8,7 @@ import OrderItem from "../order/OrderItem";
   indexes: [
     {
       unique: true,
-      fields: ['name', 'categoryId'] // ✅ Nombre único por categoría
+      fields: ['name', 'categoryId'] //Nombre único por categoría
     }
   ]
 } as any)
@@ -26,7 +26,7 @@ class Product extends Model {
   @Column({
     type: DataType.DECIMAL(10, 2),
     validate: {
-      min: 0  // ✅ Precio mínimo 0
+      min: 0  // Precio mínimo 0
     }
   })
   declare basePrice: number
@@ -36,7 +36,7 @@ class Product extends Model {
     type: DataType.INTEGER,
     defaultValue: 0,
     validate: {
-      min: 0  // ✅ Stock mínimo 0
+      min: 0  //Stock mínimo 0
     }
   })
   declare stock: number
@@ -57,6 +57,7 @@ class Product extends Model {
   declare categoryId: number;
 
   //RELACIÓN 1: Pertenece a Categoría
+  //una categoría tiene muchos productos
   @BelongsTo(() => Category)
   declare category: Category;
 

@@ -71,7 +71,7 @@ export class CategoryController {
         // Si se subió imagen pero el nombre ya existe, hay que borrar la imagen recién subida
         // (Aunque normalmente el middleware de upload se ejecuta antes, aquí manejamos si la lógica estuviera invertida o para limpieza futura)
         
-        // 🔴 CORRECCIÓN AQUÍ: Separamos el envío de respuesta del return para devolver 'void'
+        
         res.status(409).json({ error: 'Ya existe una categoría con ese nombre' })
         return 
       }
