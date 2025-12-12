@@ -20,7 +20,7 @@ interface ProductDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   product: Product | null;
-  onSave: (data: any) => Promise<void> | void; // ✅ CORREGIDO: Promise<void> con <>
+  onSave: (data: any) => Promise<void> | void;
 }
 
 export const ProductDialog = ({
@@ -33,7 +33,7 @@ export const ProductDialog = ({
   const form = useProductForm({ product });
 
   const [categories, setCategories] = useState<{ id: number; name: string }[]>([]);
-  const [selectedFile, setSelectedFile] = useState<File | null>(null); // ✅ TIPADO
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -126,7 +126,7 @@ export const ProductDialog = ({
               form={form}
               previewUrl={previewUrl}
               onFileSelect={handleFileSelect}
-              categories={categories} // ✅ Pasamos categorías reales
+              categories={categories}
             />
 
             <ProductDialogActions
