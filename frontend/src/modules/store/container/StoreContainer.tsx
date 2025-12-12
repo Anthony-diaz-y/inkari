@@ -23,8 +23,7 @@ export const StoreContainer = () => {
             name={store.name}
             address={store.address}
             schedule={store.schedule}
-            image={`https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=1000&q=80`}
-
+            image={store.image}
             mapUrl={store.mapUrl}
           />
         ))}
