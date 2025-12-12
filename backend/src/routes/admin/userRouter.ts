@@ -23,6 +23,25 @@ router.get(
   UserController.getUserById
 )
 
+// PUT /api/admin/users/:id
+router.put(
+  '/:id',
+  param('id').isInt().withMessage('ID inválido'),
+  // Si el campo viene vacío (""), lo tratamos como ausente y no se actualiza.
+  body('name').optional({ checkFalsy: true }).isString().withMessage('Nombre inválido'),
+  body('email').optional({ checkFalsy: true }).isEmail().withMessage('Email inválido'),
+  body('dni').optional({ checkFalsy: true }).isLength({ min: 8, max: 20 }).withMessage('DNI inválido'),
+  body('phone').optional({ checkFalsy: true }).isMobilePhone('any').withMessage('Teléfono inválido'),
+  body('password').optional({ checkFalsy: true }).isLength({ min: 8 }).withMessage('El password debe tener al menos 8 caracteres'),
+  body('birthYear').optional({ checkFalsy: true }).isInt({ min: 1900, max: 2100 }).withMessage('Año inválido'),
+  body('address').optional({ checkFalsy: true }).isString(),
+  body('role').optional().isIn(['admin', 'encargado', 'cliente']).withMessage('Rol inválido'),
+  body('status').optional().isIn(['active', 'inactive', 'banned']).withMessage('Estado inválido'),
+  body('confirmed').optional().isBoolean().withMessage('Confirmed inválido'),
+  handleInputErrors,
+  UserController.updateUser
+)
+
 // PUT /api/admin/users/:id/role
 router.put(
   '/:id/role',

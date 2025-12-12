@@ -322,6 +322,7 @@ backend/
 | `GET` | `/users` | Listar usuarios | 👑 |
 | `GET` | `/users/stats` | Estadísticas | 👑 |
 | `GET` | `/users/:id` | Detalle de usuario | 👑 |
+| `PUT` | `/users/:id` | Editar usuario | 👑 |
 | `PUT` | `/users/:id/role` | Cambiar rol | 👑 |
 | `PUT` | `/users/:id/status` | Cambiar estado | 👑 |
 | `POST` | `/users/:id/ban` | Banear usuario | 👑 |
