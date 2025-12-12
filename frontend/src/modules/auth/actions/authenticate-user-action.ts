@@ -47,5 +47,5 @@ export async function authenticate(formData: FormData) {
     path: "/",
   });
 
-  redirect("/");
+  redirect("/admin/dashboard");
 }

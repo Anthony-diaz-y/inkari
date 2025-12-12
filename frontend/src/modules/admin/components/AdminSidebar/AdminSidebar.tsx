@@ -14,6 +14,8 @@ import {
 import { cn } from "@/shared/lib/utils";
 import { Button } from "@/components/ui/button";
 import Image from "next/image";
+import { UserProfile } from "../UserProfile";
+import { useCurrentUser } from "../../hooks/useCurrentUser";
 
 interface NavItem {
   label: string;
@@ -22,6 +24,11 @@ interface NavItem {
 }
 
 const navItems: NavItem[] = [
+  {
+    label: "Dashboard",
+    href: "/admin/dashboard",
+    icon: LayoutDashboard,
+  },
   {
     label: "Productos",
     href: "/admin/productos",
@@ -36,26 +43,25 @@ const navItems: NavItem[] = [
     label: "Personalizados",
     href: "/admin/personalizados",
     icon: Package,
-  },
-  {
-    label: "Dashboard",
-    href: "/admin/dashboard",
-    icon: LayoutDashboard,
-  },
+  }
 ];
 
 interface AdminSidebarProps {
   isCollapsed: boolean;
   onToggle: () => void;
+  skipTransition?: boolean;
 }
 
-export const AdminSidebar = ({ isCollapsed, onToggle }: AdminSidebarProps) => {
+export const AdminSidebar = ({ isCollapsed, onToggle, skipTransition }: AdminSidebarProps) => {
   const pathname = usePathname();
+  const { user } = useCurrentUser();
 
   return (
     <aside
       className={cn(
-        "bg-sidebar border-r border-sidebar-border min-h-screen sticky top-0 flex flex-col transition-all duration-300 ease-in-out shadow-lg overflow-x-hidden flex-shrink-0",
+        "bg-sidebar border-r border-sidebar-border h-screen fixed top-0 left-0 flex flex-col shadow-lg overflow-x-hidden flex-shrink-0 z-50",
+        // Only apply transition when allowed
+        !skipTransition && "transition-all duration-300 ease-in-out",
         isCollapsed ? "w-20" : "w-56"
       )}
     >
@@ -154,15 +160,10 @@ export const AdminSidebar = ({ isCollapsed, onToggle }: AdminSidebarProps) => {
         </nav>
       </div>
 
-      {/* Footer */}
-      {!isCollapsed && (
-        <div className="p-4 border-t border-sidebar-border">
-          <div className="flex items-center gap-3 px-4 py-3 rounded-lg bg-sidebar-accent/5 text-sidebar-foreground/70">
-            <Settings className="h-4 w-4" />
-            <span className="text-xs font-medium">Configuración</span>
-          </div>
-        </div>
-      )}
+      {/* Footer con Perfil de Usuario */}
+      <div className="p-4 border-t border-sidebar-border overflow-visible">
+        <UserProfile user={user} isCollapsed={isCollapsed} />
+      </div>
     </aside>
   );
 };

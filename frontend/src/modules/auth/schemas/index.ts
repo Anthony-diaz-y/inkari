@@ -33,6 +33,14 @@ export const UserSchema = z.object({
 	name: z.string(),
 	email: z.string().email(),
 	role: z.string(),
+	dni: z.string().nullish().transform(val => val ?? undefined),
+	phone: z.string().nullish().transform(val => val ?? undefined),
+	confirmed: z.boolean().optional(),
+	status: z.string().nullish().transform(val => val ?? undefined),
+	birthyear: z.number().nullish().transform(val => val ?? undefined),
+	address: z.string().nullish().transform(val => val ?? undefined),
+	createdAt: z.string().nullish().transform(val => val ?? undefined),
+	updatedAt: z.string().nullish().transform(val => val ?? undefined),
 });
 
 export type User = z.infer<typeof UserSchema>;

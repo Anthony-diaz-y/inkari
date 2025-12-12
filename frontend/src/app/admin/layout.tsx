@@ -3,10 +3,9 @@ import { redirect } from 'next/navigation';
 import { ReactNode } from 'react';
 
 export default async function AdminLayout({ children }: { children: ReactNode }) {
-	const { user } = await verifySession();
+	const { user, isAuth } = await verifySession();
 
-	if (!user || user.role?.toLowerCase() !== 'admin') {
-		console.log({ user });
+	if (!isAuth || !user || user.role?.toLowerCase() !== 'admin') {
 		redirect('/');
 	}
 

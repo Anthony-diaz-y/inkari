@@ -36,8 +36,8 @@ export default function LoginForm() {
     try {
       const { errors } = await authenticate(formData);
       if (errors.length > 0) {
-        // TODO: TOAST ERROR
-        console.log("ERROR");
+      // TODO: TOAST ERROR
+        console.log("ERROR:", errors);
         return;
       }
       // TODO: TOAST SUCCESS

@@ -28,8 +28,6 @@ export const verifySession = cache(async () => {
 
         // 3. Verificamos si el backend respondió con error (401, 403, 500)
         if (!req.ok) {
-            console.warn(`[verifySession] Backend error: ${req.status} ${req.statusText}`);
-            // Si el token expiró o el server falló, retornamos como No Autenticado
             return { isAuth: false, user: null };
         }
 
@@ -37,16 +35,19 @@ export const verifySession = cache(async () => {
 
         // 4. Verificamos si el backend devolvió un objeto de error explícito
         if (session.error) {
-             console.warn('[verifySession] Backend message:', session.error);
              return { isAuth: false, user: null };
         }
 
-        // 5. Validamos la estructura con Zod
-        const result = UserSchema.safeParse(session);
+        // 5. Normalizar confirmed si no existe
+        const normalizedSession = {
+          ...session,
+          confirmed: session.confirmed ?? (session.status === "active"),
+        };
+
+        // 6. Validamos la estructura con Zod
+        const result = UserSchema.safeParse(normalizedSession);
 
         if (!result.success) {
-            console.error('[verifySession] Zod Validation Failed:', result.error);
-            // Si la data no tiene la forma correcta, mejor no rompemos la UI
             return { isAuth: false, user: null };
         }
 
@@ -57,8 +58,6 @@ export const verifySession = cache(async () => {
         };
 
     } catch (error) {
-        // 7. Catch por si el fetch falla totalmente Backend apagado 
-        console.error('[verifySession] Network/System Error:', error);
         return { isAuth: false, user: null };
     }
 });
