@@ -39,7 +39,7 @@ export function StoreCard({ name, address, schedule, image, mapUrl }: StoreCardP
             Horario de atención:
           </p>
           <ul className="ml-7 list-disc">
-            {schedule.map((item, i) => (
+            {schedule && schedule.map((item, i) => (
               <li key={i}>
                 <span className="font-medium">{item.day}:</span> {item.hours}
               </li>
