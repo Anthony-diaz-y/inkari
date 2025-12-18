@@ -19,7 +19,7 @@ interface CategoryDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   category: Category | null;
-  onSave: (data: any) => Promise<void> | void; 
+  onSave: (data: any) => Promise<void> | void;
 }
 
 export const CategoryDialog = ({
@@ -30,7 +30,7 @@ export const CategoryDialog = ({
 }: CategoryDialogProps) => {
   const isEditing = !!category;
   const form = useCategoryForm({ category });
-  
+
   // Estados locales para manejo de imágenes
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string>("");
@@ -53,9 +53,9 @@ export const CategoryDialog = ({
     if (file) {
       setSelectedFile(file);
       setPreviewUrl(URL.createObjectURL(file)); // Preview local inmediata
-      
+
       // Opcional: Si usas Zod para validar que el campo no esté vacío, podrías hacer:
-      // form.setValue("image", "file-selected"); 
+      // form.setValue("image", "file-selected");
     }
   };
 
@@ -73,7 +73,7 @@ export const CategoryDialog = ({
         ...data,
         id: category?.id,
         // Lógica: Si hay archivo nuevo (selectedFile), úsalo. Si no, usa la URL string existente.
-        image: selectedFile ? selectedFile : (data.image || ""), 
+        image: selectedFile ? selectedFile : data.image || "",
       };
 
       await onSave(payload);
@@ -83,7 +83,6 @@ export const CategoryDialog = ({
       setSelectedFile(null);
       setPreviewUrl("");
       onOpenChange(false);
-
     } catch (error) {
       console.error(error);
       toast.error("Ocurrió un error inesperado");
@@ -108,12 +107,12 @@ export const CategoryDialog = ({
 
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-            <CategoryFormFields 
-              form={form} 
+            <CategoryFormFields
+              form={form}
               previewUrl={previewUrl}
               onFileSelect={handleFileSelect}
             />
-            
+
             <CategoryDialogActions
               isEditing={isEditing}
               onCancel={() => onOpenChange(false)}

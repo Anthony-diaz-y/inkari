@@ -36,14 +36,18 @@ export default function LoginForm() {
     try {
       const { errors } = await authenticate(formData);
       if (errors.length > 0) {
-      // TODO: TOAST ERROR
+        toast.error("Error en el correo o contraseña");
         console.log("ERROR:", errors);
         return;
       }
-      // TODO: TOAST SUCCESS
-      console.log("SUCCESS");
-      router.push("/auth/login");
+      toast.success("Inicio de sesión exitoso", {
+        autoClose: 2000,
+        onClose: () => {
+          router.push("/admin/dashboard");
+        },
+      });
     } catch (error) {
+      toast.error("Error al iniciar sesión");
       console.log({ error });
     }
   }
