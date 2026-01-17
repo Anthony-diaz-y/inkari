@@ -1,0 +1,24 @@
+meta {
+  name: Register
+  type: http
+  seq: 5
+}
+
+post {
+  url: http://localhost:4000/api/auth/register
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "name": "Heri Roque",
+    "email": "heriroque.22@gmail.com",
+    "password": "4BDyc46#.,4~!A"
+  }
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

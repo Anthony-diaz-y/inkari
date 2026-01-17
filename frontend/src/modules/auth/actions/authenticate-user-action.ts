@@ -1,7 +1,6 @@
 "use server";
 
 import { cookies } from "next/headers";
-import { redirect } from "next/navigation";
 import { LoginSchema } from "../schemas";
 
 export async function authenticate(formData: FormData) {
@@ -14,6 +13,7 @@ export async function authenticate(formData: FormData) {
   if (!auth.success) {
     const errors = auth.error.issues.map((issue) => issue.message);
     return {
+      success: false,
       errors,
     };
   }
@@ -35,6 +35,7 @@ export async function authenticate(formData: FormData) {
   if (!req.ok) {
     const { error } = json;
     return {
+      success: false,
       errors: [error],
     };
   }

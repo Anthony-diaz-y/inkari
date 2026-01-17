@@ -34,7 +34,7 @@ router.put(
 	body('birthYear').optional({ checkFalsy: true }).isInt({ min: 1900, max: 2100 }).withMessage('Año inválido'),
 	body('address').optional({ checkFalsy: true }).isString(),
 	body('role').optional().isIn(['admin', 'encargado', 'cliente']).withMessage('Rol inválido'),
-	body('status').optional().isIn(['active', 'inactive', 'banned']).withMessage('Estado inválido'),
+	body('status').optional().isIn(['active', 'inactive', 'baneaod']).withMessage('Estado inválido'),
 	body('confirmed').optional().isBoolean().withMessage('Confirmed inválido'),
 	handleInputErrors,
 	UserController.updateUser,
