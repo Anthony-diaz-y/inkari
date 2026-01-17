@@ -7,7 +7,7 @@ export default function Logo() {
       alt="Logo Inkari"
       width={100}
       height={100}
-      className="w-auto h-auto"
+      className="object-contain"
       priority
     />
   );
