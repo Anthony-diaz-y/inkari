@@ -9,7 +9,7 @@ import { upload } from '../../middleware/upload';
 const router = Router();
 
 // Todas requieren admin o manager
-// router.use(authorizeAdminOrManager)
+router.use(authorizeAdminOrManager);
 
 // ===== PRODUCTOS =====
 // GET /api/admin/products

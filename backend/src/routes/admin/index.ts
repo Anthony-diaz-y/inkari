@@ -10,7 +10,7 @@ import customizationCategoryRouter from './customizationCategoryRouter';
 const router = Router();
 
 // Todas las rutas admin requieren autenticación
-// router.use(authenticate)
+router.use(authenticate);
 
 // Montar sub-routers
 router.use('/users', userRouter);

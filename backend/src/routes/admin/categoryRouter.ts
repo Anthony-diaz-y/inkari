@@ -8,7 +8,7 @@ import { upload } from '../../middleware/upload'; //
 const router = Router();
 
 // Protegemos todas las rutas de este archivo
-// router.use(authorizeAdminOrManager)
+router.use(authorizeAdminOrManager);
 
 // GET /api/admin/categories
 router.get('/', CategoryController.getAdminCategories);
