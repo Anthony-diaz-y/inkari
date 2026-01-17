@@ -1,0 +1,23 @@
+meta {
+  name: Login
+  type: http
+  seq: 3
+}
+
+post {
+  url: http://localhost:4000/api/auth/login
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "email": "heriroque.22@gmail.com",
+    "password": "4BDyc46#.,4~!AA"
+  }
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
