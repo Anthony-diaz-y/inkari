@@ -10,3 +10,4 @@ export { default as Order } from './order/Order';
 export { default as OrderItem } from './order/OrderItem';
 export { default as OrderItemCustomization } from './order/OrderItemCustomization';
 export { default as ActivityLog } from './admin/ActivityLog';
+export { default as Coupon } from './order/Coupon';

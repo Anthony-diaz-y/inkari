@@ -1,6 +1,6 @@
 import { Request, Response } from 'express';
 import sequelize from '../config/db';
-import { User, Order, OrderItem, Product, ProductSize, CustomizationOption, OrderItemCustomization } from '../models';
+import { User, Order, OrderItem, Product, ProductSize, CustomizationOption, OrderItemCustomization, Coupon } from '../models';
 import { hashPassword } from '../utils/auth';
 import Stripe from 'stripe';
 import { logActivity } from '../utils/logger';
@@ -10,7 +10,7 @@ export class OrderController {
 	static createPaymentIntent = async (req: Request, res: Response) => {
 		const t = await sequelize.transaction();
 		try {
-			const { customer, items, notes } = req.body; // items: [{ productId, sizeId, quantity, customizations: [] }]
+			const { customer, items, notes, couponCode } = req.body; // items: [{ productId, sizeId, quantity, customizations: [] }]
 
 			let userId = null;
 			let isNewUser = false;
@@ -104,6 +104,29 @@ export class OrderController {
 				});
 			}
 
+			// --- LOGICA DE CUPON ---
+			let discountAmount = 0;
+			let appliedCoupon = null;
+
+			if (couponCode) {
+				appliedCoupon = await Coupon.findOne({
+					where: { code: couponCode, isActive: true },
+				});
+
+				if (appliedCoupon) {
+					// Validar fecha de expiración si existe
+					if (!appliedCoupon.expirationDate || appliedCoupon.expirationDate > new Date()) {
+						if (appliedCoupon.type === 'percentage') {
+							discountAmount = totalOrder * (Number(appliedCoupon.value) / 100);
+						} else {
+							discountAmount = Number(appliedCoupon.value);
+						}
+					}
+				}
+			}
+
+			const finalTotal = Math.max(0, totalOrder - discountAmount);
+
 			// 3. CREAR ORDEN (PENDIENTE)
 			const order = await Order.create(
 				{
@@ -111,7 +134,9 @@ export class OrderController {
 					orderNumber: `INK-${Date.now()}`,
 					status: 'pendiente',
 					subtotal: totalOrder,
-					total: totalOrder,
+					discountAmount,
+					couponCode: couponCode || null,
+					total: finalTotal,
 					notes: notes || null,
 					deliveryAddress: customer.address,
 					contactPhone: customer.phone,
@@ -157,6 +182,7 @@ export class OrderController {
 					orderId: order.id.toString(),
 					tempPassword: isNewUser ? tempPassword : '',
 					notes: notes ? notes.substring(0, 500) : '',
+					couponUsed: couponCode || 'none',
 				},
 			});
 
