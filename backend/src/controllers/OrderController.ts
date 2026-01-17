@@ -109,7 +109,7 @@ export class OrderController {
 				},
 				{ transaction: t },
 			);
-			console.log('✅ ORDEN CREADA EN MEMORIA:', order.toJSON());
+			console.log('ORDEN CREADA EN MEMORIA:', order.toJSON());
 
 			// 4. INSERTAR ITEMS DE LA ORDEN
 			for (const item of orderItemsData) {
@@ -350,6 +350,30 @@ export class OrderController {
 			await t.rollback();
 			console.error('Error creando orden:', error);
 			res.status(500).json({ error: 'Hubo un error al procesar la orden' });
+		}
+	};
+	// Llamar esto manualmente en el dashboard para reembolsar al cliente por falta de stock u otro motivo
+	static refundOrder = async (req: Request, res: Response) => {
+		try {
+			const { orderId } = req.params;
+			const order = await Order.findByPk(orderId);
+
+			if (!order || !order.paymentIntentId) {
+				res.status(404).json({ error: 'Orden o ID de pago no encontrado' });
+				return;
+			}
+
+			// Llamada a Stripe para devolver el dinero
+			const refund = await stripe.refunds.create({
+				payment_intent: order.paymentIntentId,
+			});
+
+			// Actualizamos la orden
+			await order.update({ status: 'cancelado' });
+
+			res.status(200).json({ message: 'Reembolso procesado', refundId: refund.id });
+		} catch (error: any) {
+			res.status(500).json({ error: 'Error al procesar reembolso: ' + error.message });
 		}
 	};
 }

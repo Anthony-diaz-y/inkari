@@ -15,6 +15,7 @@ import adminRouter from './routes/admin';
 import clientRouter from './routes/clientRouter';
 import paymentRouter from './routes/paymentRouter';
 import { handleStripeWebhook } from './controllers/WebhookController';
+import { initCronJobs } from './utils/cron';
 //import orderRouter from './routes/orderRouter' //
 
 const app = express();
@@ -30,6 +31,7 @@ async function connectDB() {
 }
 
 connectDB();
+initCronJobs();
 
 // 1. RUTA DEL WEBHOOK (Antes de express.json)
 // Usamos express.raw para que Stripe pueda validar la integridad del paquete

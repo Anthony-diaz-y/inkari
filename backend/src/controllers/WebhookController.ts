@@ -1,6 +1,7 @@
 import { Request, Response } from 'express';
 import Stripe from 'stripe';
-import { Order } from '../models';
+import { Order, OrderItem, Product } from '../models';
+import sequelize from '../config/db';
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!);
 const endpointSecret = process.env.STRIPE_WEBHOOK_SECRET!; // Lo obtienes de la CLI de Stripe o el Dashboard
@@ -12,6 +13,7 @@ export const handleStripeWebhook = async (req: Request, res: Response) => {
 	try {
 		event = stripe.webhooks.constructEvent(req.body, sig, process.env.STRIPE_WEBHOOK_SECRET!);
 	} catch (err: any) {
+		console.error(`Error de firma: ${err.message}`);
 		res.status(400).send(`Webhook Error: ${err.message}`);
 		return;
 	}
@@ -20,28 +22,75 @@ export const handleStripeWebhook = async (req: Request, res: Response) => {
 		const paymentIntent = event.data.object as Stripe.PaymentIntent;
 		const orderId = paymentIntent.metadata.orderId;
 
-		// 1. Validamos si existe el orderId antes de llamar a Sequelize
+		// Validamos si existe el orderId antes de llamar a Sequelize
 		if (!orderId) {
-			console.log("ℹ️ Evento recibido de Stripe, pero sin 'orderId' en metadata. Ignorando...");
+			console.log("ℹEvento recibido de Stripe, pero sin 'orderId' en metadata. Ignorando...");
 			res.json({ received: true });
 			return;
 		}
 
+		const t = await sequelize.transaction();
+
 		try {
-			// 2. Si existe, procedemos a actualizar
-			const [updatedRows] = await Order.update(
-				{ status: 'pagado', isPaid: true, paidAt: new Date() },
-				{ where: { id: orderId } },
+			// Buscamos la orden con sus productos
+			const order = await Order.findByPk(orderId, {
+				include: [{ model: OrderItem, as: 'items' }],
+				transaction: t,
+			});
+
+			if (!order || order.isPaid) {
+				await t.rollback();
+				res.json({ received: true });
+				return;
+			}
+
+			// Validamos stock antes de descontar nada
+			for (const item of order.items) {
+				const product = await Product.findByPk(item.productId, { transaction: t });
+
+				if (!product || product.stock < item.quantity) {
+					// Si llegamos aquí, el cliente pagó pero alguien más le ganó el stock
+					// Marcamos la orden para atención manual
+					await order.update(
+						{
+							status: 'error_stock', // Nuevo estado para tu admin
+							paymentIntentId: paymentIntent.id,
+						},
+						{ transaction: t },
+					);
+
+					console.error(`🚨 STOCK INSUFICIENTE para Orden ${orderId}, Producto: ${product?.name}`);
+					await t.commit();
+					res.json({ received: true });
+					return;
+				}
+			}
+
+			// Si todo el stock está OK, descontamos y pagamos
+			for (const item of order.items) {
+				await Product.decrement('stock', {
+					by: item.quantity,
+					where: { id: item.productId },
+					transaction: t,
+				});
+			}
+
+			await order.update(
+				{
+					status: 'pagado',
+					isPaid: true,
+					paidAt: new Date(),
+					paymentIntentId: paymentIntent.id,
+				},
+				{ transaction: t },
 			);
 
-			if (updatedRows === 0) {
-				console.log(`⚠️ Se recibió el pago pero no se encontró la Orden ID: ${orderId}`);
-			} else {
-				console.log(`✅ Orden ${orderId} actualizada a PAGADO satisfactoriamente.`);
-			}
-		} catch (dbError) {
-			console.error('❌ Error al actualizar la orden en DB:', dbError);
-			res.status(500).json({ error: 'Error interno al procesar el pago' });
+			await t.commit();
+			console.log(`Orden ${orderId} pagada y stock actualizado.`);
+		} catch (error) {
+			await t.rollback();
+			console.error('Error procesando el pago en DB:', error);
+			res.status(500).json({ error: 'Internal Server Error' });
 			return;
 		}
 	}
