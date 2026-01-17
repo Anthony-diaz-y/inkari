@@ -1,6 +1,5 @@
 "use client";
 
-import { useActionState, useEffect } from "react";
 import { toast } from "react-toastify";
 import { authenticate } from "../actions/authenticate-user-action";
 import { Button } from "@/components/ui/button";
@@ -34,17 +33,21 @@ export default function LoginForm() {
     formData.append("password", data.password);
 
     try {
-      const { errors } = await authenticate(formData);
-      if (errors.length > 0) {
-      // TODO: TOAST ERROR
-        console.log("ERROR:", errors);
+      const result = await authenticate(formData);
+      if (result.success) {
+        toast.success("Inicio de sesión exitoso");
+        setTimeout(() => {
+          router.push("/admin/dashboard");
+        }, 1500);
         return;
       }
-      // TODO: TOAST SUCCESS
-      console.log("SUCCESS");
-      router.push("/auth/login");
+      if (result.errors && result.errors.length > 0) {
+        toast.error("Error en el correo o contraseña");
+        return;
+      }
     } catch (error) {
-      console.log({ error });
+      toast.error("Error al iniciar sesión. Por favor, inténtalo de nuevo.");
+      console.error("Error en autenticación:", error);
     }
   }
 
