@@ -10,12 +10,16 @@ export class AuthController {
 
   static createAccount = async (req: Request, res: Response) => {
 
-    const { name, email, password, phone } = req.body
+    const { name, email, password, phone, dni } = req.body
 
     if (!phone) {
       res.status(422).json({ error: 'Phone es obligatorio' })
       return
     }
+    if (!dni) {
+    res.status(422).json({ error: 'DNI es obligatorio' })
+    return
+  }
 
     const userExists = await User.findOne({
       where: { email }
@@ -36,7 +40,7 @@ export class AuthController {
     }
 
     try {
-      const user = new User({ name, email, phone })
+      const user = new User({ name, email, phone, dni })
       user.password = await hashPassword(password)
       user.token = generateToken()
       await user.save()
