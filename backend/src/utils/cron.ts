@@ -1,31 +1,32 @@
 import cron from 'node-cron';
 import { Op } from 'sequelize';
 import { Order } from '../models';
+import colors from 'colors';
 
-// Esta tarea se ejecuta todos los días a las 00:00 (medianoche)
 export const initCronJobs = () => {
-	cron.schedule('0 0 * * *', async () => {
-		console.log('🧹 Iniciando limpieza de órdenes pendientes...');
+	// Cada hora se ejecuta
+	cron.schedule('0 */1 * * *', async () => {
+		console.log(colors.cyan(`[CRON] Revisando órdenes pendientes para limpiar...`));
 
 		try {
-			// Definimos el límite: 24 horas atrás
-			const dateLimit = new Date();
-			dateLimit.setHours(dateLimit.getHours() - 24);
+			// Límite: Órdenes creadas hace más de 24 horas
+			const oneDayAgo = new Date(Date.now() - 24 * 60 * 60 * 1000);
 
-			// Buscamos órdenes que sigan 'pendiente' y sean antiguas
 			const deletedCount = await Order.destroy({
 				where: {
 					status: 'pendiente',
-					isPaid: false,
-					createdAt: {
-						[Op.lt]: dateLimit,
-					},
+					isPaid: false, // Doble seguridad
+					createdAt: { [Op.lt]: oneDayAgo },
 				},
 			});
 
-			console.log(`Limpieza completada: Se eliminaron ${deletedCount} órdenes antiguas.`);
+			if (deletedCount > 0) {
+				console.log(colors.red.bold(`[CRON] Limpieza completada: Se eliminaron ${deletedCount} órdenes antiguas.`));
+			} else {
+				console.log(colors.gray(`[CRON] No hay órdenes pendientes antiguas para eliminar.`));
+			}
 		} catch (error) {
-			console.error('Error en el cron de limpieza:', error);
+			console.error(colors.red('Error en el cron de limpieza:'), error);
 		}
 	});
 };
