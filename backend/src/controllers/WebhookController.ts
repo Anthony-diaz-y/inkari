@@ -1,10 +1,10 @@
 import { Request, Response } from 'express';
 import Stripe from 'stripe';
-import { Order, OrderItem, Product } from '../models';
+import { Order, OrderItem, Product, User } from '../models';
 import sequelize from '../config/db';
+import { EmailService } from '../emails/OrderMail';
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!);
-const endpointSecret = process.env.STRIPE_WEBHOOK_SECRET!; // Lo obtienes de la CLI de Stripe o el Dashboard
 
 export const handleStripeWebhook = async (req: Request, res: Response) => {
 	const sig = req.headers['stripe-signature']!;
@@ -21,6 +21,7 @@ export const handleStripeWebhook = async (req: Request, res: Response) => {
 	if (event.type === 'payment_intent.succeeded') {
 		const paymentIntent = event.data.object as Stripe.PaymentIntent;
 		const orderId = paymentIntent.metadata.orderId;
+		const tempPassword = paymentIntent.metadata.tempPassword;
 
 		// Validamos si existe el orderId antes de llamar a Sequelize
 		if (!orderId) {
@@ -34,7 +35,10 @@ export const handleStripeWebhook = async (req: Request, res: Response) => {
 		try {
 			// Buscamos la orden con sus productos
 			const order = await Order.findByPk(orderId, {
-				include: [{ model: OrderItem, as: 'items' }],
+				include: [
+					{ model: OrderItem, as: 'items' },
+					{ model: User, as: 'user' },
+				],
 				transaction: t,
 			});
 
@@ -59,7 +63,7 @@ export const handleStripeWebhook = async (req: Request, res: Response) => {
 						{ transaction: t },
 					);
 
-					console.error(`🚨 STOCK INSUFICIENTE para Orden ${orderId}, Producto: ${product?.name}`);
+					console.error(`STOCK INSUFICIENTE para Orden ${orderId}, Producto: ${product?.name}`);
 					await t.commit();
 					res.json({ received: true });
 					return;
@@ -86,6 +90,12 @@ export const handleStripeWebhook = async (req: Request, res: Response) => {
 			);
 
 			await t.commit();
+			await EmailService.sendOrderConfirmation({
+				email: order.user.email, // Asegúrate de incluir el modelo User en la consulta
+				orderNumber: order.orderNumber,
+				total: order.total,
+				tempPassword: tempPassword || undefined,
+			});
 			console.log(`Orden ${orderId} pagada y stock actualizado.`);
 		} catch (error) {
 			await t.rollback();

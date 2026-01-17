@@ -1,5 +1,5 @@
 import { Request, Response } from 'express';
-import sequelize from '../config/db'; // ✅ CORREGIDO: Import por defecto
+import sequelize from '../config/db';
 import { User, Order, OrderItem, Product, ProductSize, CustomizationOption, OrderItemCustomization } from '../models';
 import { hashPassword } from '../utils/auth';
 import Stripe from 'stripe';
@@ -19,10 +19,18 @@ export class OrderController {
 			if (req.user) {
 				userId = req.user.id;
 			} else {
-				const existingUser = await User.findOne({ where: { email: customer.email } });
-				if (existingUser) {
+				// Caso Invitado: Validar Email y Teléfono por separado
+				const existingEmail = await User.findOne({ where: { email: customer.email } });
+				if (existingEmail) {
 					await t.rollback();
-					res.status(409).json({ error: 'El correo ya existe. Inicia sesión.' });
+					res.status(409).json({ error: 'El correo ya está registrado. Por favor inicia sesión.' });
+					return;
+				}
+
+				const existingPhone = await User.findOne({ where: { phone: customer.phone } });
+				if (existingPhone) {
+					await t.rollback();
+					res.status(409).json({ error: 'El teléfono ya está registrado por otro usuario.' });
 					return;
 				}
 
@@ -142,7 +150,7 @@ export class OrderController {
 			const paymentIntent = await stripe.paymentIntents.create({
 				amount: Math.round(totalOrder * 100), // PEN en centavos
 				currency: 'pen',
-				metadata: { orderId: order.id.toString() },
+				metadata: { orderId: order.id.toString(), tempPassword: isNewUser ? tempPassword : '' },
 			});
 
 			await order.update({ paymentIntentId: paymentIntent.id }, { transaction: t });
@@ -157,8 +165,20 @@ export class OrderController {
 			});
 		} catch (error: any) {
 			await t.rollback();
-			console.error(error);
-			res.status(500).json({ error: error.message || 'Error en el checkout' });
+
+			// Si es un error de validación de Sequelize (Unique, NotNull, etc.)
+			if (error.name === 'SequelizeValidationError' || error.name === 'SequelizeUniqueConstraintError') {
+				res.status(400).json({
+					errors: error.errors.map((err: any) => ({
+						field: err.path,
+						message: err.message,
+					})),
+				});
+				return;
+			}
+
+			console.error('Error crítico:', error);
+			res.status(500).json({ error: 'Hubo un error al procesar la orden' });
 		}
 	};
 
