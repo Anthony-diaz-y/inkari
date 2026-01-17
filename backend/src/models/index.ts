@@ -9,3 +9,4 @@ export { default as ProductCustomization } from './product/ProductCustomization'
 export { default as Order } from './order/Order';
 export { default as OrderItem } from './order/OrderItem';
 export { default as OrderItemCustomization } from './order/OrderItemCustomization';
+export { default as ActivityLog } from './admin/ActivityLog';

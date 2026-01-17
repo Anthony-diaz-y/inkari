@@ -1,0 +1,39 @@
+import { Table, Column, Model, DataType, ForeignKey, BelongsTo } from 'sequelize-typescript';
+import User from '../auth/User';
+
+@Table({
+	tableName: 'activity_logs',
+	timestamps: true, // Esto nos da el 'createdAt' que usaremos para decir "hace 5 minutos"
+})
+export default class ActivityLog extends Model {
+	@Column({
+		type: DataType.ENUM(
+			'NUEVA_ORDEN',
+			'PAGO_RECIBIDO',
+			'PRODUCTO_CREADO',
+			'PRODUCTO_ACTUALIZADO',
+			'STOCK_AGOTADO',
+			'NUEVO_USUARIO',
+			'ORDEN_ACTUALIZADA',
+			'ROL_ACTUALIZADO',
+		),
+		allowNull: false,
+	})
+	declare type: string;
+
+	@Column({
+		type: DataType.TEXT,
+		allowNull: false,
+	})
+	declare description: string;
+
+	@ForeignKey(() => User)
+	@Column({
+		type: DataType.INTEGER,
+		allowNull: true, // null si es una acción del sistema o invitado
+	})
+	declare userId: number;
+
+	@BelongsTo(() => User)
+	declare user: User;
+}

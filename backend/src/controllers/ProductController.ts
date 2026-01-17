@@ -1,6 +1,7 @@
 import { Request, Response } from 'express';
 import { Category, Product, ProductSize, ProductCustomization, CustomizationCategory, CustomizationOption } from '../models';
 import { uploadImage, deleteImage, extractPublicId } from '../utils/upload';
+import { logActivity } from '../utils/logger';
 
 export class ProductController {
 	// ==========================================
@@ -175,6 +176,7 @@ export class ProductController {
 				isActive: true,
 			});
 
+			await logActivity('PRODUCTO_CREADO', `El administrador creó el producto: ${product.name}`, req.user.id);
 			res.status(201).json({ message: 'Producto creado exitosamente', product });
 		} catch (error: any) {
 			console.error(error);

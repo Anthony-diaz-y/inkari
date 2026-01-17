@@ -4,22 +4,24 @@ meta {
   seq: 5
 }
 
-post {
-  url: {{localhost}}/orders/:id/status
+patch {
+  url: {{localhost}}/admin/orders/:id/status
   body: json
-  auth: inherit
+  auth: bearer
 }
 
 params:path {
-  id: 
+  id: 20
+}
+
+auth:bearer {
+  token: {{auth_token}}
 }
 
 body:json {
-  { "status": "en_camino" }
-}
-
-vars:pre-request {
-  id: 19
+  {
+    "status": "en_camino"
+  }
 }
 
 settings {

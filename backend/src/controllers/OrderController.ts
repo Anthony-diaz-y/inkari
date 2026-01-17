@@ -3,6 +3,7 @@ import sequelize from '../config/db';
 import { User, Order, OrderItem, Product, ProductSize, CustomizationOption, OrderItemCustomization } from '../models';
 import { hashPassword } from '../utils/auth';
 import Stripe from 'stripe';
+import { logActivity } from '../utils/logger';
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!);
 
 export class OrderController {
@@ -117,6 +118,7 @@ export class OrderController {
 				},
 				{ transaction: t },
 			);
+			await logActivity('NUEVA_ORDEN', `Se generó la orden #${order.orderNumber} por S/ ${order.total}`, userId);
 			console.log('ORDEN CREADA EN MEMORIA:', order.toJSON());
 
 			// 4. INSERTAR ITEMS DE LA ORDEN

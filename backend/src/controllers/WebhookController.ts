@@ -3,6 +3,7 @@ import Stripe from 'stripe';
 import { Order, OrderItem, Product, User } from '../models';
 import sequelize from '../config/db';
 import { EmailService } from '../emails/OrderMail';
+import { logActivity } from '../utils/logger';
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!);
 
@@ -57,7 +58,7 @@ export const handleStripeWebhook = async (req: Request, res: Response) => {
 					// Marcamos la orden para atención manual
 					await order.update(
 						{
-							status: 'error_stock', // Nuevo estado para tu admin
+							status: 'error_stock',
 							paymentIntentId: paymentIntent.id,
 						},
 						{ transaction: t },
@@ -77,6 +78,17 @@ export const handleStripeWebhook = async (req: Request, res: Response) => {
 					where: { id: item.productId },
 					transaction: t,
 				});
+				// Buscamos el producto actualizado para ver su stock real en la transacción
+				const updatedProduct = await Product.findByPk(item.productId, { transaction: t });
+
+				// Verificamos si se agotó
+				if (updatedProduct && updatedProduct.stock <= 0) {
+					await logActivity(
+						'STOCK_AGOTADO',
+						`¡Atención! El producto ${updatedProduct.name} se ha quedado sin stock.`,
+						null, // No requiere userId
+					);
+				}
 			}
 
 			await order.update(
@@ -90,8 +102,9 @@ export const handleStripeWebhook = async (req: Request, res: Response) => {
 			);
 
 			await t.commit();
+			await logActivity('PAGO_RECIBIDO', `Pago confirmado para la orden #${order.orderNumber}`, order.userId);
 			await EmailService.sendOrderConfirmation({
-				email: order.user.email, // Asegúrate de incluir el modelo User en la consulta
+				email: order.user.email,
 				orderNumber: order.orderNumber,
 				total: order.total,
 				tempPassword: tempPassword || undefined,
