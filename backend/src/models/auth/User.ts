@@ -1,80 +1,79 @@
-import { Table, Column, Model, DataType, AllowNull, Unique, Default, HasMany } from "sequelize-typescript";
-import Order from "../order/Order"; // Importar el modelo
+import { Table, Column, Model, DataType, AllowNull, Unique, Default, HasMany } from 'sequelize-typescript';
+import Order from '../order/Order'; // Importar el modelo
 @Table({ tableName: 'users' } as any)
 class User extends Model {
-  @AllowNull(false)
-  @Column({
-    type: DataType.STRING(100)
-  })
-  declare name: string
+	@AllowNull(false)
+	@Column({
+		type: DataType.STRING(100),
+	})
+	declare name: string;
 
-  @AllowNull(false)
-  @Column({
-    type: DataType.STRING(60)
-  })
-  declare password: string
+	@AllowNull(false)
+	@Column({
+		type: DataType.STRING(60),
+	})
+	declare password: string;
 
-  @Unique(true)
-  @AllowNull(false)
-  @Column({
-    type: DataType.STRING(65)
-  })
-  declare email: string
+	@Unique({ name: 'email', msg: 'Este correo electrónico ya está registrado' })
+	@AllowNull(false)
+	@Column({
+		type: DataType.STRING(65),
+	})
+	declare email: string;
 
-  @Unique(true)
-  @Column({
-    type: DataType.STRING(20),
-    allowNull: true 
-  })
-  declare dni: string
+	@Unique(true)
+	@Column({
+		type: DataType.STRING(20),
+		allowNull: true,
+	})
+	declare dni: string;
 
-  @Unique(true)
-  @AllowNull(true) // <- cambio temporal
-  @Column({
-    type: DataType.STRING(20),   
-    allowNull: true
-  })
-  declare phone?: string | null
+	@Unique({ name: 'phone', msg: 'Este número de teléfono ya está registrado' })
+	@AllowNull(true) // <- cambio temporal
+	@Column({
+		type: DataType.STRING(20),
+		allowNull: true,
+	})
+	declare phone?: string | null;
 
-  // Token para confirmación / recuperación (opcional)
-  @Column({
-    type: DataType.STRING(6)
-  })
-  declare token: string
+	// Token para confirmación / recuperación (opcional)
+	@Column({
+		type: DataType.STRING(6),
+	})
+	declare token: string;
 
-  @Default(false)
-  @Column({
-    type: DataType.BOOLEAN
-  })
-  declare confirmed: boolean
+	@Default(false)
+	@Column({
+		type: DataType.BOOLEAN,
+	})
+	declare confirmed: boolean;
 
-// Roles: admin, manager, customer, trabajar con roles admin, encargado y cliente
-  @Default('cliente')
-  @Column(DataType.ENUM('admin', 'encargado', 'cliente'))
-  declare role: 'admin' | 'encargado' | 'cliente';
+	// Roles: admin, manager, customer, trabajar con roles admin, encargado y cliente
+	@Default('cliente')
+	@Column(DataType.ENUM('admin', 'encargado', 'cliente'))
+	declare role: 'admin' | 'encargado' | 'cliente';
 
-  // Estado del usuario, para poder desactivar o banear usuarios sin eliminar su información
-  @Default('active')
-  @Column(DataType.ENUM('active', 'inactive', 'banned'))
-  declare status: 'active' | 'inactive' | 'banned';
+	// Estado del usuario, para poder desactivar o banear usuarios sin eliminar su información
+	@Default('active')
+	@Column(DataType.ENUM('active', 'inactive', 'banned'))
+	declare status: 'active' | 'inactive' | 'banned';
 
-  // Datos opcionales que el usuario podrá completar después
-  @Column({
-    type: DataType.INTEGER,
-    allowNull: true
-  })
-  declare birthYear?: number
+	// Datos opcionales que el usuario podrá completar después
+	@Column({
+		type: DataType.INTEGER,
+		allowNull: true,
+	})
+	declare birthYear?: number;
 
-  @Column({
-    type: DataType.STRING(200),
-    allowNull: true
-  })
-  declare address?: string
+	@Column({
+		type: DataType.STRING(200),
+		allowNull: true,
+	})
+	declare address?: string;
 
-   //  RELACIÓN DECORADA
-  @HasMany(() => Order)
-  declare orders: Order[];
+	//  RELACIÓN DECORADA
+	@HasMany(() => Order)
+	declare orders: Order[];
 }
 
-
-export default User
+export default User;

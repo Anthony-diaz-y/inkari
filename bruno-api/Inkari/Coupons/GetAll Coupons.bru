@@ -1,0 +1,20 @@
+meta {
+  name: GetAll Coupons
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{localhost}}/admin/coupons
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{auth_token}}
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
