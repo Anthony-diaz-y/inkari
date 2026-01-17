@@ -1,0 +1,39 @@
+meta {
+  name: Create intent
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{localhost}}/payment/create-intent
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MiwiaWF0IjoxNzY4NjIyNTYxLCJleHAiOjE3NzEyMTQ1NjF9.cmipyVC0HYOpDxT6FxXb8ACeM48V3qFneHgTetPO-aI
+}
+
+body:json {
+  {
+    "customer": {
+      "name": "Heri Roque",
+      "email": "heriroque.22@gmail.com",
+      "phone": "920218841",
+      "address": "Calle Falsa 123, Lima"
+    },
+    "items": [
+      {
+        "productId": 1, 
+        "quantity": 10,
+        "sizeId": null,
+        "customizations": []
+      }
+    ]
+  }
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

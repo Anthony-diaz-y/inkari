@@ -1,198 +1,355 @@
-import { Request, Response } from 'express'
-import sequelize from '../config/db' // ✅ CORREGIDO: Import por defecto
-import { 
-  User, 
-  Order, 
-  OrderItem, 
-  Product, 
-  ProductSize, 
-  CustomizationOption,
-  OrderItemCustomization 
-} from '../models' 
-import { hashPassword } from '../utils/auth' 
+import { Request, Response } from 'express';
+import sequelize from '../config/db'; // ✅ CORREGIDO: Import por defecto
+import { User, Order, OrderItem, Product, ProductSize, CustomizationOption, OrderItemCustomization } from '../models';
+import { hashPassword } from '../utils/auth';
+import Stripe from 'stripe';
+const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!);
 
 export class OrderController {
+	static createPaymentIntent = async (req: Request, res: Response) => {
+		const t = await sequelize.transaction();
+		try {
+			const { customer, items } = req.body; // items: [{ productId, sizeId, quantity, customizations: [] }]
 
-  static createOrder = async (req: Request, res: Response) => {
-    // Iniciamos la transacción
-    const t = await sequelize.transaction()
+			let userId = null;
+			let isNewUser = false;
+			let tempPassword = '';
 
-    try {
-      const { 
-        customer, // { name, email, phone, address }
-        items,    // [{ productId, sizeId, quantity, customizations: [...] }]
-        payment   // { paymentIntentId, method }
-      } = req.body
+			// 1. GESTIÓN DE USUARIO (Invitado vs Logueado)
+			if (req.user) {
+				userId = req.user.id;
+			} else {
+				const existingUser = await User.findOne({ where: { email: customer.email } });
+				if (existingUser) {
+					await t.rollback();
+					res.status(409).json({ error: 'El correo ya existe. Inicia sesión.' });
+					return;
+				}
 
-      let userId = null
-      let isNewUser = false
-      let tempPassword = ""
+				tempPassword = `Inkari${Math.floor(1000 + Math.random() * 9000)}!`;
+				const hashedPassword = await hashPassword(tempPassword);
+				const newUser = await User.create(
+					{
+						name: customer.name,
+						email: customer.email,
+						phone: customer.phone,
+						password: hashedPassword,
+						role: 'cliente',
+						confirmed: true,
+						address: customer.address,
+					},
+					{ transaction: t },
+				);
 
-      // -----------------------------------------------------
-      // 1. GESTIÓN DE USUARIO (Invitado vs Logueado)
-      // -----------------------------------------------------
-      
-      if (req.user) {
-        // A. Usuario ya logueado
-        userId = req.user.id
-      } else {
-        // B. Usuario Invitado
-        const existingUser = await User.findOne({ where: { email: customer.email } })
-        
-        if (existingUser) {
-          await t.rollback()
-          return res.status(409).json({ 
-            error: 'Ya existe una cuenta con este correo. Por favor inicia sesión.' 
-          })
-        }
+				userId = newUser.id;
+				isNewUser = true;
+			}
 
-        // Crear Usuario "Express"
-        tempPassword = `Inkari${Math.floor(1000 + Math.random() * 9000)}!`
-        const hashedPassword = await hashPassword(tempPassword)
+			// 2. CALCULAR TOTALES REALES
+			let totalOrder = 0;
+			const orderItemsData = [];
 
-        const newUser = await User.create({
-          name: customer.name,
-          email: customer.email,
-          phone: customer.phone,
-          password: hashedPassword,
-          role: 'cliente',
-          status: 'active',
-          confirmed: true,
-          address: customer.address 
-        }, { transaction: t })
+			for (const item of items) {
+				const product = await Product.findByPk(item.productId);
+				if (!product) throw new Error(`Producto ${item.productId} no encontrado`);
 
-        userId = newUser.id
-        isNewUser = true
-      }
+				let unitPrice = Number(product.basePrice);
+				let sizeName = 'Estándar';
 
-      // -----------------------------------------------------
-      // 2. CALCULAR TOTALES
-      // -----------------------------------------------------
-      let subtotalOrder = 0
-      const orderItemsToCreate = []
+				if (item.sizeId) {
+					const size = await ProductSize.findByPk(item.sizeId);
+					if (size) {
+						unitPrice += Number(size.priceModifier);
+						sizeName = size.name;
+					}
+				}
 
-      for (const item of items) {
-        const product = await Product.findByPk(item.productId)
-        if (!product) throw new Error(`Producto ID ${item.productId} no encontrado`)
+				let custPrice = 0;
+				const custDetails = [];
+				if (item.customizations?.length > 0) {
+					for (const optId of item.customizations) {
+						const opt = await CustomizationOption.findByPk(optId);
+						if (opt) {
+							custPrice += Number(opt.priceModifier);
+							custDetails.push({
+								id: opt.id,
+								name: opt.name,
+								price: Number(opt.priceModifier),
+							});
+						}
+					}
+				}
 
-        let unitPrice = Number(product.basePrice)
-        let sizeName = "Estándar"
-        let sizePrice = 0
+				const lineTotal = (unitPrice + custPrice) * item.quantity;
+				totalOrder += lineTotal;
 
-        // Tamaño
-        if (item.sizeId) {
-          const size = await ProductSize.findByPk(item.sizeId)
-          if (size) {
-            sizePrice = Number(size.priceModifier)
-            unitPrice += sizePrice 
-            sizeName = size.name
-          }
-        }
+				orderItemsData.push({
+					productId: product.id,
+					productName: product.name,
+					quantity: item.quantity,
+					unitPrice,
+					sizeId: item.sizeId,
+					sizeName,
+					totalPrice: lineTotal,
+					customizations: custDetails,
+				});
+			}
 
-        // Personalizaciones
-        let customizationsPrice = 0
-        const customizationsData = []
+			// 3. CREAR ORDEN (PENDIENTE)
+			const order = await Order.create(
+				{
+					userId,
+					orderNumber: `INK-${Date.now()}`,
+					status: 'pendiente',
+					subtotal: totalOrder,
+					total: totalOrder,
+					deliveryAddress: customer.address,
+					contactPhone: customer.phone,
+					isPaid: false,
+				},
+				{ transaction: t },
+			);
+			console.log('✅ ORDEN CREADA EN MEMORIA:', order.toJSON());
 
-        if (item.customizations && Array.isArray(item.customizations)) {
-          for (const optionId of item.customizations) {
-            const option = await CustomizationOption.findByPk(optionId, { include: ['category'] })
-            
-            if (option) {
-              const cPrice = Number(option.priceModifier)
-              customizationsPrice += cPrice
-              
-              customizationsData.push({
-                customizationOptionId: option.id,
-                price: cPrice,
-                optionName: option.name, 
-                categoryName: option.category?.name || 'Personalización'
-              })
-            }
-          }
-        }
+			// 4. INSERTAR ITEMS DE LA ORDEN
+			for (const item of orderItemsData) {
+				const createdItem = await OrderItem.create(
+					{
+						orderId: order.id,
+						productId: item.productId,
+						productName: item.productName,
+						quantity: item.quantity,
+						unitPrice: item.unitPrice,
+						subtotal: item.totalPrice,
+						sizeId: item.sizeId,
+						sizeName: item.sizeName,
+					},
+					{ transaction: t },
+				);
 
-        const singleItemTotal = unitPrice + customizationsPrice
-        const lineTotal = singleItemTotal * item.quantity
-        
-        subtotalOrder += lineTotal
+				if (item.customizations.length > 0) {
+					const custs = item.customizations.map((c) => ({
+						orderItemId: createdItem.id,
+						customizationOptionId: c.id,
+						optionName: c.name,
+						price: c.price,
+					}));
+					await OrderItemCustomization.bulkCreate(custs, { transaction: t });
+				}
+			}
 
-        orderItemsToCreate.push({
-          productId: product.id,
-          sizeId: item.sizeId || null,
-          quantity: item.quantity,
-          unitPrice: unitPrice, 
-          sizePrice: sizePrice,
-          customizationsPrice: customizationsPrice,
-          totalPrice: lineTotal,
-          productName: product.name,
-          sizeName: sizeName,
-          _tempCustomizations: customizationsData 
-        })
-      }
+			// 5. STRIPE PAYMENT INTENT
+			const paymentIntent = await stripe.paymentIntents.create({
+				amount: Math.round(totalOrder * 100), // PEN en centavos
+				currency: 'pen',
+				metadata: { orderId: order.id.toString() },
+			});
 
-      // -----------------------------------------------------
-      // 3. CREAR LA ORDEN
-      // -----------------------------------------------------
-      const order = await Order.create({
-        userId: userId,
-        orderNumber: `ORD-${Date.now()}`, 
-        status: 'pagado', 
-        subtotal: subtotalOrder,
-        total: subtotalOrder, 
-        deliveryAddress: customer.address,
-        contactPhone: customer.phone,
-        paymentIntentId: payment.paymentIntentId || 'cash_test', 
-        isPaid: true,
-        paidAt: new Date()
-      }, { transaction: t })
+			await order.update({ paymentIntentId: paymentIntent.id }, { transaction: t });
 
-      // -----------------------------------------------------
-      // 4. INSERTAR DETALLES
-      // -----------------------------------------------------
-      for (const itemData of orderItemsToCreate) {
-        const createdItem = await OrderItem.create({
-          orderId: order.id,
-          productId: itemData.productId,
-          sizeId: itemData.sizeId,
-          quantity: itemData.quantity,
-          unitPrice: itemData.unitPrice,
-          sizePrice: itemData.sizePrice,
-          customizationsPrice: itemData.customizationsPrice,
-          totalPrice: itemData.totalPrice,
-          productName: itemData.productName,
-          sizeName: itemData.sizeName
-        }, { transaction: t })
+			await t.commit();
 
-        if (itemData._tempCustomizations.length > 0) {
-          const custs = itemData._tempCustomizations.map((c: any) => ({
-            orderItemId: createdItem.id,
-            customizationOptionId: c.customizationOptionId,
-            price: c.price,
-            optionName: c.optionName,
-            categoryName: c.categoryName
-          }))
-          
-          await OrderItemCustomization.bulkCreate(custs, { transaction: t })
-        }
-      }
+			res.status(200).json({
+				clientSecret: paymentIntent.client_secret,
+				orderNumber: order.orderNumber,
+				isNewUser,
+				tempPassword: isNewUser ? tempPassword : null,
+			});
+		} catch (error: any) {
+			await t.rollback();
+			console.error(error);
+			res.status(500).json({ error: error.message || 'Error en el checkout' });
+		}
+	};
 
-      await t.commit() 
+	static createOrder = async (req: Request, res: Response) => {
+		// Iniciamos la transacción
+		const t = await sequelize.transaction();
 
-      // -----------------------------------------------------
-      // 5. RESPUESTA
-      // -----------------------------------------------------
-      res.status(201).json({
-        message: 'Orden creada exitosamente',
-        orderId: order.id,
-        orderNumber: order.orderNumber,
-        isNewUser,
-        tempPassword: isNewUser ? tempPassword : null 
-      })
+		try {
+			const {
+				customer, // { name, email, phone, address }
+				items, // [{ productId, sizeId, quantity, customizations: [...] }]
+				payment, // { paymentIntentId, method }
+			} = req.body;
 
-    } catch (error) {
-      await t.rollback() 
-      console.error('Error creando orden:', error)
-      res.status(500).json({ error: 'Hubo un error al procesar la orden' })
-    }
-  }
+			let userId = null;
+			let isNewUser = false;
+			let tempPassword = '';
+
+			// -----------------------------------------------------
+			// 1. GESTIÓN DE USUARIO (Invitado vs Logueado)
+			// -----------------------------------------------------
+
+			if (req.user) {
+				// A. Usuario ya logueado
+				userId = req.user.id;
+			} else {
+				// B. Usuario Invitado
+				const existingUser = await User.findOne({ where: { email: customer.email } });
+
+				if (existingUser) {
+					await t.rollback();
+					return res.status(409).json({
+						error: 'Ya existe una cuenta con este correo. Por favor inicia sesión.',
+					});
+				}
+
+				// Crear Usuario "Express"
+				tempPassword = `Inkari${Math.floor(1000 + Math.random() * 9000)}!`;
+				const hashedPassword = await hashPassword(tempPassword);
+
+				const newUser = await User.create(
+					{
+						name: customer.name,
+						email: customer.email,
+						phone: customer.phone,
+						password: hashedPassword,
+						role: 'cliente',
+						status: 'active',
+						confirmed: true,
+						address: customer.address,
+					},
+					{ transaction: t },
+				);
+
+				userId = newUser.id;
+				isNewUser = true;
+			}
+
+			// -----------------------------------------------------
+			// 2. CALCULAR TOTALES
+			// -----------------------------------------------------
+			let subtotalOrder = 0;
+			const orderItemsToCreate = [];
+
+			for (const item of items) {
+				const product = await Product.findByPk(item.productId);
+				if (!product) throw new Error(`Producto ID ${item.productId} no encontrado`);
+
+				let unitPrice = Number(product.basePrice);
+				let sizeName = 'Estándar';
+				let sizePrice = 0;
+
+				// Tamaño
+				if (item.sizeId) {
+					const size = await ProductSize.findByPk(item.sizeId);
+					if (size) {
+						sizePrice = Number(size.priceModifier);
+						unitPrice += sizePrice;
+						sizeName = size.name;
+					}
+				}
+
+				// Personalizaciones
+				let customizationsPrice = 0;
+				const customizationsData = [];
+
+				if (item.customizations && Array.isArray(item.customizations)) {
+					for (const optionId of item.customizations) {
+						const option = await CustomizationOption.findByPk(optionId, { include: ['category'] });
+
+						if (option) {
+							const cPrice = Number(option.priceModifier);
+							customizationsPrice += cPrice;
+
+							customizationsData.push({
+								customizationOptionId: option.id,
+								price: cPrice,
+								optionName: option.name,
+								categoryName: option.category?.name || 'Personalización',
+							});
+						}
+					}
+				}
+
+				const singleItemTotal = unitPrice + customizationsPrice;
+				const lineTotal = singleItemTotal * item.quantity;
+
+				subtotalOrder += lineTotal;
+
+				orderItemsToCreate.push({
+					productId: product.id,
+					sizeId: item.sizeId || null,
+					quantity: item.quantity,
+					unitPrice: unitPrice,
+					sizePrice: sizePrice,
+					customizationsPrice: customizationsPrice,
+					totalPrice: lineTotal,
+					productName: product.name,
+					sizeName: sizeName,
+					_tempCustomizations: customizationsData,
+				});
+			}
+
+			// -----------------------------------------------------
+			// 3. CREAR LA ORDEN
+			// -----------------------------------------------------
+			const order = await Order.create(
+				{
+					userId: userId,
+					orderNumber: `ORD-${Date.now()}`,
+					status: 'pagado',
+					subtotal: subtotalOrder,
+					total: subtotalOrder,
+					deliveryAddress: customer.address,
+					contactPhone: customer.phone,
+					paymentIntentId: payment.paymentIntentId || 'cash_test',
+					isPaid: true,
+					paidAt: new Date(),
+				},
+				{ transaction: t },
+			);
+
+			// -----------------------------------------------------
+			// 4. INSERTAR DETALLES
+			// -----------------------------------------------------
+			for (const itemData of orderItemsToCreate) {
+				const createdItem = await OrderItem.create(
+					{
+						orderId: order.id,
+						productId: itemData.productId,
+						sizeId: itemData.sizeId,
+						quantity: itemData.quantity,
+						unitPrice: itemData.unitPrice,
+						sizePrice: itemData.sizePrice,
+						customizationsPrice: itemData.customizationsPrice,
+						totalPrice: itemData.totalPrice,
+						productName: itemData.productName,
+						sizeName: itemData.sizeName,
+					},
+					{ transaction: t },
+				);
+
+				if (itemData._tempCustomizations.length > 0) {
+					const custs = itemData._tempCustomizations.map((c: any) => ({
+						orderItemId: createdItem.id,
+						customizationOptionId: c.customizationOptionId,
+						price: c.price,
+						optionName: c.optionName,
+						categoryName: c.categoryName,
+					}));
+
+					await OrderItemCustomization.bulkCreate(custs, { transaction: t });
+				}
+			}
+
+			await t.commit();
+
+			// -----------------------------------------------------
+			// 5. RESPUESTA
+			// -----------------------------------------------------
+			res.status(201).json({
+				message: 'Orden creada exitosamente',
+				orderId: order.id,
+				orderNumber: order.orderNumber,
+				isNewUser,
+				tempPassword: isNewUser ? tempPassword : null,
+			});
+		} catch (error) {
+			await t.rollback();
+			console.error('Error creando orden:', error);
+			res.status(500).json({ error: 'Hubo un error al procesar la orden' });
+		}
+	};
 }

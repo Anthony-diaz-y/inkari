@@ -1,0 +1,29 @@
+meta {
+  name: Create Product
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{localhost}}/admin/products
+  body: multipartForm
+  auth: bearer
+}
+
+auth:bearer {
+  token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MiwiaWF0IjoxNzY4NjIwMTM2LCJleHAiOjE3NzEyMTIxMzZ9.eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MiwiaWF0IjoxNzY4NjIwMTYzLCJleHAiOjE3NzEyMTIxNjN9.uxZxBEfxgiUftWOWfTUoeoGMAD4kwHgajAbRM9StJhQ
+}
+
+body:multipart-form {
+  name: Café Americano Inkari @contentType(Text)
+  description: Café de especialidad con notas de chocolate. @contentType(Text)
+  basePrice: 12.50 @contentType(Text)
+  stock: 100 @contentType(Text)
+  categoryId: 1 @contentType(Text)
+  image: @file(C:\Users\USUARIO\Downloads\robot-felicidades-enhancer.png) @contentType(image/png)
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
