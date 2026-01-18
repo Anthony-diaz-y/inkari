@@ -21,6 +21,8 @@ export default class ActivityLog extends Model {
 			'CUPON_ACTUALIZADO',
 			'CUPON_ELIMINADO',
 			'CUPON_DESACTIVADO',
+			'IA_REFRESH',
+			'IA_AUTO_GENERATED',
 		),
 		allowNull: false,
 	})
