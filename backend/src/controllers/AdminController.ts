@@ -13,30 +13,43 @@ export default class AdminController {
 		const { period = 'monthly', year, month } = req.query;
 		const now = new Date();
 
-		// RANGOS FIJOS (Mes actual vs Anterior)
-		const fixedStartCurrent = new Date(now.getFullYear(), now.getMonth(), 1, 0, 0, 0);
-		const fixedStartLast = new Date(now.getFullYear(), now.getMonth() - 1, 1, 0, 0, 0);
-		const fixedEndLast = new Date(now.getFullYear(), now.getMonth(), 0, 23, 59, 59);
-
-		// RANGOS DINÁMICOS
 		const targetYear = year ? parseInt(year as string) : now.getFullYear();
 		const targetMonth = month ? parseInt(month as string) - 1 : now.getMonth();
 
 		let startDate: Date;
 		let endDate: Date;
+		let lastPeriodStart: Date;
+		let lastPeriodEnd: Date;
 
+		// --- CÁLCULO DE RANGOS DINÁMICOS CON UTC ---
 		if (period === 'weekly') {
-			startDate = new Date(now);
-			startDate.setDate(now.getDate() - 7);
-			startDate.setHours(0, 0, 0, 0);
-			endDate = new Date(now);
-			endDate.setHours(23, 59, 59, 999);
+			// Para semanal, mantenemos la lógica de 'ahora'
+			endDate = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 23, 59, 59, 999));
+			startDate = new Date(endDate);
+			startDate.setUTCDate(startDate.getUTCDate() - 7);
+			startDate.setUTCHours(0, 0, 0, 0);
+
+			lastPeriodStart = new Date(startDate);
+			lastPeriodStart.setUTCDate(lastPeriodStart.getUTCDate() - 7);
+			lastPeriodEnd = new Date(startDate);
+			lastPeriodEnd.setUTCMilliseconds(-1);
 		} else if (period === 'yearly') {
-			startDate = new Date(targetYear, 0, 1, 0, 0, 0, 0);
-			endDate = new Date(targetYear, 11, 31, 23, 59, 59, 999);
+			// Año actual
+			startDate = new Date(Date.UTC(targetYear, 0, 1, 0, 0, 0, 0));
+			endDate = new Date(Date.UTC(targetYear, 11, 31, 23, 59, 59, 999));
+
+			// Año anterior
+			lastPeriodStart = new Date(Date.UTC(targetYear - 1, 0, 1, 0, 0, 0, 0));
+			lastPeriodEnd = new Date(Date.UTC(targetYear - 1, 11, 31, 23, 59, 59, 999));
 		} else {
-			startDate = new Date(targetYear, targetMonth, 1, 0, 0, 0, 0);
-			endDate = new Date(targetYear, targetMonth + 1, 0, 23, 59, 59, 999);
+			// Mes actual: 1ero del mes a las 00:00:00 UTC
+			startDate = new Date(Date.UTC(targetYear, targetMonth, 1, 0, 0, 0, 0));
+			// Último día del mes: Día 0 del mes siguiente a las 23:59:59 UTC
+			endDate = new Date(Date.UTC(targetYear, targetMonth + 1, 0, 23, 59, 59, 999));
+
+			// Mes anterior
+			lastPeriodStart = new Date(Date.UTC(targetYear, targetMonth - 1, 1, 0, 0, 0, 0));
+			lastPeriodEnd = new Date(Date.UTC(targetYear, targetMonth, 0, 23, 59, 59, 999));
 		}
 
 		const [
@@ -48,20 +61,19 @@ export default class AdminController {
 			genUsers,
 			genUsersLast,
 			filteredTopProducts,
-			salesHistory,
+			dbSalesHistory, // Cambiamos el nombre para procesarlo luego
 			categoriesData,
 			customizationsData,
 		] = await Promise.all([
-			// Sumamos 'subtotal' para que cuadre con los productos
-			Order.sum('subtotal', { where: { status: 'pagado', createdAt: { [Op.gte]: fixedStartCurrent } } }),
-			Order.sum('subtotal', { where: { status: 'pagado', createdAt: { [Op.between]: [fixedStartLast, fixedEndLast] } } }),
-			// Sumamos 'total' para saber cuánto entró realmente a caja
-			Order.sum('total', { where: { status: 'pagado', createdAt: { [Op.gte]: fixedStartCurrent } } }),
-			Order.count({ where: { status: 'pagado', createdAt: { [Op.gte]: fixedStartCurrent } } }),
-			Order.count({ where: { status: 'pagado', createdAt: { [Op.between]: [fixedStartLast, fixedEndLast] } } }),
-			User.count({ where: { role: 'cliente', createdAt: { [Op.gte]: fixedStartCurrent } } }),
-			User.count({ where: { role: 'cliente', createdAt: { [Op.between]: [fixedStartLast, fixedEndLast] } } }),
-
+			// KPI ACTUAL: Ahora usa [startDate, endDate] en lugar de fixedStartCurrent
+			Order.sum('subtotal', { where: { status: 'pagado', createdAt: { [Op.between]: [startDate, endDate] } } }),
+			Order.sum('subtotal', { where: { status: 'pagado', createdAt: { [Op.between]: [lastPeriodStart, lastPeriodEnd] } } }),
+			Order.sum('total', { where: { status: 'pagado', createdAt: { [Op.between]: [startDate, endDate] } } }),
+			Order.count({ where: { status: 'pagado', createdAt: { [Op.between]: [startDate, endDate] } } }),
+			Order.count({ where: { status: 'pagado', createdAt: { [Op.between]: [lastPeriodStart, lastPeriodEnd] } } }),
+			User.count({ where: { role: 'cliente', createdAt: { [Op.between]: [startDate, endDate] } } }),
+			User.count({ where: { role: 'cliente', createdAt: { [Op.between]: [lastPeriodStart, lastPeriodEnd] } } }),
+			// TOP PRODUCTOS
 			OrderItem.findAll({
 				attributes: [
 					'productName',
@@ -81,6 +93,7 @@ export default class AdminController {
 				limit: 5,
 			}),
 
+			// HISTORIAL DE VENTAS
 			Order.findAll({
 				attributes: [
 					[fn('date_trunc', 'month', col('createdAt')), 'month'],
@@ -88,10 +101,11 @@ export default class AdminController {
 				],
 				where: { status: 'pagado' },
 				group: ['month'],
-				order: [[literal('month'), 'ASC']],
+				order: [[literal('month'), 'DESC']],
 				limit: 6,
 			}),
 
+			// ANÁLISIS DE CATEGORÍAS
 			Category.findAll({
 				attributes: [
 					'name',
@@ -124,6 +138,7 @@ export default class AdminController {
 				order: [[literal('revenue'), 'DESC']],
 			}),
 
+			// PERSONALIZACIONES MÁS POPULARES
 			OrderItemCustomization.findAll({
 				attributes: [
 					'optionName',
@@ -149,6 +164,21 @@ export default class AdminController {
 				limit: 5,
 			}),
 		]);
+
+		const salesHistory = [];
+		for (let i = 5; i >= 0; i--) {
+			const d = new Date(startDate.getFullYear(), startDate.getMonth() - i, 1, 12, 0, 0);
+
+			const found = dbSalesHistory.find((h) => {
+				const dbDate = new Date(h.getDataValue('month'));
+				return dbDate.getUTCMonth() === d.getMonth() && dbDate.getUTCFullYear() === d.getFullYear();
+			});
+
+			salesHistory.push({
+				month: d.toISOString(),
+				sales: found ? found.getDataValue('sales') : '0',
+			});
+		}
 
 		const calculateGrowth = (curr: number, last: number) => {
 			if (!last || last === 0) return curr > 0 ? 100 : 0;

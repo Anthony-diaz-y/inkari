@@ -114,10 +114,11 @@ export class OrderController {
 				});
 
 				if (appliedCoupon) {
-					// VALIDACIÓN DE FECHA
-					const isExpired = appliedCoupon.expirationDate && new Date(appliedCoupon.expirationDate) < new Date();
-
-					// VALIDACIÓN DE LÍMITE DE USOS (EL CANDADO DE SEGURIDAD)
+					// Validar expiración y uso
+					const nowUtc = new Date().getTime();
+					const expirationUtc = new Date(appliedCoupon.expirationDate).getTime();
+					// Verificar si está expirado o agotado
+					const isExpired = appliedCoupon.expirationDate && expirationUtc < nowUtc;
 					const isAgotado = appliedCoupon.usageLimit !== null && appliedCoupon.usedCount >= appliedCoupon.usageLimit;
 
 					if (isExpired || isAgotado) {
