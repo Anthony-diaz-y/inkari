@@ -34,7 +34,7 @@ import {
 import { logoutUser } from '@/modules/auth/actions/logout-user-action';
 
 interface Props {
-	user: User | undefined;
+	user: User | null;
 }
 
 const Header = ({ user }: Props) => {
