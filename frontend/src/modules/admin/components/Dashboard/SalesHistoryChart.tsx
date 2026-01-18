@@ -1,0 +1,88 @@
+'use client';
+
+import { Card } from '@/components/ui/card';
+import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
+import { SalesHistory } from '../../types/dashboard.types';
+import { TrendingUp } from 'lucide-react';
+
+export const SalesHistoryChart = ({ data }: { data: SalesHistory[] }) => {
+	const formattedData = data.map((item) => {
+		const date = new Date(item.month);
+
+		const monthName = date.toLocaleString('es-ES', {
+			month: 'long',
+			timeZone: 'UTC',
+		});
+
+		return {
+			...item,
+			displayDate: monthName.charAt(0).toUpperCase() + monthName.slice(1),
+			salesValue: Number(item.sales),
+		};
+	});
+
+	return (
+		<Card className="p-6 border-none shadow-sm bg-card/50 backdrop-blur-sm h-[400px]">
+			<div className="mb-6">
+				<div className="flex items-center gap-2 mb-1">
+					<div className="p-2 bg-blue-100 rounded-lg">
+						<TrendingUp className="h-4 w-4 text-blue-700" />
+					</div>
+					<h3 className="text-lg font-bold text-foreground">Historial de Ventas</h3>
+				</div>
+				<p className="text-xs text-muted-foreground">Rendimiento mensual de ingresos brutos</p>
+			</div>
+
+			<div className="h-[300px] w-full">
+				<ResponsiveContainer width="100%" height="100%">
+					<AreaChart data={formattedData}>
+						<defs>
+							<linearGradient id="colorSales" x1="0" y1="0" x2="0" y2="1">
+								<stop offset="5%" stopColor="#5B3C29" stopOpacity={0.3} />
+								<stop offset="95%" stopColor="#5B3C29" stopOpacity={0} />
+							</linearGradient>
+						</defs>
+						<CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E1CEB2" />
+						<XAxis
+							dataKey="displayDate"
+							axisLine={false}
+							tickLine={false}
+							tick={{ fill: '#8B6C5B', fontSize: 12, fontWeight: 500 }}
+							dy={10}
+						/>
+						<YAxis
+							axisLine={false}
+							tickLine={false}
+							tick={{ fill: '#8B6C5B', fontSize: 12 }}
+							tickFormatter={(value) => `S/ ${value}`}
+						/>
+						<Tooltip
+							contentStyle={{
+								backgroundColor: '#1A1A1A',
+								border: 'none',
+								borderRadius: '8px',
+								color: '#FFF',
+								fontSize: '12px',
+							}}
+							itemStyle={{ color: '#E1CEB2' }}
+							cursor={{ stroke: '#B76B39', strokeWidth: 2 }}
+							formatter={(value: any) => {
+								const amount = typeof value === 'number' ? value : 0;
+								return [`S/ ${amount.toLocaleString()}`, 'Ventas'];
+							}}
+						/>
+						<Area
+							type="monotone"
+							dataKey="salesValue"
+							stroke="#5B3C29"
+							strokeWidth={3}
+							fillOpacity={1}
+							fill="url(#colorSales)"
+							animationDuration={2000}
+						/>
+					</AreaChart>
+				</ResponsiveContainer>
+			</div>
+		</Card>
+	);
+};
