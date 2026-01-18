@@ -7,9 +7,9 @@ import * as Models from '../models';
 
 const sequelize = new Sequelize(process.env.DATABASE_URL!, {
 	logging: false, // Deshabilitado
-	// dialectOptions: {
-	//   ssl: { require: false }
-	// }
+	dialectOptions: {
+		ssl: { require: false },
+	},
 });
 
 // Registrar solo las clases (excluir setupAssociations)
