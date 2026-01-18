@@ -186,6 +186,30 @@
 	body {
 		@apply bg-background text-foreground font-sans;
 	}
+
+	::-webkit-scrollbar {
+		width: 6px;
+		height: 6px;
+	}
+
+	::-webkit-scrollbar-track {
+		background: transparent;
+	}
+
+	::-webkit-scrollbar-thumb {
+		background: var(--color-border);
+		border-radius: 10px;
+		transition: background 0.3s ease;
+	}
+
+	::-webkit-scrollbar-thumb:hover {
+		background: var(--color-muted-foreground);
+	}
+
+	* {
+		scrollbar-width: thin;
+		scrollbar-color: var(--color-border) transparent;
+	}
 }
 
 .bg-about {
@@ -198,4 +222,15 @@
 /* BACKGROUND AUTH */
 @theme {
 	--background-image-auth: url('/banner-auth.jpeg');
+}
+
+.custom-scrollbar::-webkit-scrollbar {
+	width: 4px;
+}
+.custom-scrollbar::-webkit-scrollbar-track {
+	background: transparent;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb {
+	background: #e1ceb2;
+	border-radius: 10px;
 }
