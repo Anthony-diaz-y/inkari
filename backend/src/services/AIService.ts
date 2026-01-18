@@ -34,7 +34,15 @@ export const generateBusinessSuggestions = async (stats: any) => {
 	try {
 		const result = await model.generateContent(prompt);
 		const response = await result.response;
-		return response.text();
+		let text = response.text();
+		const firstBracket = text.indexOf('{');
+		const lastBracket = text.lastIndexOf('}');
+
+		if (firstBracket !== -1 && lastBracket !== -1) {
+			text = text.substring(firstBracket, lastBracket + 1);
+		}
+
+		return text;
 	} catch (error) {
 		console.error('Error al llamar a Gemini:', error);
 		throw new Error('Error en el servicio de IA');

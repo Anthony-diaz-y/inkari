@@ -249,7 +249,9 @@ export default class AdminController {
 			const parsedContent = JSON.parse(cleanedJson);
 
 			const newSuggestion = await AISuggestion.create({ content: parsedContent });
-			await logActivity('IA_REFRESH_MANUAL', 'Actualización manual de sugerencias de IA', req.user.id);
+
+			const userId = req.user?.id || null;
+			await logActivity('IA_REFRESH_MANUAL', 'Actualización manual de sugerencias de IA', userId);
 
 			res.json({ suggestions: parsedContent, createdAt: newSuggestion.createdAt, source: 'gemini_forced' });
 		} catch (error) {
