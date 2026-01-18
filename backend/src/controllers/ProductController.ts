@@ -209,18 +209,17 @@ export class ProductController {
 				newImageUrl = imageResult.url;
 			}
 
-			product.name = name ? name.trim() : product.name;
-			product.description = description ? description.trim() : product.description;
-			product.basePrice = basePrice ?? product.basePrice;
-			product.stock = stock ?? product.stock;
-			product.image = newImageUrl;
-			product.categoryId = categoryId ?? product.categoryId;
+			await product.update({
+				name: name?.trim() || product.name,
+				description: description?.trim() || product.description,
+				basePrice: basePrice ?? product.basePrice,
+				stock: stock ?? product.stock,
+				image: newImageUrl,
+				categoryId: categoryId ?? product.categoryId,
+				isActive: isActive !== undefined ? String(isActive) === 'true' : product.isActive,
+			});
 
-			if (isActive !== undefined) {
-				product.isActive = String(isActive) === 'true';
-			}
-
-			await product.save();
+			await logActivity('PRODUCTO_ACTUALIZADO', `Producto actualizado: ${product.name}`, req.user.id);
 			res.json({ message: 'Producto actualizado', product });
 		} catch (error) {
 			console.error(error);
@@ -238,6 +237,7 @@ export class ProductController {
 			}
 			product.isActive = false;
 			await product.save();
+			await logActivity('PRODUCTO_ELIMINADO', `Producto actualizado: ${product.name}`, req.user.id);
 			res.json({ message: 'Producto desactivado' });
 		} catch (error) {
 			console.error(error);

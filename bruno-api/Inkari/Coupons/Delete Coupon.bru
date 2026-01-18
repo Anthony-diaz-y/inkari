@@ -1,0 +1,31 @@
+meta {
+  name: Delete Coupon
+  type: http
+  seq: 5
+}
+
+delete {
+  url: {{localhost}}/admin/dashboard/coupons/:id
+  body: none
+  auth: bearer
+}
+
+params:path {
+  id: 1
+}
+
+auth:bearer {
+  token: {{auth_token}}
+}
+
+body:json {
+  {
+    "code": "BIENVENIDA",
+    "subtotal": 12.50
+  }
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

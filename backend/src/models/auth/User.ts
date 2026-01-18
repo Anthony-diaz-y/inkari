@@ -1,4 +1,4 @@
-import { Table, Column, Model, DataType, AllowNull, Unique, Default, HasMany } from 'sequelize-typescript';
+import { Table, Column, Model, DataType, AllowNull, Unique, Default, HasMany, IsEmail } from 'sequelize-typescript';
 import Order from '../order/Order'; // Importar el modelo
 @Table({ tableName: 'users' } as any)
 class User extends Model {
@@ -14,6 +14,7 @@ class User extends Model {
 	})
 	declare password: string;
 
+	@IsEmail
 	@Unique({ name: 'email', msg: 'Este correo electrónico ya está registrado' })
 	@AllowNull(false)
 	@Column({

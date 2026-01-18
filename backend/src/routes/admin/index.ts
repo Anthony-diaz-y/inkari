@@ -1,14 +1,10 @@
 import { Router } from 'express';
 import { authenticate } from '../../middleware/auth';
-import userRouter from './userRouter';
-import productRouter from './productRouter';
+import administrationRouter from './administrationRouter';
 import categoryRouter from './categoryRouter';
 import customizationCategoryRouter from './customizationCategoryRouter';
-import administrationRouter from './administrationRouter';
-import AdminController from '../../controllers/AdminDashboardController';
-import { authorizeAdmin } from '../../middleware/admin';
-//import orderRouter from './orderRouter'
-//import statsRouter from './statsRouter'
+import productRouter from './productRouter';
+import userRouter from './userRouter';
 
 const router = Router();
 
@@ -20,6 +16,6 @@ router.use('/users', userRouter);
 router.use('/products', productRouter);
 router.use('/categories', categoryRouter);
 router.use('/customizations', customizationCategoryRouter);
-router.use('/', administrationRouter);
+router.use('/dashboard', administrationRouter);
 
 export default router;

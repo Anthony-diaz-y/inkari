@@ -5,9 +5,13 @@ meta {
 }
 
 get {
-  url: {{localhost}}/admin/stats
+  url: {{localhost}}/admin/dashboard/stats?period=weekly
   body: none
   auth: bearer
+}
+
+params:query {
+  period: weekly
 }
 
 auth:bearer {

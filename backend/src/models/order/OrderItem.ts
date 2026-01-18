@@ -34,11 +34,13 @@ class OrderItem extends Model {
 
 	// --- INFORMACIÓN VISUAL ---
 	// Guardamos los nombres por si borras el producto de la DB, el historial queda vivo.
+	@AllowNull(false)
 	@Column({
 		type: DataType.STRING(150),
 	})
 	declare productName: string;
 
+	// @AllowNull(false)
 	@Column({
 		type: DataType.STRING(50),
 	})
