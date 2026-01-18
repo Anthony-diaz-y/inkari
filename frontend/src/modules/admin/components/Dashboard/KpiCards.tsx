@@ -144,7 +144,7 @@ export const KpiCards = ({ sales, netRevenue, discounts, orders, customers, avgT
 												size={16}
 												className="text-muted-foreground opacity-40 hover:opacity-100 transition-opacity cursor-help"
 											/>
-											<AnimatePresence>
+											<AnimatePresence mode="wait">
 												{activeTooltip === kpi.label && (
 													<motion.div
 														initial={{ opacity: 0, y: 10 }}

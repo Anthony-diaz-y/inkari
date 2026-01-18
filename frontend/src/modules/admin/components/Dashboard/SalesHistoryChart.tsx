@@ -53,8 +53,8 @@ export const SalesHistoryChart = ({ data }: { data: SalesHistory[] }) => {
 						<YAxis
 							axisLine={false}
 							tickLine={false}
-							tick={{ fill: '#8B6C5B', fontSize: 12 }}
-							tickFormatter={(value) => `S/ ${value}`}
+							tick={{ fill: '#8B6C5B', fontSize: 10 }}
+							tickFormatter={(value) => `S/${value}`}
 						/>
 						<Tooltip
 							contentStyle={{

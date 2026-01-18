@@ -17,7 +17,6 @@ interface TopCustomizationsProps {
 export const TopCustomizations = ({ data }: TopCustomizationsProps) => {
 	return (
 		<Card className="p-6 border-none shadow-sm bg-card/50 backdrop-blur-sm h-full font-poppins relative overflow-hidden">
-			{/* Icono decorativo sutil en el fondo */}
 			<Plus className="absolute -top-2 -right-2 h-16 w-16 text-[#5B3C29] opacity-[0.03] rotate-12" />
 
 			<div className="mb-6">
