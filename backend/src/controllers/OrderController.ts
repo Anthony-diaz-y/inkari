@@ -193,13 +193,14 @@ export class OrderController {
 
 			// 5. STRIPE PAYMENT INTENT
 			const paymentIntent = await stripe.paymentIntents.create({
-				amount: Math.round(totalOrder * 100), // PEN en centavos
+				amount: Math.round(finalTotal * 100), // PEN en centavos
 				currency: 'pen',
 				metadata: {
 					orderId: order.id.toString(),
 					tempPassword: isNewUser ? tempPassword : '',
 					notes: notes ? notes.substring(0, 500) : '',
 					couponUsed: couponCode || 'none',
+					totalOrder: finalTotal.toString(),
 				},
 			});
 
