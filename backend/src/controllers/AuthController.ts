@@ -4,6 +4,7 @@ import { User } from "../models"
 import { checkPassword, hashPassword } from "../utils/auth"
 import { generateJWT } from "../utils/jwt"
 import { generateToken } from "../utils/token"
+import { OAuth2Client } from 'google-auth-library'
 
 
 export class AuthController {
@@ -17,9 +18,9 @@ export class AuthController {
       return
     }
     if (!dni) {
-    res.status(422).json({ error: 'DNI es obligatorio' })
-    return
-  }
+      res.status(422).json({ error: 'DNI es obligatorio' })
+      return
+    }
 
     const userExists = await User.findOne({
       where: { email }
@@ -114,6 +115,50 @@ export class AuthController {
     const token = generateJWT(user.id)
 
     res.json(token)
+  }
+
+  // Login con Google OAuth
+  static googleLogin = async (req: Request, res: Response) => {
+    const { token } = req.body
+    const client = new OAuth2Client(process.env.GOOGLE_CLIENT_ID)
+
+    try {
+      // Verificar token con Google
+      const ticket = await client.verifyIdToken({
+        idToken: token,
+        audience: process.env.GOOGLE_CLIENT_ID
+      })
+
+      const payload = ticket.getPayload()
+      const { email, name } = payload
+
+      if (!email) {
+        res.status(400).json({ error: 'El email es requerido' })
+        return
+      }
+
+      // Buscar usuario existente
+      let user = await User.findOne({ where: { email } })
+
+      // Si no existe, crear nuevo usuario
+      if (!user) {
+        user = new User({
+          email,
+          name: name || 'Usuario Google',
+          confirmed: true,
+          password: await hashPassword(Math.random().toString(36).slice(-16))
+        })
+        await user.save()
+      }
+
+      // Generar y retornar JWT
+      const tokenJWT = generateJWT(user.id)
+      res.json(tokenJWT)
+
+    } catch (error) {
+      console.log(error)
+      res.status(401).json({ error: 'Token de Google no válido' })
+    }
   }
 
   static forgotPassword = async (req: Request, res: Response) => {
