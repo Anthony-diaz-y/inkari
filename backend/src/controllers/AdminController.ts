@@ -38,8 +38,9 @@ export default class AdminController {
 		}
 
 		const [
-			genSales,
-			genSalesLast,
+			genSalesGross,
+			genSalesGrossLast,
+			genSalesNet,
 			genOrders,
 			genOrdersLast,
 			genUsers,
@@ -49,8 +50,11 @@ export default class AdminController {
 			categoriesData,
 			customizationsData,
 		] = await Promise.all([
+			// Sumamos 'subtotal' para que cuadre con los productos
+			Order.sum('subtotal', { where: { status: 'pagado', createdAt: { [Op.gte]: fixedStartCurrent } } }),
+			Order.sum('subtotal', { where: { status: 'pagado', createdAt: { [Op.between]: [fixedStartLast, fixedEndLast] } } }),
+			// Sumamos 'total' para saber cuánto entró realmente a caja
 			Order.sum('total', { where: { status: 'pagado', createdAt: { [Op.gte]: fixedStartCurrent } } }),
-			Order.sum('total', { where: { status: 'pagado', createdAt: { [Op.between]: [fixedStartLast, fixedEndLast] } } }),
 			Order.count({ where: { status: 'pagado', createdAt: { [Op.gte]: fixedStartCurrent } } }),
 			Order.count({ where: { status: 'pagado', createdAt: { [Op.between]: [fixedStartLast, fixedEndLast] } } }),
 			User.count({ where: { role: 'cliente', createdAt: { [Op.gte]: fixedStartCurrent } } }),
@@ -152,10 +156,19 @@ export default class AdminController {
 		return {
 			filterInfo: { periodSelected: period, range: { start: startDate, end: endDate } },
 			generalStatus: {
-				sales: { value: genSales || 0, growth: calculateGrowth(genSales || 0, genSalesLast || 0) },
+				sales: {
+					value: genSalesGross || 0,
+					growth: calculateGrowth(genSalesGross || 0, genSalesGrossLast || 0),
+				},
+				netRevenue: {
+					value: genSalesNet || 0,
+				},
+				discounts: {
+					value: parseFloat(((genSalesGross || 0) - (genSalesNet || 0)).toFixed(2)),
+				},
 				orders: { value: genOrders, growth: calculateGrowth(genOrders, genOrdersLast) },
 				customers: { value: genUsers, growth: calculateGrowth(genUsers, genUsersLast) },
-				avgTicket: { value: genOrders > 0 ? parseFloat(((genSales || 0) / genOrders).toFixed(2)) : 0 },
+				avgTicket: { value: genOrders > 0 ? parseFloat(((genSalesGross || 0) / genOrders).toFixed(2)) : 0 },
 			},
 			categoryAnalysis: categoriesData.map((cat: any) => ({
 				name: cat.name,
