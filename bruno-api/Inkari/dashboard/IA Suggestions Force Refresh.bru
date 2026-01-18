@@ -1,0 +1,20 @@
+meta {
+  name: IA Suggestions Force Refresh
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{localhost}}/admin/dashboard/ai-suggestions/refresh
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{auth_token}}
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
