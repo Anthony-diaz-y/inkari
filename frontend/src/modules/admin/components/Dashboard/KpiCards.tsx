@@ -112,7 +112,7 @@ export const KpiCards = ({ sales, netRevenue, discounts, orders, customers, avgT
 
 				return (
 					<motion.div key={kpi.label} variants={item}>
-						<Card className="p-6 border-none shadow-sm hover:shadow-md transition-all duration-300 bg-card/50 backdrop-blur-sm group overflow-visible relative h-full flex flex-col justify-between">
+						<Card className="p-6 border-none shadow-sm hover:shadow-md transition-all duration-300 bg-card/50 backdrop-blur-sm group relative h-full flex flex-col justify-between overflow-hidden">
 							{/* Icono de fondo decorativo */}
 							<div className="absolute -right-2 -bottom-2 opacity-5 text-[#5B3C29] group-hover:scale-110 transition-transform duration-500 pointer-events-none">
 								<Icon size={80} />

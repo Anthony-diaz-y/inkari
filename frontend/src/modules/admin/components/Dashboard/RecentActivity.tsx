@@ -80,6 +80,9 @@ export const RecentActivity = () => {
 							const config = activityConfig[activity.type] || activityConfig.CUPON_DESACTIVADO;
 							const Icon = config.icon;
 
+							const isSystem = !activity.userId || activity.user?.role === 'system' || activity.user?.role === 'admin_system';
+							const userName = activity.user?.name || 'Inkari Bot';
+
 							return (
 								<div
 									key={activity.id}
@@ -92,8 +95,12 @@ export const RecentActivity = () => {
 									<div className="flex-1 min-w-0">
 										<div className="flex justify-between items-start gap-2">
 											<p className="text-sm font-bold text-foreground leading-tight truncate">{activity.description}</p>
-											<span className="text-[9px] font-black text-[#5B3C29] bg-[#E1CEB2]/30 px-2 py-0.5 rounded uppercase shrink-0">
-												{activity.user.name}
+											<span
+												className={`text-[9px] font-black px-2 py-0.5 rounded uppercase shrink-0 ${
+													isSystem ? 'bg-zinc-800 text-zinc-100' : 'bg-[#E1CEB2]/30 text-[#5B3C29]'
+												}`}
+											>
+												{userName}
 											</span>
 										</div>
 										<p className="text-[10px] text-muted-foreground mt-1 font-medium italic">

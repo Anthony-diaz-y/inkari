@@ -10,7 +10,7 @@ export const TopProducts = ({ products }: { products: TopProduct[] }) => {
 	const [showInfo, setShowInfo] = useState(false);
 
 	return (
-		<Card className="p-6 border-none shadow-sm bg-card/50 backdrop-blur-sm h-full overflow-visible">
+		<Card className="p-6 border-none shadow-sm bg-card/50 backdrop-blur-sm h-[400px] overflow-visible">
 			<div className="flex items-center justify-between mb-6">
 				<div className="flex items-center gap-2">
 					<div className="p-2 bg-yellow-100 rounded-lg">
@@ -42,7 +42,7 @@ export const TopProducts = ({ products }: { products: TopProduct[] }) => {
 				</div>
 			</div>
 
-			<div className="space-y-4">
+			<div className="space-y-4 flex-1 overflow-y-auto pr-2 custom-scrollbar">
 				{products.map((product, index) => {
 					const bruto = Number(product.totalRevenue);
 					// Simulamos un neto proporcional (esto debería venir del backend idealmente)

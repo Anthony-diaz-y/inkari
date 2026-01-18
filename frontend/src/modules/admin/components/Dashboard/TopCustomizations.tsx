@@ -2,7 +2,7 @@
 
 import { Card } from '@/components/ui/card';
 import { motion } from 'framer-motion';
-import { Sparkles, Plus } from 'lucide-react';
+import { Plus, Wand2 } from 'lucide-react';
 
 interface CustomizationData {
 	name: string;
@@ -22,7 +22,7 @@ export const TopCustomizations = ({ data }: TopCustomizationsProps) => {
 
 			<div className="mb-6">
 				<div className="flex items-center gap-2">
-					<Sparkles className="h-4 w-4 text-[#B76B39]" />
+					<Wand2 className="h-4 w-4 text-[#B76B39]" />
 					<h3 className="text-lg font-bold text-foreground">Extras Favoritos</h3>
 				</div>
 				<p className="text-[10px] text-muted-foreground uppercase tracking-widest font-bold">Complementos más pedidos</p>
