@@ -11,10 +11,12 @@ export default class AdminController {
 		const { period = 'monthly', year, month } = req.query;
 		const now = new Date();
 
+		// RANGOS FIJOS (Mes actual vs Anterior)
 		const fixedStartCurrent = new Date(now.getFullYear(), now.getMonth(), 1, 0, 0, 0);
 		const fixedStartLast = new Date(now.getFullYear(), now.getMonth() - 1, 1, 0, 0, 0);
 		const fixedEndLast = new Date(now.getFullYear(), now.getMonth(), 0, 23, 59, 59);
 
+		// RANGOS DINÁMICOS
 		const targetYear = year ? parseInt(year as string) : now.getFullYear();
 		const targetMonth = month ? parseInt(month as string) - 1 : now.getMonth();
 
@@ -147,7 +149,6 @@ export default class AdminController {
 			return parseFloat((((curr - last) / last) * 100).toFixed(2));
 		};
 
-		// Devolvemos el objeto limpio
 		return {
 			filterInfo: { periodSelected: period, range: { start: startDate, end: endDate } },
 			generalStatus: {
@@ -170,7 +171,7 @@ export default class AdminController {
 			salesHistory,
 		};
 	};
-	// KPIs y Gráficos
+
 	static getDashboardStats = async (req: Request, res: Response) => {
 		try {
 			const stats = await AdminController.getInternalStats(req);
@@ -181,25 +182,99 @@ export default class AdminController {
 		}
 	};
 
-	// Actividad Reciente
 	static getRecentActivity = async (req: Request, res: Response) => {
 		try {
 			const logs = await ActivityLog.findAll({
 				limit: 15,
 				order: [['createdAt', 'DESC']],
+				include: [{ model: User, as: 'user', attributes: ['id', 'name', 'role'] }],
+			});
+			res.json(logs);
+		} catch (error) {
+			res.status(500).json({ error: 'Error al obtener actividad' });
+		}
+	};
+
+	static getAISuggestions = async (req: Request, res: Response) => {
+		try {
+			const savedSuggestion = await AISuggestion.findOne({ order: [['createdAt', 'DESC']] });
+			const isFresh =
+				savedSuggestion && new Date().getTime() - new Date(savedSuggestion.createdAt).getTime() < 24 * 60 * 60 * 1000;
+
+			if (isFresh) {
+				res.json({ suggestions: savedSuggestion.content, createdAt: savedSuggestion.createdAt, source: 'cache' });
+				return;
+			}
+
+			const stats = await AdminController.getInternalStats(req);
+			const suggestionsText = await generateBusinessSuggestions(stats);
+			const cleanedJson = suggestionsText.replace(/```json|```/g, '').trim(); // Limpieza de Markdown
+			const parsedContent = JSON.parse(cleanedJson);
+
+			const newSuggestion = await AISuggestion.create({ content: parsedContent });
+			await logActivity('IA_AUTO_GENERATED', 'Sugerencias estratégicas generadas automáticamente', req.user.id);
+
+			res.json({ suggestions: parsedContent, createdAt: newSuggestion.createdAt, source: 'gemini' });
+		} catch (error) {
+			res.status(500).json({ error: 'Error en servicio de IA' });
+		}
+	};
+
+	static refreshAISuggestions = async (req: Request, res: Response) => {
+		try {
+			const stats = await AdminController.getInternalStats(req);
+			const suggestionsText = await generateBusinessSuggestions(stats);
+			const cleanedJson = suggestionsText.replace(/```json|```/g, '').trim();
+			const parsedContent = JSON.parse(cleanedJson);
+
+			const newSuggestion = await AISuggestion.create({ content: parsedContent });
+			await logActivity('IA_REFRESH_MANUAL', 'Actualización manual de sugerencias de IA', req.user.id);
+
+			res.json({ suggestions: parsedContent, createdAt: newSuggestion.createdAt, source: 'gemini_forced' });
+		} catch (error) {
+			res.status(500).json({ error: 'Error al refrescar IA' });
+		}
+	};
+
+	static getOrderById = async (req: Request, res: Response) => {
+		try {
+			const order = await Order.findByPk(req.params.id, {
 				include: [
+					{ model: User, as: 'user', attributes: ['name', 'email', 'phone'] },
 					{
-						model: User,
-						as: 'user',
-						attributes: ['id', 'name', 'role'],
+						model: OrderItem,
+						as: 'items',
+						include: [
+							{ model: Product, attributes: ['name', 'image'] },
+							{ model: OrderItemCustomization, as: 'customizations' },
+						],
 					},
 				],
 			});
-
-			res.json(logs);
+			order ? res.json(order) : res.status(404).json({ error: 'Orden no encontrada' });
 		} catch (error) {
-			console.error('Error Recent Activity:', error);
-			res.status(500).json({ error: 'Error al obtener el historial de actividad' });
+			res.status(500).json({ error: 'Error interno' });
+		}
+	};
+
+	static updateOrderStatus = async (req: Request, res: Response) => {
+		try {
+			const { status } = req.body;
+			const validStatuses = ['pendiente', 'pagado', 'error_stock', 'preparando', 'en_camino', 'entregado', 'cancelado'];
+			if (!validStatuses.includes(status)) {
+				res.status(400).json({ error: 'Estado no válido' });
+				return;
+			}
+			const order = await Order.findByPk(req.params.id);
+			if (!order) {
+				res.status(404).json({ error: 'Orden no encontrada' });
+				return;
+			}
+			await order.update({ status });
+			await logActivity('ORDEN_ACTUALIZADA', `Orden #${order.orderNumber} cambió a: ${status.toUpperCase()}`, req.user.id);
+			res.json({ message: 'Orden actualizada', order });
+		} catch (error) {
+			res.status(500).json({ error: 'Error interno' });
 		}
 	};
 
@@ -210,204 +285,57 @@ export default class AdminController {
 				include: [{ model: User, as: 'user', attributes: ['name'] }],
 				order: [['createdAt', 'DESC']],
 			});
-
 			const doc = new PDFDocument({ margin: 50 });
-			const filename = `Reporte_Inkari_${Date.now()}.pdf`;
-
-			res.setHeader('Content-disposition', `attachment; filename=${filename}`);
+			res.setHeader('Content-disposition', `attachment; filename=Reporte_Inkari_${Date.now()}.pdf`);
 			res.setHeader('Content-type', 'application/pdf');
 
-			// Header del PDF
-			doc.fontSize(20).text('INKARI CAFETERÍA', { align: 'center' });
-			doc.fontSize(10).text('Reporte General de Ventas', { align: 'center' });
-			doc.moveDown();
-			doc.text(`Fecha de generación: ${new Date().toLocaleDateString()}`);
-			doc.moveDown();
+			doc
+				.fontSize(20)
+				.text('INKARI CAFETERÍA', { align: 'center' })
+				.fontSize(10)
+				.text('Reporte General de Ventas', { align: 'center' })
+				.moveDown();
+			doc.text(`Fecha: ${new Date().toLocaleDateString()}`).moveDown();
 
-			// Tabla manual (Encabezados)
 			const tableTop = 150;
-			doc.fontSize(10).font('Helvetica-Bold');
-			doc.text('Fecha', 50, tableTop);
-			doc.text('Orden #', 120, tableTop);
-			doc.text('Cliente', 220, tableTop);
-			doc.text('Total', 450, tableTop, { align: 'right' });
-
+			doc
+				.fontSize(10)
+				.font('Helvetica-Bold')
+				.text('Fecha', 50, tableTop)
+				.text('Orden #', 120, tableTop)
+				.text('Cliente', 220, tableTop)
+				.text('Total', 450, tableTop, { align: 'right' });
 			doc
 				.moveTo(50, tableTop + 15)
 				.lineTo(550, tableTop + 15)
 				.stroke();
 
-			// Contenido de la tabla
 			let i = 0;
 			doc.font('Helvetica');
-			orders.forEach((order) => {
+			orders.forEach((o) => {
 				const y = tableTop + 25 + i * 20;
-				doc.text(order.createdAt.toLocaleDateString(), 50, y);
-				doc.text(order.orderNumber, 120, y);
-				doc.text(order.user?.name || 'Invitado', 220, y);
-
-				const totalAmount = Number(order.total);
-				doc.text(`S/ ${totalAmount.toFixed(2)}`, 450, y, { align: 'right' });
+				doc
+					.text(o.createdAt.toLocaleDateString(), 50, y)
+					.text(o.orderNumber, 120, y)
+					.text(o.user?.name || 'Invitado', 220, y)
+					.text(`S/ ${Number(o.total).toFixed(2)}`, 450, y, { align: 'right' });
 				i++;
 			});
 
-			// Total final
-			const finalY = tableTop + 25 + i * 20 + 20;
-			const grandTotal = orders.reduce((sum, order) => sum + Number(order.total), 0);
-			doc.moveTo(350, finalY).lineTo(550, finalY).stroke();
+			const grandTotal = orders.reduce((sum, o) => sum + Number(o.total), 0);
+			doc
+				.moveTo(350, tableTop + 25 + i * 20 + 10)
+				.lineTo(550, tableTop + 25 + i * 20 + 10)
+				.stroke();
 			doc
 				.fontSize(12)
 				.font('Helvetica-Bold')
-				.text(`TOTAL VENTAS: S/ ${grandTotal.toFixed(2)}`, 350, finalY + 10, { align: 'right' });
+				.text(`TOTAL: S/ ${grandTotal.toFixed(2)}`, 350, tableTop + 25 + i * 20 + 20, { align: 'right' });
 
 			doc.pipe(res);
 			doc.end();
 		} catch (error) {
-			console.error('Error PDF:', error);
-			res.status(500).json({ error: 'Error al generar el PDF' });
-		}
-	};
-
-	static getOrderById = async (req: Request, res: Response) => {
-		try {
-			const { id } = req.params;
-
-			const order = await Order.findByPk(id, {
-				include: [
-					{
-						model: User,
-						as: 'user',
-						attributes: ['name', 'email', 'phone'],
-					},
-					{
-						model: OrderItem,
-						as: 'items',
-						include: [
-							{
-								model: Product,
-								attributes: ['name', 'image'],
-							},
-							{
-								model: OrderItemCustomization,
-								as: 'customizations',
-								attributes: ['id', 'price', 'optionName'],
-							},
-						],
-					},
-				],
-			});
-
-			if (!order) {
-				res.status(404).json({ error: 'La orden no existe' });
-				return;
-			}
-
-			res.json(order);
-		} catch (error) {
-			console.error('Error al obtener detalle de orden:', error);
-			res.status(500).json({ error: 'Error interno del servidor' });
-		}
-	};
-
-	static updateOrderStatus = async (req: Request, res: Response) => {
-		try {
-			const { id } = req.params;
-			const { status } = req.body;
-
-			// Validar que el estado enviado sea uno permitido
-			const validStatuses = ['pendiente', 'pagado', 'error_stock', 'preparando', 'en_camino', 'entregado', 'cancelado'];
-			if (!validStatuses.includes(status)) {
-				res.status(400).json({ error: 'Estado de orden no válido' });
-				return;
-			}
-
-			const order = await Order.findByPk(id);
-			if (!order) {
-				res.status(404).json({ error: 'Orden no encontrada' });
-				return;
-			}
-
-			await order.update({ status });
-
-			// Registrar la actividad para que salga en el historial del Dashboard
-			await logActivity(
-				'ORDEN_ACTUALIZADA',
-				`La orden #${order.orderNumber} cambió su estado a: ${status.toUpperCase()}`,
-				req.user.id,
-			);
-
-			res.json({ message: `Orden actualizada a ${status}`, order });
-		} catch (error) {
-			console.error('Error al actualizar estado:', error);
-			res.status(500).json({ error: 'Error interno del servidor' });
-		}
-	};
-
-	static getAISuggestions = async (req: Request, res: Response) => {
-		try {
-			// Vuscar una sugerencia guardada hoy
-			const savedSuggestion = await AISuggestion.findOne({
-				order: [['createdAt', 'DESC']],
-			});
-
-			// Verificar si es de hoy
-			const isFresh =
-				savedSuggestion && new Date().getTime() - new Date(savedSuggestion.createdAt).getTime() < 24 * 60 * 60 * 1000;
-
-			if (isFresh) {
-				res.json({ suggestions: savedSuggestion.content, createdAt: savedSuggestion.createdAt, source: 'cache' });
-				return;
-			}
-
-			// Si no hay o es antigua, generamos una nueva
-			const stats = await AdminController.getInternalStats(req);
-			const suggestionsText = await generateBusinessSuggestions(stats);
-			const parsedContent = JSON.parse(suggestionsText);
-
-			// Guardar en la DB para la proxima vez
-			const newSuggestion = await AISuggestion.create({
-				content: parsedContent,
-			});
-
-			await logActivity(
-				'IA_AUTO_GENERATED',
-				'El sistema generó nuevas sugerencias estratégicas (Caché expirada)',
-				req.user.id, // El ID del admin que entró y disparó la regeneración
-			);
-
-			res.json({ suggestions: parsedContent, createdAt: newSuggestion.createdAt, source: 'gemini' });
-		} catch (error: any) {
-			console.error('Error en IA:', error.message);
-			res.status(500).json({ error: 'No se pudieron obtener sugerencias.' });
-		}
-	};
-
-	static refreshAISuggestions = async (req: Request, res: Response) => {
-		try {
-			// Obtenemos los stats actuales
-			const stats = await AdminController.getInternalStats(req);
-
-			// Forzamos la llamada a Gemini
-			const suggestionsText = await generateBusinessSuggestions(stats);
-			const parsedContent = JSON.parse(suggestionsText);
-
-			// Guardamos como una nueva entrada (para mantener el historial)
-			const newSuggestion = await AISuggestion.create({
-				content: parsedContent,
-			});
-
-			// Registrar que el admin pidió una actualización manual
-			await logActivity('IA_REFRESH_MANUAL', 'El administrador actualizó manualmente las sugerencias de IA', req.user.id);
-
-			res.json({
-				message: 'Sugerencias actualizadas con éxito',
-				suggestions: parsedContent,
-				createdAt: newSuggestion.createdAt,
-				source: 'gemini_forced',
-			});
-		} catch (error: any) {
-			console.error('Error al refrescar IA:', error.message);
-			res.status(500).json({ error: 'No se pudo refrescar la sugerencia en este momento.' });
+			res.status(500).json({ error: 'Error PDF' });
 		}
 	};
 }

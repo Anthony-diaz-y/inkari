@@ -84,7 +84,7 @@ class Order extends Model {
 	declare user: User;
 	// RELACIÓN 2: Tiene muchos OrderItems
 	@HasMany(() => OrderItem)
-	declare items?: OrderItem[];
+	declare items: OrderItem[];
 }
 
 export default Order;
