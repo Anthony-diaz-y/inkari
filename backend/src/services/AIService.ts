@@ -6,32 +6,30 @@ export const generateBusinessSuggestions = async (stats: any) => {
 	const model = genAI.getGenerativeModel({ model: 'gemini-flash-latest' });
 
 	const prompt = `
-    Actúa como un consultor de negocios experto en cafeterías de especialidad. 
-    Analiza los siguientes datos de ventas de la cafetería "Inkari":
+    Actúa como un consultor de negocios experto en cafeterías de especialidad de Lima, Perú.
+    Analiza la rentabilidad real de la cafetería "Inkari":
     
-    - Ventas actuales: S/ ${stats.generalStatus.sales.value} (Crecimiento: ${stats.generalStatus.sales.growth}%)
-    - Productos más vendidos: ${JSON.stringify(stats.topProducts)}
-    - Análisis por categorías: ${JSON.stringify(stats.categoryAnalysis)}
-    - Personalizaciones (extras) populares: ${JSON.stringify(stats.topCustomizations)}
+    - Ingresos Brutos: S/ ${stats.generalStatus.sales.value}
+    - Ingreso Neto Real: S/ ${stats.generalStatus.netRevenue.value}
+    - Dinero "perdido" en descuentos: S/ ${stats.generalStatus.discounts.value}
+    - Ticket Promedio: S/ ${stats.generalStatus.avgTicket.value}
+    - Productos Estrella: ${JSON.stringify(stats.topProducts)}
+    - Categorías: ${JSON.stringify(stats.categoryAnalysis)}
 
-    Basado en esto, responde de forma profesional y estratégica:
-    1. Una interpretación breve del estado actual.
-    2. Tres estrategias para aumentar ingresos o mover inventario lento.
-    3. Una recomendación de un "Combo" estrella.
-    4. Una idea de "Campaña de Cupón" (incluye un código creativo, el tipo de descuento y a quién va dirigido).
+    Tu misión es maximizar el Ingreso Neto. Si los descuentos son altos (>15% del bruto), sugiere estrategias para reducirlos sin perder clientes.
     
-    IMPORTANTE: Responde ÚNICAMENTE en formato JSON puro (sin markdown, sin bloques de código \`\`\`json) con esta estructura:
+    Estructura JSON requerida:
     {
-      "resumen": "texto breve",
-      "estrategias": ["punto 1", "punto 2", "punto 3"],
-      "comboSugerido": { "nombre": "texto", "razon": "texto" },
+      "resumen": "análisis de 2 frases sobre bruto vs neto",
+      "estrategias": ["estrategia para subir ticket promedio", "estrategia de rentabilidad", "estrategia de fidelización"],
+      "comboSugerido": { "nombre": "Nombre del Combo", "items": "qué incluye", "razon": "por qué aumentará el neto" },
       "cuponMarketing": { 
-        "codigo": "TEXTO_EN_MAYUSCULA", 
-        "descripcion": "texto de la promo",
-        "objetivo": "por qué usar este cupón ahora"
+        "codigo": "CÓDIGO", 
+        "descripcion": "ej: 10% dcto en Latte los lunes",
+        "objetivo": "objetivo comercial"
       }
     }
-  `;
+`;
 
 	try {
 		const result = await model.generateContent(prompt);
