@@ -17,6 +17,10 @@ export default class ActivityLog extends Model {
 			'ORDEN_ACTUALIZADA',
 			'ROL_ACTUALIZADO',
 			'CUPON_CREADO',
+			'CUPON_AGOTADO',
+			'CUPON_ACTUALIZADO',
+			'CUPON_ELIMINADO',
+			'CUPON_DESACTIVADO',
 		),
 		allowNull: false,
 	})

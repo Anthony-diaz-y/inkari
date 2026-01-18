@@ -14,5 +14,6 @@ router.get('/orders/:id', AdminController.getOrderById);
 router.patch('/orders/:id/status', AdminController.updateOrderStatus);
 router.post('/coupons', CouponController.createCoupon);
 router.get('/coupons', CouponController.getAllCoupons);
+router.delete('/coupons/:id', CouponController.deleteCoupon);
 
 export default router;

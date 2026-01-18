@@ -11,6 +11,18 @@ export default class Coupon extends Model {
 	@Column({ type: DataType.DECIMAL(10, 2), allowNull: false })
 	declare value: number; // 10.00 o 20.00
 
+	@Column({
+		type: DataType.INTEGER,
+		allowNull: true, // null significa usos ilimitados
+	})
+	declare usageLimit: number;
+
+	@Column({
+		type: DataType.INTEGER,
+		defaultValue: 0,
+	})
+	declare usedCount: number;
+
 	@Column({ type: DataType.DATE, allowNull: true })
 	declare expirationDate: Date;
 

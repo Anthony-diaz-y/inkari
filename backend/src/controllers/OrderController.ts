@@ -114,14 +114,31 @@ export class OrderController {
 				});
 
 				if (appliedCoupon) {
-					// Validar fecha de expiración si existe
-					if (!appliedCoupon.expirationDate || appliedCoupon.expirationDate > new Date()) {
-						if (appliedCoupon.type === 'percentage') {
-							discountAmount = totalOrder * (Number(appliedCoupon.value) / 100);
-						} else {
-							discountAmount = Number(appliedCoupon.value);
-						}
+					// VALIDACIÓN DE FECHA
+					const isExpired = appliedCoupon.expirationDate && new Date(appliedCoupon.expirationDate) < new Date();
+
+					// VALIDACIÓN DE LÍMITE DE USOS (EL CANDADO DE SEGURIDAD)
+					const isAgotado = appliedCoupon.usageLimit !== null && appliedCoupon.usedCount >= appliedCoupon.usageLimit;
+
+					if (isExpired || isAgotado) {
+						await t.rollback();
+						res.status(400).json({
+							error: isAgotado ? 'Lo sentimos, este cupón acaba de agotarse.' : 'El cupón ha expirado.',
+						});
+						return;
 					}
+
+					// Si todo está OK, calculamos el descuento
+					if (appliedCoupon.type === 'percentage') {
+						discountAmount = totalOrder * (Number(appliedCoupon.value) / 100);
+					} else {
+						discountAmount = Number(appliedCoupon.value);
+					}
+				} else {
+					// Si el usuario envió un código pero no existe o no está activo
+					await t.rollback();
+					res.status(400).json({ error: 'El cupón ingresado ya no es válido.' });
+					return;
 				}
 			}
 

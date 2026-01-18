@@ -1,6 +1,6 @@
 import { Request, Response } from 'express';
 import Stripe from 'stripe';
-import { Order, OrderItem, Product, User } from '../models';
+import { Coupon, Order, OrderItem, Product, User } from '../models';
 import sequelize from '../config/db';
 import { EmailService } from '../emails/OrderMail';
 import { logActivity } from '../utils/logger';
@@ -100,6 +100,30 @@ export const handleStripeWebhook = async (req: Request, res: Response) => {
 				},
 				{ transaction: t },
 			);
+
+			if (order.couponCode) {
+				const coupon = await Coupon.findOne({
+					where: { code: order.couponCode },
+					transaction: t,
+				});
+
+				if (coupon) {
+					await coupon.increment('usedCount', {
+						by: 1,
+						transaction: t,
+					});
+
+					// Si el cupon llega a su límite se desactiva
+					if (coupon.usageLimit !== null && coupon.usedCount + 1 >= coupon.usageLimit) {
+						await coupon.update({ isActive: false }, { transaction: t });
+						await logActivity(
+							'CUPON_AGOTADO',
+							`El cupón ${coupon.code} ha alcanzado su límite de usos y se ha desactivado.`,
+							null,
+						);
+					}
+				}
+			}
 
 			await t.commit();
 			await logActivity('PAGO_RECIBIDO', `Pago confirmado para la orden #${order.orderNumber}`, order.userId);
