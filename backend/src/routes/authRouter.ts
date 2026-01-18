@@ -45,6 +45,10 @@ router.post('/login',
   AuthController.login
 )
 
+router.post('/google',
+  AuthController.googleLogin
+)
+
 router.post('/forgot-password',
   body('email')
     .isEmail()
