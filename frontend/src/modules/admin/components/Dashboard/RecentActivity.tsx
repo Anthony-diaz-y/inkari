@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { ShoppingCart, CreditCard, Tag, Trash2, AlertCircle, History, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useRecentActivity } from '../../hooks/Dashboard/useRecentActivity';
 import { formatDistanceToNow } from 'date-fns';
-import { es } from 'date-fns/locale';
+import { es } from 'date-fns/locale/es';
 
 const activityConfig = {
 	PAGO_RECIBIDO: { icon: CreditCard, color: 'bg-green-500' },
