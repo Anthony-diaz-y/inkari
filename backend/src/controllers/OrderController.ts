@@ -252,6 +252,12 @@ export class OrderController {
 			// Actualizamos la orden
 			await order.update({ status: 'cancelado' });
 
+			await logActivity(
+				'ORDEN_REEMBOLSADA',
+				`Orden #${order.orderNumber} reembolsada por S/ ${order.total}`,
+				req.user?.id || null,
+			);
+
 			res.status(200).json({ message: 'Reembolso procesado', refundId: refund.id });
 		} catch (error: any) {
 			res.status(500).json({ error: 'Error al procesar reembolso: ' + error.message });

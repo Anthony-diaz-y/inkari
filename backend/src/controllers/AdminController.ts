@@ -1,10 +1,12 @@
+import path from 'path';
 import { Request, Response } from 'express';
 import { Op, fn, col, literal } from 'sequelize';
-import { Order, User, Product, OrderItem, OrderItemCustomization, Category, AISuggestion } from '../models';
+import { Order, User, Product, OrderItem, OrderItemCustomization, Category, AISuggestion, SalesReport } from '../models';
 import ActivityLog from '../models/admin/ActivityLog';
 import PDFDocument from 'pdfkit';
 import { logActivity } from '../utils/logger';
 import { generateBusinessSuggestions } from '../services/AIService';
+import sequelize from '../config/db';
 
 export default class AdminController {
 	private static getInternalStats = async (req: Request) => {
@@ -302,62 +304,215 @@ export default class AdminController {
 	};
 
 	static exportOrdersPDF = async (req: Request, res: Response) => {
+		const t = await sequelize.transaction();
+
 		try {
+			// OBTENER FILTROS
+			const { period = 'monthly', year, month } = req.query;
+			const now = new Date();
+			const targetYear = year ? parseInt(year as string) : now.getFullYear();
+			const targetMonth = month ? parseInt(month as string) - 1 : now.getMonth();
+
+			let startDate: Date;
+			let endDate: Date;
+			let periodLabel: string;
+
+			if (period === 'weekly') {
+				startDate = new Date(now);
+				startDate.setDate(now.getDate() - 7);
+				startDate.setHours(0, 0, 0, 0);
+				endDate = new Date(now);
+				endDate.setHours(23, 59, 59, 999);
+				periodLabel = 'ÚLTIMOS 7 DÍAS';
+			} else if (period === 'yearly') {
+				startDate = new Date(targetYear, 0, 1, 0, 0, 0, 0);
+				endDate = new Date(targetYear, 11, 31, 23, 59, 59, 999);
+				periodLabel = `AÑO ${targetYear}`;
+			} else {
+				startDate = new Date(targetYear, targetMonth, 1, 0, 0, 0, 0);
+				endDate = new Date(targetYear, targetMonth + 1, 0, 23, 59, 59, 999);
+				const monthName = new Intl.DateTimeFormat('es-PE', { month: 'long' }).format(startDate);
+				periodLabel = `${monthName.toUpperCase()} ${targetYear}`;
+			}
+
+			// BUSCAR ÓRDENES SEGÚN EL RANGO FILTRADO
 			const orders = await Order.findAll({
-				where: { status: 'pagado' },
+				where: {
+					status: 'pagado',
+					createdAt: { [Op.between]: [startDate, endDate] },
+				},
 				include: [{ model: User, as: 'user', attributes: ['name'] }],
-				order: [['createdAt', 'DESC']],
-			});
-			const doc = new PDFDocument({ margin: 50 });
-			res.setHeader('Content-disposition', `attachment; filename=Reporte_Inkari_${Date.now()}.pdf`);
-			res.setHeader('Content-type', 'application/pdf');
-
-			doc
-				.fontSize(20)
-				.text('INKARI CAFETERÍA', { align: 'center' })
-				.fontSize(10)
-				.text('Reporte General de Ventas', { align: 'center' })
-				.moveDown();
-			doc.text(`Fecha: ${new Date().toLocaleDateString()}`).moveDown();
-
-			const tableTop = 150;
-			doc
-				.fontSize(10)
-				.font('Helvetica-Bold')
-				.text('Fecha', 50, tableTop)
-				.text('Orden #', 120, tableTop)
-				.text('Cliente', 220, tableTop)
-				.text('Total', 450, tableTop, { align: 'right' });
-			doc
-				.moveTo(50, tableTop + 15)
-				.lineTo(550, tableTop + 15)
-				.stroke();
-
-			let i = 0;
-			doc.font('Helvetica');
-			orders.forEach((o) => {
-				const y = tableTop + 25 + i * 20;
-				doc
-					.text(o.createdAt.toLocaleDateString(), 50, y)
-					.text(o.orderNumber, 120, y)
-					.text(o.user?.name || 'Invitado', 220, y)
-					.text(`S/ ${Number(o.total).toFixed(2)}`, 450, y, { align: 'right' });
-				i++;
+				order: [['createdAt', 'ASC']], // Cronológico para reportes
+				transaction: t,
 			});
 
+			// GENERAR CORRELATIVO
+			const currentYear = new Date().getFullYear();
+			const lastReport = await SalesReport.findOne({
+				where: { reportNumber: { [Op.like]: `RP-${currentYear}-%` } },
+				order: [['id', 'DESC']],
+				transaction: t,
+			});
+
+			let nextId = 1;
+			if (lastReport) {
+				nextId = parseInt(lastReport.reportNumber.split('-')[2]) + 1;
+			}
+
+			const reportNumber = `RP-${currentYear}-${nextId.toString().padStart(4, '0')}`;
 			const grandTotal = orders.reduce((sum, o) => sum + Number(o.total), 0);
+
+			await SalesReport.create(
+				{
+					reportNumber,
+					totalAmount: grandTotal,
+					orderCount: orders.length,
+					userId: (req as any).user.id,
+				},
+				{ transaction: t },
+			);
+
+			await t.commit();
+
+			// DISEÑO DEL PDF
+			const doc = new PDFDocument({ margin: 50, size: 'A4', bufferPages: true });
+			res.setHeader('Content-disposition', `attachment; filename=Reporte_Inkari_${reportNumber}.pdf`);
+			res.setHeader('Content-type', 'application/pdf');
+			doc.pipe(res);
+
+			const primaryColor = '#5B3C29';
+			const secondaryColor = '#B76B39';
+			const textColor = '#2D1F14';
+
+			// Header con Logo y Emisor
+			doc.rect(0, 0, 600, 130).fill(primaryColor);
+			const logoPath = path.join(process.cwd(), 'public/assets/logo-inkari-white.png');
+			try {
+				doc.image(logoPath, 50, 35, { width: 50 });
+			} catch (e) {}
+
 			doc
-				.moveTo(350, tableTop + 25 + i * 20 + 10)
-				.lineTo(550, tableTop + 25 + i * 20 + 10)
-				.stroke();
+				.fillColor('#FFFFFF')
+				.fontSize(20)
+				.font('Helvetica-Bold')
+				.text('INKARI CAFETERÍA', 110, 45)
+				.fontSize(8)
+				.font('Helvetica')
+				.text('SISTEMA DE GESTIÓN DE VENTAS', 110, 70)
+				.text(`EMITIDO POR: ${(req as any).user.name.toUpperCase()}`, 110, 82);
+
+			// Badge de Reporte y RANGO DE FECHAS
+			doc.rect(380, 40, 170, 45).fill(secondaryColor);
 			doc
+				.fillColor('#FFFFFF')
+				.font('Helvetica-Bold')
+				.fontSize(10)
+				.text(`REPORTE: ${reportNumber}`, 390, 50)
+				.fontSize(8)
+				.text(`PERIODO: ${periodLabel}`, 390, 65);
+
+			doc
+				.fillColor(textColor)
 				.fontSize(12)
 				.font('Helvetica-Bold')
-				.text(`TOTAL: S/ ${grandTotal.toFixed(2)}`, 350, tableTop + 25 + i * 20 + 20, { align: 'right' });
+				.text('DETALLE DE OPERACIONES FINALIZADAS', 50, 150)
+				.fontSize(8)
+				.font('Helvetica')
+				.fillColor('#666666')
+				.text(`Rango: ${startDate.toLocaleDateString('es-PE')} al ${endDate.toLocaleDateString('es-PE')}`, 50, 165);
 
-			doc.pipe(res);
+			// --- TABLA ---
+			let currentY = 190;
+			const drawTableHeader = (y: number) => {
+				doc.fontSize(8).font('Helvetica-Bold').fillColor(primaryColor);
+				doc.text('FECHA', 50, y).text('ORDEN #', 130, y).text('CLIENTE', 250, y).text('TOTAL', 480, y, { align: 'right' });
+				doc
+					.moveTo(50, y + 10)
+					.lineTo(550, y + 10)
+					.strokeColor('#E5E5E5')
+					.lineWidth(0.5)
+					.stroke();
+			};
+
+			drawTableHeader(currentY);
+			currentY += 20;
+
+			orders.forEach((o, index) => {
+				if (currentY > 700) {
+					doc.addPage();
+					currentY = 50;
+					drawTableHeader(currentY);
+					currentY += 20;
+				}
+				if (index % 2 === 0) doc.rect(50, currentY - 3, 500, 14).fill('#F9F7F2');
+
+				doc
+					.fillColor(textColor)
+					.font('Helvetica')
+					.fontSize(8)
+					.text(new Date(o.createdAt).toLocaleDateString('es-PE'), 50, currentY)
+					.text(o.orderNumber, 130, currentY)
+					.text(o.user?.name || 'Invitado', 250, currentY)
+					.font('Helvetica-Bold')
+					.text(`S/ ${Number(o.total).toFixed(2)}`, 480, currentY, { align: 'right' });
+				currentY += 15;
+			});
+
+			// --- CIERRE DE CAJA ---
+			if (currentY > 650) {
+				doc.addPage();
+				currentY = 50;
+			}
+
+			currentY += 30;
+			const boxWidth = 220;
+			const boxX = 330; // Posición horizontal del cuadro
+
+			// Dibujar el contenedor
+			doc.rect(boxX, currentY, boxWidth, 70).fill('#FFFFFF').stroke(primaryColor);
+			doc.rect(boxX, currentY, boxWidth, 4).fill(secondaryColor);
+
+			// Título: RESUMEN DEL PERIODO
+			doc
+				.fillColor(primaryColor)
+				.fontSize(9)
+				.font('Helvetica-Bold')
+				.text('RESUMEN DEL PERIODO', boxX, currentY + 15, {
+					width: boxWidth,
+					align: 'center',
+				});
+
+			// Órdenes procesadas
+			doc
+				.fontSize(8)
+				.font('Helvetica')
+				.fillColor(textColor)
+				.text(`Órdenes procesadas: ${orders.length}`, boxX, currentY + 32, {
+					width: boxWidth,
+					align: 'center',
+				});
+
+			// Separador
+			doc
+				.moveTo(boxX + 40, currentY + 45)
+				.lineTo(boxX + boxWidth - 40, currentY + 45)
+				.strokeColor('#E5E5E5')
+				.lineWidth(0.5)
+				.stroke();
+
+			// TOTAL NETO
+			doc
+				.fontSize(11)
+				.font('Helvetica-Bold')
+				.fillColor(secondaryColor)
+				.text(`TOTAL NETO: S/ ${grandTotal.toFixed(2)}`, boxX, currentY + 52, {
+					width: boxWidth,
+					align: 'center',
+				});
+
 			doc.end();
 		} catch (error) {
+			if (t) await t.rollback();
 			res.status(500).json({ error: 'Error PDF' });
 		}
 	};
