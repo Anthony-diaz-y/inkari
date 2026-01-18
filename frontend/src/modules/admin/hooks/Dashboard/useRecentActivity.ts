@@ -4,9 +4,10 @@ import api from '@/shared/api/api';
 export interface ActivityLog {
 	id: number;
 	type: 'PAGO_RECIBIDO' | 'NUEVA_ORDEN' | 'CUPON_ELIMINADO' | 'CUPON_CREADO' | 'CUPON_DESACTIVADO';
+	userId: number | null;
 	description: string;
 	createdAt: string;
-	user: { name: string; role: string };
+	user: { name: string; role: string } | null;
 }
 
 export const useRecentActivity = () => {
