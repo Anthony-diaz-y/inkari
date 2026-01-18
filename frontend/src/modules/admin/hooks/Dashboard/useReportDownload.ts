@@ -8,40 +8,37 @@ export const useReportDownload = () => {
 	const downloadReport = async (filters: { period: string; year?: number; month?: number }) => {
 		setIsDownloading(true);
 		try {
-			const params = new URLSearchParams();
-			params.append('period', filters.period);
-			if (filters.year) params.append('year', filters.year.toString());
-			if (filters.month) params.append('month', filters.month.toString());
+			// Limpiamos parámetros según el periodo
+			const cleanParams: any = { period: filters.period };
+			if (filters.period === 'monthly') {
+				cleanParams.year = filters.year;
+				cleanParams.month = filters.month;
+			} else if (filters.period === 'yearly') {
+				cleanParams.year = filters.year;
+			}
 
-			const response = await api.get(`/admin/dashboard/reports/sales-pdf?${params.toString()}`, {
+			const response = await api.get(`/admin/dashboard/reports/sales-pdf`, {
+				params: cleanParams, // Axios construye la URL limpia automáticamente
 				responseType: 'blob',
 			});
 
-			// --- LOGICA DE EXTRACCIÓN DE NOMBRE DE ARCHIVO DEL BACK ---
 			const contentDisposition = response.headers['content-disposition'];
-			let fileName = `Reporte_Inkari_${filters.period}.pdf`; // Fallback
+			let fileName = `Reporte_Inkari_${filters.period}.pdf`;
 
 			if (contentDisposition) {
-				// Buscamos filename=nombre_archivo.pdf en el string del header
 				const fileNameMatch = contentDisposition.match(/filename="?([^"]+)"?/);
 				if (fileNameMatch && fileNameMatch[1]) {
 					fileName = fileNameMatch[1];
 				}
 			}
 
-			// Crear un link temporal para la descarga
 			const url = window.URL.createObjectURL(new Blob([response.data]));
 			const link = document.createElement('a');
 			link.href = url;
-
-			// Usamos el nombre que extrajimos
 			link.setAttribute('download', fileName);
-
 			document.body.appendChild(link);
 			link.click();
-
-			// Limpieza
-			link.parentNode?.removeChild(link);
+			link.remove();
 			window.URL.revokeObjectURL(url);
 
 			toast.success(`Reporte ${fileName.split('.')[0]} generado con éxito`);
