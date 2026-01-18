@@ -11,18 +11,17 @@ declare global {
 }
 
 export const authenticate = async (req: Request, res: Response, next: NextFunction) => {
+	let token = '';
 	const bearer = req.headers.authorization;
 
-	if (!bearer) {
-		const error = new Error('No Autorizado');
-		res.status(401).json({ error: error.message });
-		return;
+	if (bearer?.startsWith('Bearer ')) {
+		token = bearer.split(' ')[1];
+	} else if (req.cookies?.INKARI_TOKEN) {
+		token = req.cookies.INKARI_TOKEN;
 	}
 
-	const [, token] = bearer.split(' ');
-
 	if (!token) {
-		const error = new Error('No Autorizado');
+		const error = new Error('No Autorizado - Sesión no encontrada');
 		res.status(401).json({ error: error.message });
 		return;
 	}

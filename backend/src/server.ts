@@ -2,6 +2,7 @@ import colors from 'colors';
 import express from 'express';
 import morgan from 'morgan';
 import cors from 'cors';
+import cookieParser from 'cookie-parser';
 
 // Configuraciones y Utils
 import { syncDb } from './config/db';
@@ -37,7 +38,15 @@ initCronJobs();
 // --- MIDDLEWARES PRE-ROUTING ---
 app.post('/api/webhook', express.raw({ type: 'application/json' }), handleStripeWebhook);
 
-app.use(cors());
+const corsOptions = {
+	origin: 'http://localhost:3000',
+	credentials: true,
+	methods: ['GET', 'POST', 'PUT', 'DELETE'],
+	allowedHeaders: ['Content-Type', 'Authorization'],
+};
+
+app.use(cookieParser());
+app.use(cors(corsOptions));
 app.use(morgan('dev'));
 app.use(express.json());
 
