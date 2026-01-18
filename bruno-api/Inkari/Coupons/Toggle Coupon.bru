@@ -1,0 +1,24 @@
+meta {
+  name: Toggle Coupon
+  type: http
+  seq: 4
+}
+
+patch {
+  url: {{localhost}}/admin/dashboard/coupons/:id/toggle
+  body: none
+  auth: bearer
+}
+
+params:path {
+  id: 11
+}
+
+auth:bearer {
+  token: {{auth_token}}
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
