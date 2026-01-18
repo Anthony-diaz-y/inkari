@@ -1,6 +1,6 @@
 import { Request, Response } from 'express';
 import { Op, fn, col, literal } from 'sequelize';
-import { Order, User, Product, OrderItem, OrderItemCustomization } from '../models';
+import { Order, User, Product, OrderItem, OrderItemCustomization, Category } from '../models';
 import ActivityLog from '../models/admin/ActivityLog';
 import PDFDocument from 'pdfkit';
 import { logActivity } from '../utils/logger';
@@ -9,42 +9,82 @@ export default class AdminController {
 	// KPIs y Gráficos
 	static getDashboardStats = async (req: Request, res: Response) => {
 		try {
+			const { period = 'monthly', year, month } = req.query;
 			const now = new Date();
-			const startOfCurrentMonth = new Date(now.getFullYear(), now.getMonth(), 1);
-			const startOfLastMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-			const endOfLastMonth = new Date(now.getFullYear(), now.getMonth(), 0);
 
+			// --- 1. FECHAS FIJAS (KPIs GENERALES) ---
+			// Siempre comparan el mes actual vs el anterior, sin importar el filtro
+			const fixedStartCurrent = new Date(now.getFullYear(), now.getMonth(), 1, 0, 0, 0);
+			const fixedStartLast = new Date(now.getFullYear(), now.getMonth() - 1, 1, 0, 0, 0);
+			const fixedEndLast = new Date(now.getFullYear(), now.getMonth(), 0, 23, 59, 59);
+
+			// --- 2. FECHAS DINÁMICAS (PARA FILTROS Y GRÁFICOS) ---
+			const targetYear = year ? parseInt(year as string) : now.getFullYear();
+			const targetMonth = month ? parseInt(month as string) - 1 : now.getMonth();
+
+			let startDate: Date;
+			let endDate: Date;
+
+			if (period === 'weekly') {
+				// 7 días atrás a las 00:00:00
+				startDate = new Date(now);
+				startDate.setDate(now.getDate() - 7);
+				startDate.setHours(0, 0, 0, 0); // Inicio del día
+
+				// Hoy a las 23:59:59
+				endDate = new Date(now);
+				endDate.setHours(23, 59, 59, 999); // Fin del día
+			} else if (period === 'yearly') {
+				startDate = new Date(targetYear, 0, 1, 0, 0, 0, 0); // 1 de Enero 00:00
+				endDate = new Date(targetYear, 11, 31, 23, 59, 59, 999); // 31 de Dic 23:59
+			} else {
+				// Mensual: Del día 1 al último día del mes
+				startDate = new Date(targetYear, targetMonth, 1, 0, 0, 0, 0);
+				endDate = new Date(targetYear, targetMonth + 1, 0, 23, 59, 59, 999); // El día "0" del mes siguiente es el último del actual
+			}
+
+			// --- 3. PROMISE ALL ---
 			const [
-				currentMonthSales,
-				lastMonthSales,
-				currentMonthOrders,
-				lastMonthOrders,
-				currentMonthUsers,
-				lastMonthUsers,
-				topProducts,
-				salesHistory,
+				genSales,
+				genSalesLast,
+				genOrders,
+				genOrdersLast,
+				genUsers,
+				genUsersLast, // Fijos
+				filteredTopProducts, // Dinámico
+				salesHistory, // Dinámico
+				categoriesData,
+				customizationsData,
 			] = await Promise.all([
-				// Ventas (Actual vs Anterior)
-				Order.sum('total', { where: { status: 'pagado', createdAt: { [Op.gte]: startOfCurrentMonth } } }),
-				Order.sum('total', { where: { status: 'pagado', createdAt: { [Op.between]: [startOfLastMonth, endOfLastMonth] } } }),
+				// KPIs FIJOS (Ventas, Pedidos, Usuarios del Mes Actual)
+				Order.sum('total', { where: { status: 'pagado', createdAt: { [Op.gte]: fixedStartCurrent } } }),
+				Order.sum('total', { where: { status: 'pagado', createdAt: { [Op.between]: [fixedStartLast, fixedEndLast] } } }),
+				Order.count({ where: { status: 'pagado', createdAt: { [Op.gte]: fixedStartCurrent } } }),
+				Order.count({ where: { status: 'pagado', createdAt: { [Op.between]: [fixedStartLast, fixedEndLast] } } }),
+				User.count({ where: { role: 'cliente', createdAt: { [Op.gte]: fixedStartCurrent } } }),
+				User.count({ where: { role: 'cliente', createdAt: { [Op.between]: [fixedStartLast, fixedEndLast] } } }),
 
-				//Pedidos (Actual vs Anterior)
-				Order.count({ where: { status: 'pagado', createdAt: { [Op.gte]: startOfCurrentMonth } } }),
-				Order.count({ where: { status: 'pagado', createdAt: { [Op.between]: [startOfLastMonth, endOfLastMonth] } } }),
-
-				//Clientes Nuevos (Actual vs Anterior)
-				User.count({ where: { role: 'cliente', createdAt: { [Op.gte]: startOfCurrentMonth } } }),
-				User.count({ where: { role: 'cliente', createdAt: { [Op.between]: [startOfLastMonth, endOfLastMonth] } } }),
-
-				//Top 5 Productos
+				// TOP PRODUCTOS (DINÁMICO SEGÚN FILTRO)
 				OrderItem.findAll({
-					attributes: ['productName', [fn('SUM', col('quantity')), 'totalSold'], [fn('SUM', col('subtotal')), 'totalRevenue']],
-					group: ['productName'],
+					attributes: [
+						'productName',
+						[fn('SUM', col('OrderItem.quantity')), 'totalSold'],
+						[fn('SUM', col('OrderItem.subtotal')), 'totalRevenue'],
+					],
+					include: [
+						{
+							model: Order,
+							as: 'order',
+							attributes: [],
+							where: { status: 'pagado', createdAt: { [Op.between]: [startDate, endDate] } },
+						},
+					],
+					group: ['productName', 'OrderItem.productName'],
 					order: [[literal('"totalSold"'), 'DESC']],
 					limit: 5,
 				}),
 
-				// Historial para Gráfico (Últimos 6 meses)
+				// GRÁFICO (Últimos 6 meses)
 				Order.findAll({
 					attributes: [
 						[fn('date_trunc', 'month', col('createdAt')), 'month'],
@@ -55,51 +95,108 @@ export default class AdminController {
 					order: [[literal('month'), 'ASC']],
 					limit: 6,
 				}),
+
+				// Rendimiento por Categoría
+				Category.findAll({
+					attributes: [
+						'name',
+						[fn('SUM', col('products->orderItems.subtotal')), 'revenue'],
+						[fn('SUM', col('products->orderItems.quantity')), 'itemsSold'],
+					],
+					include: [
+						{
+							model: Product,
+							as: 'products',
+							attributes: [],
+							include: [
+								{
+									model: OrderItem,
+									as: 'orderItems',
+									attributes: [], // Asegúrate que el alias sea 'orderItems'
+									include: [
+										{
+											model: Order,
+											as: 'order',
+											attributes: [],
+											where: { status: 'pagado', createdAt: { [Op.between]: [startDate, endDate] } },
+										},
+									],
+								},
+							],
+						},
+					],
+					group: ['Category.id', 'Category.name'],
+					order: [[literal('revenue'), 'DESC']],
+				}),
+
+				// Top Personalizaciones
+				OrderItemCustomization.findAll({
+					attributes: [
+						'optionName',
+						[fn('COUNT', col('OrderItemCustomization.id')), 'timesOrdered'],
+						[fn('SUM', col('OrderItemCustomization.price')), 'totalRevenue'],
+					],
+					include: [
+						{
+							model: OrderItem,
+							attributes: [],
+							include: [
+								{
+									model: Order,
+									as: 'order',
+									attributes: [],
+									where: { status: 'pagado', createdAt: { [Op.between]: [startDate, endDate] } },
+								},
+							],
+						},
+					],
+					group: ['optionName'],
+					order: [[literal('"timesOrdered"'), 'DESC']],
+					limit: 5,
+				}),
 			]);
 
-			// Función para calcular crecimiento
-			const calculateGrowth = (current: number, last: number) => {
-				if (!last || last === 0) return current > 0 ? 100 : 0;
-				return parseFloat((((current - last) / last) * 100).toFixed(2));
+			// --- 4. CÁLCULOS Y RESPUESTA ---
+			const calculateGrowth = (curr: number, last: number) => {
+				if (!last || last === 0) return curr > 0 ? 100 : 0;
+				return parseFloat((((curr - last) / last) * 100).toFixed(2));
 			};
 
-			// Formatear Top Products con Ranking
-			const rankedProducts = topProducts.map((item: any, index: number) => ({
-				...item.get({ plain: true }),
-				rank: index + 1,
-				isTopOne: index === 0,
-			}));
-
-			// Ticket Promedio (Ventas / Pedidos)
-			const avgTicket = currentMonthOrders > 0 ? (currentMonthSales || 0) / currentMonthOrders : 0;
-			const lastAvgTicket = lastMonthOrders > 0 ? (lastMonthSales || 0) / lastMonthOrders : 0;
-
 			res.json({
-				kpis: {
-					sales: {
-						value: currentMonthSales || 0,
-						growth: calculateGrowth(currentMonthSales || 0, lastMonthSales || 0),
-					},
-					orders: {
-						value: currentMonthOrders,
-						growth: calculateGrowth(currentMonthOrders, lastMonthOrders),
-					},
-					customers: {
-						value: currentMonthUsers,
-						growth: calculateGrowth(currentMonthUsers, lastMonthUsers),
-					},
-					averageTicket: {
-						value: parseFloat(avgTicket.toFixed(2)),
-						growth: calculateGrowth(avgTicket, lastAvgTicket),
-						label: 'Gasto promedio por pedido',
-						description: 'Es el monto medio que gasta un cliente en cada compra.',
+				filterInfo: {
+					periodSelected: period,
+					daysCount: Math.floor((endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24)),
+					range: { start: startDate, end: endDate },
+				},
+				// Estos KPIs son SIEMPRE del mes actual vs anterior (General)
+				generalStatus: {
+					sales: { value: genSales || 0, growth: calculateGrowth(genSales || 0, genSalesLast || 0) },
+					orders: { value: genOrders, growth: calculateGrowth(genOrders, genOrdersLast) },
+					customers: { value: genUsers, growth: calculateGrowth(genUsers, genUsersLast) },
+					avgTicket: {
+						value: genOrders > 0 ? parseFloat(((genSales || 0) / genOrders).toFixed(2)) : 0,
+						growth: calculateGrowth(
+							genOrders > 0 ? (genSales || 0) / genOrders : 0,
+							genOrdersLast > 0 ? (genSalesLast || 0) / genOrdersLast : 0,
+						),
 					},
 				},
-				topProducts: rankedProducts,
+				categoryAnalysis: categoriesData.map((cat) => ({
+					name: cat.name,
+					revenue: parseFloat(cat.getDataValue('revenue')) || 0,
+					itemsSold: parseInt(cat.getDataValue('itemsSold')) || 0,
+				})),
+
+				topCustomizations: customizationsData.map((cust) => ({
+					name: cust.optionName,
+					count: parseInt(cust.getDataValue('timesOrdered')),
+					revenue: parseFloat(cust.getDataValue('totalRevenue')) || 0,
+				})),
+				topProducts: filteredTopProducts,
 				salesHistory,
 			});
 		} catch (error) {
-			console.error('Error Dashboard Stats:', error);
+			console.error('Error Dashboard:', error);
 			res.status(500).json({ error: 'Error al obtener estadísticas' });
 		}
 	};
