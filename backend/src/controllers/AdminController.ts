@@ -202,7 +202,15 @@ export default class AdminController {
 				order: [['createdAt', 'DESC']],
 				include: [{ model: User, as: 'user', attributes: ['id', 'name', 'role'] }],
 			});
-			res.json(logs);
+			const formattedLogs = logs.map((log) => {
+				const logJson = log.toJSON();
+				return {
+					...logJson,
+					user: logJson.user || { id: 0, name: 'Inkari Bot', role: 'system' },
+				};
+			});
+
+			res.json(formattedLogs);
 		} catch (error) {
 			res.status(500).json({ error: 'Error al obtener actividad' });
 		}
