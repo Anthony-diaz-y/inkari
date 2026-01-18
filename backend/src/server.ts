@@ -38,8 +38,10 @@ initCronJobs();
 // --- MIDDLEWARES PRE-ROUTING ---
 app.post('/api/webhook', express.raw({ type: 'application/json' }), handleStripeWebhook);
 
+const urlFront = process.env.URL_FRONTEND_PROD || 'http://localhost:3000';
+
 const corsOptions = {
-	origin: 'http://localhost:3000',
+	origin: urlFront,
 	credentials: true,
 	methods: ['GET', 'POST', 'PUT', 'DELETE'],
 	allowedHeaders: ['Content-Type', 'Authorization'],
