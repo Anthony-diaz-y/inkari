@@ -1,6 +1,23 @@
 import ActivityLog from '../models/admin/ActivityLog';
 
-export const logActivity = async (type: string, description: string, userId?: number) => {
+export type ActivityType =
+	| 'NUEVA_ORDEN'
+	| 'PAGO_RECIBIDO'
+	| 'PRODUCTO_CREADO'
+	| 'PRODUCTO_ACTUALIZADO'
+	| 'STOCK_AGOTADO'
+	| 'NUEVO_USUARIO'
+	| 'ORDEN_ACTUALIZADA'
+	| 'ROL_ACTUALIZADO'
+	| 'CUPON_CREADO'
+	| 'CUPON_AGOTADO'
+	| 'CUPON_ACTUALIZADO'
+	| 'CUPON_ELIMINADO'
+	| 'CUPON_DESACTIVADO'
+	| 'IA_REFRESH_MANUAL'
+	| 'IA_AUTO_GENERATED';
+
+export const logActivity = async (type: ActivityType, description: string, userId?: number) => {
 	try {
 		await ActivityLog.create({ type, description, userId });
 	} catch (error) {
