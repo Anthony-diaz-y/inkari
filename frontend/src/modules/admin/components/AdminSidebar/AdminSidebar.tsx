@@ -10,6 +10,7 @@ import {
   ChevronRight,
   Settings,
   Boxes,
+  Scaling,
 } from "lucide-react";
 import { cn } from "@/shared/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -38,6 +39,11 @@ const navItems: NavItem[] = [
     label: "Categorías",
     href: "/admin/categorias",
     icon: FolderTree,
+  },
+  {
+    label: "Tamaños",
+    href: "/admin/tamanos",
+    icon: Scaling, 
   },
   {
     label: "Personalizados",

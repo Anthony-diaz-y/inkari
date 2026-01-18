@@ -12,6 +12,7 @@ import { CategoriasContainer } from "./CategoriasContainer";
 import { DashboardContainer } from "./DashboardContainer";
 import { ProfileViewPage } from "../pages/ProfileViewPage";
 import { ProfileEditPage } from "../pages/ProfileEditPage";
+import { ManageSizesWrapper } from "./ManageSizesWrapper";
 
 export const AdminContainer = () => {
   const { isCollapsed, toggleSidebar, skipTransition } = useSidebar();
@@ -35,6 +36,8 @@ export const AdminContainer = () => {
       case "/admin/personalizados":
         // return <ProductosPersonalizadosContainer />;
         return <h1>Productos Personalizados - Proximamente</h1>;
+      case "/admin/tamanos":
+        return <ManageSizesWrapper />;
       case "/admin/dashboard":
         return <DashboardContainer />;
       case "/admin/perfil":
