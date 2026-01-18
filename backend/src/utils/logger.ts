@@ -5,6 +5,7 @@ export type ActivityType =
 	| 'PAGO_RECIBIDO'
 	| 'PRODUCTO_CREADO'
 	| 'PRODUCTO_ACTUALIZADO'
+	| 'PRODUCTO_ELIMINADO'
 	| 'STOCK_AGOTADO'
 	| 'NUEVO_USUARIO'
 	| 'ORDEN_ACTUALIZADA'
@@ -15,7 +16,11 @@ export type ActivityType =
 	| 'CUPON_ELIMINADO'
 	| 'CUPON_DESACTIVADO'
 	| 'IA_REFRESH_MANUAL'
-	| 'IA_AUTO_GENERATED';
+	| 'IA_AUTO_GENERATED'
+	| 'CATEGORIA_CREADA'
+	| 'CATEGORIA_ACTUALIZADA'
+	| 'CATEGORIA_ELIMINADA'
+	| 'CATEGORIA_DESACTIVADA';
 
 export const logActivity = async (type: ActivityType, description: string, userId?: number) => {
 	try {

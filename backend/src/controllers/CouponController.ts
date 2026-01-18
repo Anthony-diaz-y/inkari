@@ -5,8 +5,28 @@ import { logActivity } from '../utils/logger';
 export class CouponController {
 	static createCoupon = async (req: Request, res: Response) => {
 		try {
-			const { code, type, value, expirationDate, usageLimit } = req.body;
+			const { code, type, value, expirationDate, usageLimit, minPurchaseAmount, maxDiscountAmount } = req.body;
 			const upperCode = code.toUpperCase();
+
+			// Validación: El valor del cupón no puede ser 0 o negativo
+			if (value <= 0) {
+				res.status(400).json({ error: 'El valor del descuento debe ser mayor a 0.' });
+				return;
+			}
+
+			// Validación: Si es porcentaje, no puede ser mayor a 100%
+			if (type === 'percentage' && value > 100) {
+				res.status(400).json({ error: 'El porcentaje de descuento no puede superar el 100%.' });
+				return;
+			}
+
+			// Validación: El tope máximo (maxDiscountAmount) no debería ser menor que el valor fijo
+			if (type === 'fixed' && maxDiscountAmount && value > maxDiscountAmount) {
+				res.status(400).json({
+					error: 'El tope máximo de descuento no puede ser menor que el valor fijo del cupón.',
+				});
+				return;
+			}
 
 			const existing = await Coupon.findOne({ where: { code: upperCode } });
 			if (existing) {
@@ -21,6 +41,8 @@ export class CouponController {
 				expirationDate,
 				usageLimit: usageLimit || null,
 				isActive: true,
+				minPurchaseAmount: minPurchaseAmount || 0,
+				maxDiscountAmount: maxDiscountAmount || null,
 			});
 
 			await logActivity(
@@ -63,10 +85,23 @@ export class CouponController {
 				return;
 			}
 
+			// Validar Compra Mínima
+			if (subtotal < coupon.minPurchaseAmount) {
+				res.status(400).json({
+					valid: false,
+					message: `La compra mínima para este cupón es de S/ ${Number(coupon.minPurchaseAmount).toFixed(2)}`,
+				});
+				return;
+			}
+
 			// Calcular descuento
 			let discount = 0;
 			if (coupon.type === 'percentage') {
 				discount = subtotal * (Number(coupon.value) / 100);
+				// Aplicar tope de descuento si existe
+				if (coupon.maxDiscountAmount && discount > coupon.maxDiscountAmount) {
+					discount = coupon.maxDiscountAmount;
+				}
 			} else {
 				discount = Number(coupon.value);
 			}
@@ -114,8 +149,10 @@ export class CouponController {
 	static toggleCouponStatus = async (req: Request, res: Response) => {
 		try {
 			const coupon = await Coupon.findByPk(req.params.id);
-			if (!coupon) return res.status(404).json({ error: 'Cupón no encontrado' });
-
+			if (!coupon) {
+				res.status(404).json({ error: 'Cupón no encontrado' });
+				return;
+			}
 			coupon.isActive = !coupon.isActive;
 			await coupon.save();
 

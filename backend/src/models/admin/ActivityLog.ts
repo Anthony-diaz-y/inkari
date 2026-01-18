@@ -12,6 +12,7 @@ export default class ActivityLog extends Model {
 			'PAGO_RECIBIDO',
 			'PRODUCTO_CREADO',
 			'PRODUCTO_ACTUALIZADO',
+			'PRODUCTO_ELIMINADO',
 			'STOCK_AGOTADO',
 			'NUEVO_USUARIO',
 			'ORDEN_ACTUALIZADA',
@@ -23,6 +24,10 @@ export default class ActivityLog extends Model {
 			'CUPON_DESACTIVADO',
 			'IA_REFRESH',
 			'IA_AUTO_GENERATED',
+			'CATEGORIA_CREADA',
+			'CATEGORIA_ACTUALIZADA',
+			'CATEGORIA_ELIMINADA',
+			'CATEGORIA_DESACTIVADA',
 		),
 		allowNull: false,
 	})
