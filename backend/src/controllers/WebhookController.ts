@@ -120,7 +120,7 @@ export const handleStripeWebhook = async (req: Request, res: Response) => {
 			EmailService.sendOrderConfirmation({
 				email: order.user.email,
 				orderNumber: order.orderNumber,
-				total: order.total,
+				total: Number(order.total),
 				tempPassword: tempPassword || undefined,
 			}).catch((err) => console.error('Error enviando email:', err));
 
