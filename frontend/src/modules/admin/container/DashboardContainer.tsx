@@ -21,7 +21,6 @@ const containerVariants = {
 		opacity: 1,
 		transition: {
 			staggerChildren: 0.05,
-			when: 'beforeChildren',
 		},
 	},
 };
@@ -137,7 +136,7 @@ export const DashboardContainer = () => {
 
 			{/* Manejo de estados de carga y error sin desmontar el contenedor principal */}
 			<div className="relative min-h-[400px]">
-				{isFetching && (
+				{isFetching && !isLoading && (
 					<div className="absolute top-0 right-0 p-4 z-20">
 						<Loader2 className="h-6 w-6 animate-spin text-[#B76B39]" />
 					</div>
@@ -149,35 +148,45 @@ export const DashboardContainer = () => {
 				) : !statsData && isLoading ? (
 					<div className="p-20 text-center animate-pulse text-[#5B3C29] font-medium italic">Actualizando cifras de Inkari...</div>
 				) : (
-					<motion.div initial={{ opacity: 0 }} animate={{ opacity: isLoading ? 0.5 : 1 }} transition={{ duration: 0.3 }}>
+					<motion.div
+						initial="hidden"
+						animate="visible"
+						variants={containerVariants}
+						transition={{ duration: 0.3 }}
+						style={{ opacity: isLoading && !statsData ? 0 : 1 }}
+					>
 						{/* Solo renderizamos si statsData existe */}
-						{statsData && (
+						{statsData ? (
 							<>
-								{/* Stats Grid */}
-								<motion.div variants={containerVariants} className="mb-6">
-									<KpiCards {...(statsData?.generalStatus || {})} />
+								<motion.div variants={itemVariants} className="mb-6">
+									<KpiCards {...(statsData.generalStatus || {})} />
 								</motion.div>
 
-								{/* Historial y Productos */}
 								<div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
 									<motion.div variants={itemVariants}>
-										<SalesHistoryChart data={statsData?.salesHistory || []} period={filters.period} />
+										<SalesHistoryChart data={statsData.salesHistory || []} period={filters.period} />
 									</motion.div>
 									<motion.div variants={itemVariants}>
-										<TopProducts products={statsData?.topProducts || []} />
+										<TopProducts products={statsData.topProducts || []} />
 									</motion.div>
 								</div>
 
-								{/* Categorías y Personalizaciones */}
 								<div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
 									<motion.div variants={itemVariants} className="lg:col-span-2">
-										<CategoryAnalysis data={statsData?.categoryAnalysis || []} />
+										<CategoryAnalysis data={statsData.categoryAnalysis || []} />
 									</motion.div>
 									<motion.div variants={itemVariants}>
-										<TopCustomizations data={statsData?.topCustomizations || []} />
+										<TopCustomizations data={statsData.topCustomizations || []} />
 									</motion.div>
 								</div>
 							</>
+						) : (
+							// Solo mostramos el skeleton si es la carga inicial
+							isLoading && (
+								<div className="p-20 text-center animate-pulse text-[#5B3C29] font-medium italic">
+									Cargando Dashboard de Inkari...
+								</div>
+							)
 						)}
 					</motion.div>
 				)}
