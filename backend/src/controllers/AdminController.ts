@@ -62,6 +62,7 @@ export default class AdminController {
 			genUsersLast,
 			filteredTopProducts,
 			dbSalesHistory, // Cambiamos el nombre para procesarlo luego
+			dbDailyHistory, // Nueva variable para historial diario
 			categoriesData,
 			customizationsData,
 		] = await Promise.all([
@@ -94,6 +95,7 @@ export default class AdminController {
 			}),
 
 			// HISTORIAL DE VENTAS
+			// HISTORIAL POR MESES ¿¿
 			Order.findAll({
 				attributes: [
 					[fn('date_trunc', 'month', col('createdAt')), 'month'],
@@ -102,9 +104,22 @@ export default class AdminController {
 				where: { status: 'pagado' },
 				group: ['month'],
 				order: [[literal('month'), 'DESC']],
-				limit: 6,
+				limit: 24,
 			}),
 
+			// --- HISTORIAL POR DÍAS (Para vista Weekly) ---
+			Order.findAll({
+				attributes: [
+					[fn('date_trunc', 'day', col('createdAt')), 'day'],
+					[fn('SUM', col('total')), 'sales'],
+				],
+				where: {
+					status: 'pagado',
+					createdAt: { [Op.between]: [startDate, endDate] },
+				},
+				group: ['day'],
+				order: [[literal('day'), 'ASC']],
+			}),
 			// ANÁLISIS DE CATEGORÍAS
 			Category.findAll({
 				attributes: [
@@ -165,19 +180,49 @@ export default class AdminController {
 			}),
 		]);
 
-		const salesHistory = [];
-		for (let i = 5; i >= 0; i--) {
-			const d = new Date(startDate.getFullYear(), startDate.getMonth() - i, 1, 12, 0, 0);
+		// --- PROCESAMIENTO DINÁMICO DEL HISTORIAL ---
+		let salesHistory = [];
 
-			const found = dbSalesHistory.find((h) => {
-				const dbDate = new Date(h.getDataValue('month'));
-				return dbDate.getUTCMonth() === d.getMonth() && dbDate.getUTCFullYear() === d.getFullYear();
-			});
+		if (period === 'yearly' || period === 'year') {
+			// 12 MESES DEL AÑO SELECCIONADO
+			for (let m = 0; m < 12; m++) {
+				const d = new Date(Date.UTC(targetYear, m, 1, 12, 0, 0));
+				const found = dbSalesHistory.find((h) => {
+					const dbDate = new Date(h.getDataValue('month'));
+					return dbDate.getUTCMonth() === m && dbDate.getUTCFullYear() === targetYear;
+				});
+				salesHistory.push({
+					label: d.toISOString(), // Usamos ISO para que el front lo formatee
+					sales: found ? found.getDataValue('sales') : '0',
+				});
+			}
+		} else if (period === 'weekly') {
+			// 7 DÍAS DE LA SEMANA
+			for (let d = 6; d >= 0; d--) {
+				const date = new Date(endDate);
+				date.setUTCDate(date.getUTCDate() - d);
+				date.setUTCHours(12, 0, 0, 0);
 
-			salesHistory.push({
-				month: d.toISOString(),
-				sales: found ? found.getDataValue('sales') : '0',
-			});
+				const found = dbDailyHistory?.find((h) => new Date(h.getDataValue('day')).getUTCDate() === date.getUTCDate());
+
+				salesHistory.push({
+					label: date.toISOString(),
+					sales: found ? found.getDataValue('sales') : '0',
+				});
+			}
+		} else {
+			// 6 MESES HACIA ATRÁS
+			for (let i = 5; i >= 0; i--) {
+				const d = new Date(Date.UTC(targetYear, targetMonth - i, 1, 12, 0, 0));
+				const found = dbSalesHistory.find((h) => {
+					const dbDate = new Date(h.getDataValue('month'));
+					return dbDate.getUTCMonth() === d.getUTCMonth() && dbDate.getUTCFullYear() === d.getUTCFullYear();
+				});
+				salesHistory.push({
+					label: d.toISOString(),
+					sales: found ? found.getDataValue('sales') : '0',
+				});
+			}
 		}
 
 		const calculateGrowth = (curr: number, last: number) => {

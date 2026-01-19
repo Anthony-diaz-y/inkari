@@ -114,11 +114,16 @@ export class OrderController {
 				});
 
 				if (appliedCoupon) {
-					// Validar expiración y uso
-					const nowUtc = new Date().getTime();
-					const expirationUtc = new Date(appliedCoupon.expirationDate).getTime();
-					// Verificar si está expirado o agotado
-					const isExpired = appliedCoupon.expirationDate && expirationUtc < nowUtc;
+					// OBTENER TIEMPOS EN MILISEGUNDOS (UTC)
+					const nowUtc = Date.now();
+
+					// Creamos la fecha de expiración y la forzamos al final del día UTC
+					const expirationDate = new Date(appliedCoupon.expirationDate);
+					expirationDate.setUTCHours(23, 59, 59, 999);
+					const expirationUtc = expirationDate.getTime();
+
+					// VERIFICAR SI ESTÁ EXPIRADO O AGOTADO
+					const isExpired = appliedCoupon.expirationDate && nowUtc > expirationUtc;
 					const isAgotado = appliedCoupon.usageLimit !== null && appliedCoupon.usedCount >= appliedCoupon.usageLimit;
 
 					if (isExpired || isAgotado) {

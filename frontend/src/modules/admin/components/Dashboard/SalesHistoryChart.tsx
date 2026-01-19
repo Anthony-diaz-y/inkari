@@ -5,46 +5,62 @@ import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContai
 import { SalesHistory } from '../../types/dashboard.types';
 import { TrendingUp } from 'lucide-react';
 
-export const SalesHistoryChart = ({ data }: { data: SalesHistory[] }) => {
-	const formattedData = data.map((item) => {
-		const date = new Date(item.month);
+export const SalesHistoryChart = ({ data, period }: { data: SalesHistory[]; period: string }) => {
+	// Procesamos la data para el gráfico
+	const formattedData: SalesHistory[] = data.map((item) => {
+		const dateSource = item.label;
+		const date = new Date(dateSource);
 
-		const monthName = date.toLocaleString('es-ES', {
-			month: 'long',
-			timeZone: 'UTC',
-		});
+		let labelText = '';
+
+		if (period === 'weekly') {
+			const dayName = date.toLocaleString('es-ES', { weekday: 'long', timeZone: 'UTC' });
+			const dayNum = date.getUTCDate();
+			labelText = `${dayName.toUpperCase()} ${dayNum}`;
+		} else {
+			const monthName = date.toLocaleString('es-ES', { month: 'long', timeZone: 'UTC' });
+			labelText = monthName.toUpperCase().replace('.', '');
+
+			if (period === 'yearly' || period === 'year') {
+				labelText += ` ${date.getUTCFullYear().toString().slice(-2)}`;
+			}
+		}
 
 		return {
 			...item,
-			displayDate: monthName.charAt(0).toUpperCase() + monthName.slice(1),
-			salesValue: Number(item.sales),
+			displayLabel: labelText,
+			salesValue: Number(item.sales || 0),
 		};
 	});
 
 	return (
 		<Card className="p-6 border-none shadow-sm bg-card/50 backdrop-blur-sm h-[400px]">
-			<div className="mb-6">
-				<div className="flex items-center gap-2 mb-1">
-					<div className="p-2 bg-blue-100 rounded-lg">
-						<TrendingUp className="h-4 w-4 text-blue-700" />
+			<div className="mb-6 flex justify-between items-start">
+				<div>
+					<div className="flex items-center gap-2 mb-1">
+						<div className="p-2 bg-blue-100 rounded-lg">
+							<TrendingUp className="h-4 w-4 text-blue-700" />
+						</div>
+						<h3 className="text-lg font-bold text-foreground">Historial de Ventas</h3>
 					</div>
-					<h3 className="text-lg font-bold text-foreground">Historial de Ventas</h3>
+					<p className="text-xs text-muted-foreground italic">
+						{period === 'weekly' ? 'Rendimiento diario de la semana' : 'Evolución de ingresos brutos'}
+					</p>
 				</div>
-				<p className="text-xs text-muted-foreground">Rendimiento mensual de ingresos brutos</p>
 			</div>
 
 			<div className="h-[300px] w-full">
 				<ResponsiveContainer width="100%" height="100%">
-					<AreaChart data={formattedData}>
+					<AreaChart data={formattedData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
 						<defs>
 							<linearGradient id="colorSales" x1="0" y1="0" x2="0" y2="1">
 								<stop offset="5%" stopColor="#5B3C29" stopOpacity={0.3} />
 								<stop offset="95%" stopColor="#5B3C29" stopOpacity={0} />
 							</linearGradient>
 						</defs>
-						<CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E1CEB2" />
+						<CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E1CEB2" opacity={0.5} />
 						<XAxis
-							dataKey="displayDate"
+							dataKey="displayLabel"
 							axisLine={false}
 							tickLine={false}
 							tick={{ fill: '#8B6C5B', fontSize: 12, fontWeight: 500 }}
@@ -70,6 +86,7 @@ export const SalesHistoryChart = ({ data }: { data: SalesHistory[] }) => {
 								const amount = typeof value === 'number' ? value : 0;
 								return [`S/ ${amount.toLocaleString()}`, 'Ventas'];
 							}}
+							labelStyle={{ marginBottom: '4px', color: '#8B6C5B', fontWeight: 'bold' }}
 						/>
 						<Area
 							type="monotone"

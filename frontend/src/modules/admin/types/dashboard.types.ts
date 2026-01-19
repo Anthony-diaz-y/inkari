@@ -27,7 +27,7 @@ export interface TopProduct {
 }
 
 export interface SalesHistory {
-	month: string;
+	label: string;
 	sales: string | number;
 }
 

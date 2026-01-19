@@ -161,7 +161,7 @@ export const DashboardContainer = () => {
 								{/* Historial y Productos */}
 								<div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
 									<motion.div variants={itemVariants}>
-										<SalesHistoryChart data={statsData?.salesHistory || []} />
+										<SalesHistoryChart data={statsData?.salesHistory || []} period={filters.period} />
 									</motion.div>
 									<motion.div variants={itemVariants}>
 										<TopProducts products={statsData?.topProducts || []} />
