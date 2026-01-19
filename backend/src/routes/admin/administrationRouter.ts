@@ -2,9 +2,11 @@ import { Router } from 'express';
 import AdminController from '../../controllers/AdminController';
 import { authorizeAdmin } from '../../middleware/admin';
 import { CouponController } from '../../controllers/CouponController';
+import { authenticate } from '../../middleware/auth';
 
 const router = Router();
 
+router.use(authenticate);
 router.use(authorizeAdmin);
 
 /**
