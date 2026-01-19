@@ -8,6 +8,9 @@ import { CouponController } from '../controllers/CouponController';
 
 const router = Router();
 
+// RUTA PÚBLICA: Validar cupón
+router.post('/coupons/validate', CouponController.validateCoupon);
+
 // Todas las rutas requieren estar logueado
 router.use(authenticate);
 
@@ -34,8 +37,5 @@ router.post(
 
 // ===== COMPRAS =====
 router.get('/orders/history', ClientController.getPurchaseHistory);
-
-// Validar Coupon
-router.post('/coupons/validate', CouponController.validateCoupon);
 
 export default router;
