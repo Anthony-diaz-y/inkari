@@ -20,6 +20,7 @@ import uploadRouter from './routes/uploadRouter';
 import { handleStripeWebhook } from './controllers/WebhookController';
 
 const app = express();
+app.set('trust proxy', 1);
 
 // --- CONEXIÓN A BASE DE DATOS ---
 async function connectDB() {

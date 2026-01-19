@@ -116,6 +116,7 @@ export class AuthController {
 			secure: true, // Obligatorio para HTTPS (Vercel y Render)
 			sameSite: 'none', // Crucial: permite enviar la cookie entre dominios distintos
 			maxAge: 7 * 24 * 60 * 60 * 1000, // Expira en 7 días
+			path: '/',
 		});
 
 		res.json(token);
