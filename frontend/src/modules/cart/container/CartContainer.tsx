@@ -33,6 +33,11 @@ export default function CartContainer() {
 								Haz tu pedido
 							</button>
 						</Link>
+						<Link href={`/ecommerce/checkout`} className="ml-4">
+							<button className="bg-primary hover:bg-primary/95 cursor-pointer text-white font-bold py-3 px-8 rounded-full transition-all shadow-sm active:scale-95">
+								Pagar
+							</button>
+						</Link>
 					</div>
 				) : (
 					<div>{/* Aquí irían los items del carrito */}</div>
