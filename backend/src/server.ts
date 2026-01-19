@@ -37,7 +37,7 @@ connectDB();
 initCronJobs();
 
 // --- MIDDLEWARES PRE-ROUTING ---
-app.post('/api/webhook', express.raw({ type: 'application/json' }), handleStripeWebhook);
+app.post('/api/webhook', express.raw({ type: '*/*' }), handleStripeWebhook);
 
 const corsOptions = {
 	origin: function (origin, callback) {
