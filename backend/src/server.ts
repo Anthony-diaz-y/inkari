@@ -42,11 +42,18 @@ app.post('/api/webhook', express.raw({ type: 'application/json' }), handleStripe
 const urlFront = process.env.URL_FRONTEND_PROD || 'http://localhost:3000';
 
 const corsOptions = {
-	origin: urlFront,
-	credentials: true,
+	origin: function (origin, callback) {
+		// Permitir si el origen coincide con tu variable o si es local
+		const allowed = [process.env.FRONTEND_URL_PROD, 'http://localhost:3000'];
+		if (!origin || allowed.indexOf(origin) !== -1) {
+			callback(null, true);
+		} else {
+			callback(new Error('Not allowed by CORS'));
+		}
+	},
+	credentials: true, // Crucial para permitir cookies
 	methods: ['GET', 'POST', 'PUT', 'DELETE'],
 	allowedHeaders: ['Content-Type', 'Authorization'],
-	exposedHeaders: ['Content-Disposition'],
 };
 
 app.use(cookieParser());
