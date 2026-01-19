@@ -6,9 +6,6 @@ import { UserController } from '../../controllers/UserController';
 
 const router = Router();
 
-// Todas requieren ser admin
-router.use(authorizeAdmin);
-
 // GET /api/admin/users
 router.get('/', UserController.getAllUsers);
 
