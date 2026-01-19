@@ -44,7 +44,7 @@ const urlFront = process.env.URL_FRONTEND_PROD || 'http://localhost:3000';
 const corsOptions = {
 	origin: function (origin, callback) {
 		// Permitir si el origen coincide con tu variable o si es local
-		const allowed = [process.env.FRONTEND_URL_PROD, 'http://localhost:3000'];
+		const allowed = [process.env.URL_FRONTEND_PROD, 'http://localhost:3000'];
 		if (!origin || allowed.indexOf(origin) !== -1) {
 			callback(null, true);
 		} else {
