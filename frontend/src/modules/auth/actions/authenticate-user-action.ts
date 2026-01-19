@@ -47,6 +47,8 @@ export async function authenticate(formData: FormData) {
 		name: 'INKARI_TOKEN',
 		value: json,
 		httpOnly: true,
+		secure: true, // Obligatorio para HTTPS en producción
+		sameSite: 'none', // Permite que la cookie se envíe desde Vercel hacia Render
 		path: '/',
 	});
 
