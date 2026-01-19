@@ -6,24 +6,25 @@ import { SalesHistory } from '../../types/dashboard.types';
 import { TrendingUp } from 'lucide-react';
 
 export const SalesHistoryChart = ({ data, period }: { data: SalesHistory[]; period: string }) => {
-	// Procesamos la data para el gráfico
-	const formattedData: SalesHistory[] = data.map((item) => {
-		const dateSource = item.label;
-		const date = new Date(dateSource);
+	const isYearly = period === 'yearly' || period === 'year';
+
+	const formattedData = data.map((item) => {
+		const date = new Date(item.label || '');
 
 		let labelText = '';
 
 		if (period === 'weekly') {
+			// "LUNES 19"
 			const dayName = date.toLocaleString('es-ES', { weekday: 'long', timeZone: 'UTC' });
-			const dayNum = date.getUTCDate();
-			labelText = `${dayName.toUpperCase()} ${dayNum}`;
+			labelText = `${dayName.toUpperCase()} ${date.getUTCDate()}`;
+		} else if (isYearly) {
+			// Vista Anual (12 meses "ENE 25")
+			const monthShort = date.toLocaleString('es-ES', { month: 'short', timeZone: 'UTC' });
+			labelText = `${monthShort.toUpperCase().replace('.', '')} ${date.getUTCFullYear().toString().slice(-2)}`;
 		} else {
-			const monthName = date.toLocaleString('es-ES', { month: 'long', timeZone: 'UTC' });
-			labelText = monthName.toUpperCase().replace('.', '');
-
-			if (period === 'yearly' || period === 'year') {
-				labelText += ` ${date.getUTCFullYear().toString().slice(-2)}`;
-			}
+			// Vista Mensual (6 meses "ENERO")
+			const monthLong = date.toLocaleString('es-ES', { month: 'long', timeZone: 'UTC' });
+			labelText = monthLong.toUpperCase();
 		}
 
 		return {
@@ -63,8 +64,13 @@ export const SalesHistoryChart = ({ data, period }: { data: SalesHistory[]; peri
 							dataKey="displayLabel"
 							axisLine={false}
 							tickLine={false}
-							tick={{ fill: '#8B6C5B', fontSize: 12, fontWeight: 500 }}
+							tick={{
+								fill: '#8B6C5B',
+								fontSize: isYearly ? 9 : 10,
+								fontWeight: 600,
+							}}
 							dy={10}
+							interval={0}
 						/>
 						<YAxis
 							axisLine={false}
@@ -82,10 +88,7 @@ export const SalesHistoryChart = ({ data, period }: { data: SalesHistory[]; peri
 							}}
 							itemStyle={{ color: '#E1CEB2' }}
 							cursor={{ stroke: '#B76B39', strokeWidth: 2 }}
-							formatter={(value: any) => {
-								const amount = typeof value === 'number' ? value : 0;
-								return [`S/ ${amount.toLocaleString()}`, 'Ventas'];
-							}}
+							formatter={(value: any) => [`S/ ${Number(value).toLocaleString()}`, 'Ventas']}
 							labelStyle={{ marginBottom: '4px', color: '#8B6C5B', fontWeight: 'bold' }}
 						/>
 						<Area
