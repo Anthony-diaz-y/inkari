@@ -14,11 +14,11 @@ router.use((req, res, next) => {
 	next();
 });
 
+router.use('/dashboard', administrationRouter);
 // Todas las rutas admin requieren autenticación
 router.use(authenticate);
 
 // Montar sub-routers
-router.use('/dashboard', administrationRouter);
 router.use('/users', userRouter);
 router.use('/products', productRouter);
 router.use('/categories', categoryRouter);
