@@ -51,10 +51,10 @@ const Header = ({ user }: Props) => {
 
 						{/* Desktop Navigation */}
 						<nav className={NAV_DESKTOP}>
-							<Link href="/ecommerce/menu" className={NAV_ITEM}>
+							<Link href={HEADER_CONFIG.PATHS.MENU} className={NAV_ITEM}>
 								MENÚ
 							</Link>
-							<Link href="/store" className={NAV_ITEM}>
+							<Link href={HEADER_CONFIG.PATHS.STORE} className={NAV_ITEM}>
 								TIENDAS
 							</Link>
 						</nav>
@@ -62,12 +62,12 @@ const Header = ({ user }: Props) => {
 
 					{/* Desktop Actions */}
 					<div className={HEADER_RIGHT}>
-						<a href="/store/map" className={LOCATION_LINK}>
+						<a href={HEADER_CONFIG.PATHS.FIND_STORE} className={LOCATION_LINK}>
 							<Search className="h-5 w-5" />
 							<span className={LOCATION_LABEL}>Encuentra tu tienda</span>
 						</a>
 						{/* Link al Carrito - Desktop */}
-						<Link href="/ecommerce/cart" className="p-2 hover:bg-black/5 rounded-full transition-colors relative">
+						<Link href={HEADER_CONFIG.PATHS.CART} className="p-2 hover:bg-black/5 rounded-full transition-colors relative">
 							<ShoppingBasket className="h-6 w-6 text-gray-700" />
 						</Link>
 						<div>
@@ -105,21 +105,21 @@ const Header = ({ user }: Props) => {
 							</VisuallyHidden>
 
 							<div className={SHEET_BODY}>
-								<Link href="/ecommerce/menu" className={SHEET_LINK}>
+								<Link href={HEADER_CONFIG.PATHS.MENU} className={SHEET_LINK}>
 									MENÚ
 								</Link>
-								<Link href="/store" className={SHEET_LINK}>
+								<Link href={HEADER_CONFIG.PATHS.STORE} className={SHEET_LINK}>
 									TIENDAS
 								</Link>
 
 								{/* Link al Carrito - Mobile */}
-								<Link href="/ecommerce/cart" className={SHEET_LINK + ' flex items-center gap-2'}>
+								<Link href={HEADER_CONFIG.PATHS.CART} className={SHEET_LINK + ' flex items-center gap-2'}>
 									<ShoppingBasket className="h-5 w-5" />
 									CARRITO
 								</Link>
 
 								<div className={SHEET_DIVIDER}>
-									<Link href="/store/map" className={SHEET_LOCATION_LINK}>
+									<Link href={HEADER_CONFIG.PATHS.FIND_STORE} className={SHEET_LOCATION_LINK}>
 										<Search className="h-5 w-5" />
 										<span className="font-bold">Encuentra tu tienda</span>
 									</Link>
