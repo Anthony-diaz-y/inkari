@@ -11,6 +11,11 @@ declare global {
 }
 
 export const authenticate = async (req: Request, res: Response, next: NextFunction) => {
+	// LOGS PARA PRODUCCIÓN
+	console.log('--- INTENTO DE AUTH ---');
+	console.log('Cookie Header:', req.headers.cookie); // Ver si llega la tira de texto de cookies
+	console.log('Cookies Parseadas:', req.cookies); // Ver si cookie-parser la leyó
+
 	let token = '';
 	const bearer = req.headers.authorization;
 
@@ -21,9 +26,8 @@ export const authenticate = async (req: Request, res: Response, next: NextFuncti
 	}
 
 	if (!token) {
-		const error = new Error('No Autorizado - Sesión no encontrada');
-		res.status(401).json({ error: error.message });
-		return;
+		console.log('ERROR: Token no encontrado en la petición');
+		return res.status(401).json({ error: 'No Autorizado - Sesión no encontrada' });
 	}
 
 	try {
