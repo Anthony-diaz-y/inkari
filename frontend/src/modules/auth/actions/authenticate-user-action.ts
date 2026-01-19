@@ -42,14 +42,15 @@ export async function authenticate(formData: FormData) {
 		};
 	}
 
-	// Setear Cookie
+	// En tu Server Action de Next.js
 	(await cookies()).set({
 		name: 'INKARI_TOKEN',
 		value: json,
 		httpOnly: true,
-		secure: true, // Obligatorio para HTTPS en producción
-		sameSite: 'none', // Permite que la cookie se envíe desde Vercel hacia Render
+		secure: true,
+		sameSite: 'lax', // Ahora puedes usar 'lax' porque el dominio es el mismo
 		path: '/',
+		domain: '.herirt.dev', // El punto inicial es CLAVE: permite compartir con subdominios
 	});
 
 	return {

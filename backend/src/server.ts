@@ -44,17 +44,16 @@ const urlFront = process.env.URL_FRONTEND_PROD || 'http://localhost:3000';
 const corsOptions = {
 	origin: function (origin, callback) {
 		// Permitir si el origen coincide con tu variable o si es local
-		const allowed = ['https://inkari-git-main-preprod-heri-roques-projects.vercel.app', 'http://localhost:3000'];
+		const allowed = ['https://app.herirt.dev', 'http://localhost:3000'];
 		if (!origin || allowed.indexOf(origin) !== -1) {
 			callback(null, true);
 		} else {
 			callback(new Error('Not allowed by CORS'));
 		}
 	},
-	credentials: true, // Crucial para permitir cookies
-	methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'], // Agregamos OPTIONS
-	allowedHeaders: ['Content-Type', 'Authorization', 'Cookie'], // Agregamos Cookie
-	exposedHeaders: ['set-cookie'],
+	credentials: true,
+	methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+	allowedHeaders: ['Content-Type', 'Authorization', 'Cookie'],
 };
 
 app.use(cookieParser());
