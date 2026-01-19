@@ -2,11 +2,7 @@ import { NextFunction, Request, Response } from 'express';
 
 // Middleware para verificar que el usuario sea Admin
 export const authorizeAdmin = async (req: Request, res: Response, next: NextFunction) => {
-	console.log('DEBUG - Usuario intentando entrar:', req.user?.id);
-	console.log('DEBUG - Rol detectado:', req.user?.role); // Mira qué sale aquí en los logs
-
 	if (!req.user || req.user.role !== 'admin') {
-		console.log("ACCESO DENEGADO - El rol no coincide con 'admin'");
 		res.status(401).json({ error: 'No autorizado' });
 		return;
 	}

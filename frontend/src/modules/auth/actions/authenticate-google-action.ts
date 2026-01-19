@@ -27,11 +27,17 @@ export async function authenticateWithGoogle(token: string) {
 		const jwtToken = await req.json();
 
 		// Establecer cookie de sesión
+		const isProduction = process.env.NODE_ENV === 'production';
+
 		(await cookies()).set({
 			name: 'INKARI_TOKEN',
 			value: jwtToken,
 			httpOnly: true,
+			secure: true,
+			sameSite: 'lax',
 			path: '/',
+			// Solo aplicamos el dominio en producción
+			...(isProduction && { domain: '.herirt.dev' }),
 		});
 
 		return {

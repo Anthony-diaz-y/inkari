@@ -42,15 +42,17 @@ export async function authenticate(formData: FormData) {
 		};
 	}
 
-	// En tu Server Action de Next.js
+	const isProduction = process.env.NODE_ENV === 'production';
+
 	(await cookies()).set({
 		name: 'INKARI_TOKEN',
 		value: json,
 		httpOnly: true,
 		secure: true,
-		sameSite: 'lax', // Ahora puedes usar 'lax' porque el dominio es el mismo
+		sameSite: 'lax',
 		path: '/',
-		domain: '.herirt.dev', // El punto inicial es CLAVE: permite compartir con subdominios
+		// Solo aplicamos el dominio en producción
+		...(isProduction && { domain: '.herirt.dev' }),
 	});
 
 	return {

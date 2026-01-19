@@ -1,16 +1,10 @@
 import { Router } from 'express';
 import AdminController from '../../controllers/AdminController';
-import { authorizeAdmin } from '../../middleware/admin';
 import { CouponController } from '../../controllers/CouponController';
-import { authenticate } from '../../middleware/auth';
+import { authorizeAdmin } from '../../middleware/admin';
 
 const router = Router();
-router.use((req, res, next) => {
-	console.log(`ENTRANDO A RUTAS ADMIN DASHBOARD: ${req.method} ${req.url}`);
-	next();
-});
-router.use(authenticate);
-// router.use(authorizeAdmin);
+router.use(authorizeAdmin);
 
 /**
  * DASHBOARD & ANALYTICS

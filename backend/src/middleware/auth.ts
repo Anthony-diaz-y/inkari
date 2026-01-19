@@ -11,11 +11,6 @@ declare global {
 }
 
 export const authenticate = async (req: Request, res: Response, next: NextFunction) => {
-	// LOGS PARA PRODUCCIÓN
-	console.log('--- INTENTO DE AUTH ---');
-	console.log('Cookie Header:', req.headers.cookie); // Ver si llega la tira de texto de cookies
-	console.log('Cookies Parseadas:', req.cookies); // Ver si cookie-parser la leyó
-
 	let token = '';
 	const bearer = req.headers.authorization;
 
@@ -26,13 +21,11 @@ export const authenticate = async (req: Request, res: Response, next: NextFuncti
 	}
 
 	if (!token) {
-		console.log('ERROR: Token no encontrado en la petición');
 		return res.status(401).json({ error: 'No Autorizado - Sesión no encontrada' });
 	}
 
 	try {
 		const decoded = jwt.verify(token, process.env.JWT_SECRET);
-		console.log('Token decodificado PRODUCCION:', decoded);
 		if (typeof decoded === 'object' && decoded.id) {
 			const user = await User.findByPk(decoded.id, {
 				attributes: ['id', 'name', 'email', 'role', 'status'], // Agregamos role y status

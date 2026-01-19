@@ -23,7 +23,6 @@ export const useDashboardStats = (params: DashboardParams) => {
 
 			const { data } = await api.get('/admin/dashboard/stats', {
 				params: cleanParams,
-				withCredentials: true,
 			});
 			return data;
 		},

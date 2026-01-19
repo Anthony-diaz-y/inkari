@@ -111,12 +111,15 @@ export class AuthController {
 
 		const token = generateJWT(user.id);
 
+		const isProduction = process.env.NODE_ENV === 'production';
+
 		res.cookie('INKARI_TOKEN', token, {
-			httpOnly: true, // Seguridad: evita que JS acceda a la cookie
-			secure: true, // Obligatorio para HTTPS (Vercel y Render)
-			sameSite: 'none', // Crucial: permite enviar la cookie entre dominios distintos
-			maxAge: 7 * 24 * 60 * 60 * 1000, // Expira en 7 días
+			httpOnly: true,
+			secure: true,
+			sameSite: 'lax',
+			maxAge: 7 * 24 * 60 * 60 * 1000,
 			path: '/',
+			...(isProduction && { domain: '.herirt.dev' }),
 		});
 
 		res.json(token);
@@ -158,6 +161,18 @@ export class AuthController {
 
 			// Generar y retornar JWT
 			const tokenJWT = generateJWT(user.id);
+
+			const isProduction = process.env.NODE_ENV === 'production';
+
+			res.cookie('INKARI_TOKEN', tokenJWT, {
+				httpOnly: true,
+				secure: true,
+				sameSite: 'lax',
+				maxAge: 7 * 24 * 60 * 60 * 1000,
+				path: '/',
+				...(isProduction && { domain: '.herirt.dev' }),
+			});
+
 			res.json(tokenJWT);
 		} catch (error) {
 			console.log(error);
@@ -283,5 +298,18 @@ export class AuthController {
 
 		await user.save();
 		res.json('Perfil actualizado');
+	};
+
+	static logout = async (req: Request, res: Response) => {
+		const isProduction = process.env.NODE_ENV === 'production';
+
+		res.clearCookie('INKARI_TOKEN', {
+			path: '/',
+			secure: true,
+			sameSite: 'lax',
+			...(isProduction && { domain: '.herirt.dev' }),
+		});
+
+		res.json({ message: 'Sesión cerrada correctamente' });
 	};
 }
