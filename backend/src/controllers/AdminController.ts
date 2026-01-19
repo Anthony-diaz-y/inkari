@@ -184,7 +184,7 @@ export default class AdminController {
 		let salesHistory = [];
 
 		if (period === 'yearly' || period === 'year') {
-			// 12 MESES DEL AÑO SELECCIONADO
+			// 12 MESES DEL AÑO SELECCIONADO (Enero -> Diciembre)
 			for (let m = 0; m < 12; m++) {
 				const d = new Date(Date.UTC(targetYear, m, 1, 12, 0, 0));
 				const found = dbSalesHistory.find((h) => {
@@ -192,18 +192,26 @@ export default class AdminController {
 					return dbDate.getUTCMonth() === m && dbDate.getUTCFullYear() === targetYear;
 				});
 				salesHistory.push({
-					label: d.toISOString(), // Usamos ISO para que el front lo formatee
+					label: d.toISOString(),
 					sales: found ? found.getDataValue('sales') : '0',
 				});
 			}
 		} else if (period === 'weekly') {
-			// 7 DÍAS DE LA SEMANA
+			// 7 DÍAS DE LA SEMANA (De hace 6 días -> Hoy)
 			for (let d = 6; d >= 0; d--) {
 				const date = new Date(endDate);
 				date.setUTCDate(date.getUTCDate() - d);
 				date.setUTCHours(12, 0, 0, 0);
 
-				const found = dbDailyHistory?.find((h) => new Date(h.getDataValue('day')).getUTCDate() === date.getUTCDate());
+				const found = dbDailyHistory?.find((h) => {
+					const dbDate = new Date(h.getDataValue('day'));
+					// Comparamos día, mes y año para evitar errores entre meses
+					return (
+						dbDate.getUTCDate() === date.getUTCDate() &&
+						dbDate.getUTCMonth() === date.getUTCMonth() &&
+						dbDate.getUTCFullYear() === date.getUTCFullYear()
+					);
+				});
 
 				salesHistory.push({
 					label: date.toISOString(),
@@ -211,7 +219,7 @@ export default class AdminController {
 				});
 			}
 		} else {
-			// 6 MESES HACIA ATRÁS
+			// 6 MESES HACIA ATRÁS (Vista Mensual)
 			for (let i = 5; i >= 0; i--) {
 				const d = new Date(Date.UTC(targetYear, targetMonth - i, 1, 12, 0, 0));
 				const found = dbSalesHistory.find((h) => {

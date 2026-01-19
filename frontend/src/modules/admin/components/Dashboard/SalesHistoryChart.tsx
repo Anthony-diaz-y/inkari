@@ -14,15 +14,15 @@ export const SalesHistoryChart = ({ data, period }: { data: SalesHistory[]; peri
 		let labelText = '';
 
 		if (period === 'weekly') {
-			// "LUNES 19"
-			const dayName = date.toLocaleString('es-ES', { weekday: 'long', timeZone: 'UTC' });
-			labelText = `${dayName.toUpperCase()} ${date.getUTCDate()}`;
-		} else if (isYearly) {
-			// Vista Anual (12 meses "ENE 25")
+			// "LUN 19"
+			const dayName = date.toLocaleString('es-ES', { weekday: 'short', timeZone: 'UTC' });
+			labelText = `${dayName.toUpperCase().replace('.', '')} ${date.getUTCDate()}`;
+		} else if (period === 'yearly' || period === 'year') {
+			// "ENE 26"
 			const monthShort = date.toLocaleString('es-ES', { month: 'short', timeZone: 'UTC' });
 			labelText = `${monthShort.toUpperCase().replace('.', '')} ${date.getUTCFullYear().toString().slice(-2)}`;
 		} else {
-			// Vista Mensual (6 meses "ENERO")
+			// "ENERO"
 			const monthLong = date.toLocaleString('es-ES', { month: 'long', timeZone: 'UTC' });
 			labelText = monthLong.toUpperCase();
 		}
@@ -66,7 +66,7 @@ export const SalesHistoryChart = ({ data, period }: { data: SalesHistory[]; peri
 							tickLine={false}
 							tick={{
 								fill: '#8B6C5B',
-								fontSize: isYearly ? 9 : 10,
+								fontSize: period === 'weekly' ? 10 : 9,
 								fontWeight: 600,
 							}}
 							dy={10}
