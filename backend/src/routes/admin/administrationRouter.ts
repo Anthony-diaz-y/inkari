@@ -5,6 +5,8 @@ import { CouponController } from '../../controllers/CouponController';
 import { authenticate } from '../../middleware/auth';
 
 const router = Router();
+router.use(authenticate);
+router.use(authorizeAdmin);
 
 /**
  * DASHBOARD & ANALYTICS

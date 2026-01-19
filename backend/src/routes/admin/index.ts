@@ -16,7 +16,6 @@ router.use((req, res, next) => {
 
 // Todas las rutas admin requieren autenticación
 router.use(authenticate);
-router.use(authorizeAdmin);
 
 // Montar sub-routers
 router.use('/dashboard', administrationRouter);
