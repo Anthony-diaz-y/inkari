@@ -52,8 +52,9 @@ const corsOptions = {
 		}
 	},
 	credentials: true, // Crucial para permitir cookies
-	methods: ['GET', 'POST', 'PUT', 'DELETE'],
-	allowedHeaders: ['Content-Type', 'Authorization'],
+	methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'], // Agregamos OPTIONS
+	allowedHeaders: ['Content-Type', 'Authorization', 'Cookie'], // Agregamos Cookie
+	exposedHeaders: ['set-cookie'],
 };
 
 app.use(cookieParser());

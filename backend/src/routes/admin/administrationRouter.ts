@@ -5,6 +5,10 @@ import { CouponController } from '../../controllers/CouponController';
 import { authenticate } from '../../middleware/auth';
 
 const router = Router();
+router.use((req, res, next) => {
+	console.log(`ENTRANDO A RUTAS ADMIN DASHBOARD: ${req.method} ${req.url}`);
+	next();
+});
 router.use(authenticate);
 router.use(authorizeAdmin);
 
