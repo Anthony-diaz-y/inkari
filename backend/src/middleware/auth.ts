@@ -28,27 +28,30 @@ export const authenticate = async (req: Request, res: Response, next: NextFuncti
 
 	try {
 		const decoded = jwt.verify(token, process.env.JWT_SECRET);
+		console.log('Token decodificado PRODUCCION:', decoded);
 		if (typeof decoded === 'object' && decoded.id) {
-			req.user = await User.findByPk(decoded.id, {
+			const user = await User.findByPk(decoded.id, {
 				attributes: ['id', 'name', 'email', 'role', 'status'], // Agregamos role y status
 			});
 
 			// Verificar que el usuario existe
-			if (!req.user) {
+			if (!user) {
 				res.status(401).json({ error: 'Token no válido' });
 				return;
 			}
 
 			// Verificar el estado del usuario
-			if (req.user.status === 'banned') {
+			if (user.status === 'banned') {
 				res.status(403).json({ error: 'Tu cuenta ha sido suspendida. Contacta con soporte.' });
 				return;
 			}
 
-			if (req.user.status === 'inactive') {
+			if (user.status === 'inactive') {
 				res.status(403).json({ error: 'Tu cuenta está inactiva. Contacta con soporte.' });
 				return;
 			}
+
+			req.user = user;
 
 			next();
 		}
