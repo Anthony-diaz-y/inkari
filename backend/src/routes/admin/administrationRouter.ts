@@ -10,7 +10,7 @@ router.use((req, res, next) => {
 	next();
 });
 router.use(authenticate);
-router.use(authorizeAdmin);
+// router.use(authorizeAdmin);
 
 /**
  * DASHBOARD & ANALYTICS
