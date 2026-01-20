@@ -5,9 +5,15 @@ meta {
 }
 
 get {
-  url: {{localhost}}/admin/dashboard/stats
+  url: {{localhost}}/admin/dashboard/stats?period=monthly&year=2026
   body: none
   auth: bearer
+}
+
+params:query {
+  period: monthly
+  year: 2026
+  ~month: 1
 }
 
 auth:bearer {
