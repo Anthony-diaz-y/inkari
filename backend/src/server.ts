@@ -11,6 +11,7 @@ import { errorHandler } from './middleware/errorHandler';
 
 // Routers
 import authRouter from './routes/authRouter';
+import publicRouter from './routes/publicRouter';
 import adminRouter from './routes/admin';
 import clientRouter from './routes/clientRouter';
 import paymentRouter from './routes/paymentRouter';
@@ -61,6 +62,7 @@ app.use(express.json());
 
 // --- RUTAS API ---
 app.use('/api/auth', authRouter);
+app.use('/api/public', publicRouter);
 app.use('/api/admin', adminRouter);
 app.use('/api/upload', uploadRouter);
 app.use('/api/client', clientRouter);
