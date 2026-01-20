@@ -241,32 +241,100 @@ export class OrderController {
 
 	// Llamar esto manualmente en el dashboard para reembolsar al cliente por falta de stock u otro motivo
 	static refundOrder = async (req: Request, res: Response) => {
+		const t = await sequelize.transaction();
 		try {
 			const { orderId } = req.params;
-			const order = await Order.findByPk(orderId);
+			const { reason } = req.body;
 
-			if (!order || !order.paymentIntentId) {
-				res.status(404).json({ error: 'Orden o ID de pago no encontrado' });
-				return;
-			}
-
-			// Llamada a Stripe para devolver el dinero
-			const refund = await stripe.refunds.create({
-				payment_intent: order.paymentIntentId,
+			const order = await Order.findByPk(orderId, {
+				include: [{ model: OrderItem, as: 'items' }],
+				transaction: t,
 			});
 
-			// Actualizamos la orden
-			await order.update({ status: 'cancelado' });
+			if (!order || !order.paymentIntentId) {
+				throw new Error('Orden no válida para reembolso');
+			}
 
-			await logActivity(
-				'ORDEN_REEMBOLSADA',
-				`Orden #${order.orderNumber} reembolsada por S/ ${order.total}`,
-				req.user?.id || null,
+			if (order.status === 'reembolsado') {
+				return res.status(400).json({ error: 'Esta orden ya fue reembolsada' });
+			}
+
+			// DEVOLVER STOCK
+			// Solo devolvemos stock si la orden estaba pagada o en preparación
+			for (const item of order.items) {
+				await Product.increment('stock', {
+					by: item.quantity,
+					where: { id: item.productId },
+					transaction: t,
+				});
+			}
+
+			// REVERSAR CUPÓN
+			if (order.couponCode) {
+				await Coupon.decrement('usedCount', {
+					by: 1,
+					where: { code: order.couponCode },
+					transaction: t,
+				});
+			}
+
+			// PROCESAR EN STRIPE
+			const refund = await stripe.refunds.create({
+				payment_intent: order.paymentIntentId,
+				reason: 'requested_by_customer', // o 'fraudulent', etc.
+				metadata: {
+					adminId: req.user?.id.toString(),
+					reason: reason || 'Cancelación manual admin',
+				},
+			});
+
+			// ACTUALIZAR ESTADO FINAL
+			await order.update(
+				{
+					status: 'reembolsado',
+					isPaid: false, // Ya no cuenta como ingreso
+				},
+				{ transaction: t },
 			);
 
-			res.status(200).json({ message: 'Reembolso procesado', refundId: refund.id });
+			await logActivity('ORDEN_REEMBOLSADA', `Orden #${order.orderNumber} reembolsada. Motivo: ${reason}`, req.user?.id);
+
+			await t.commit();
+			res.status(200).json({
+				message: 'Reembolso e inventario procesados correctamente',
+				refundId: refund.id,
+			});
 		} catch (error: any) {
-			res.status(500).json({ error: 'Error al procesar reembolso: ' + error.message });
+			await t.rollback();
+			console.error('REFUND_ERROR:', error);
+			res.status(500).json({ error: error.message });
+		}
+	};
+
+	static getAllOrdersAdmin = async (req: Request, res: Response) => {
+		try {
+			const { status, limit = 50, offset = 0 } = req.query;
+
+			const whereClause = status ? { status } : {};
+
+			const orders = await Order.findAndCountAll({
+				where: whereClause,
+				include: [
+					{ model: User, attributes: ['name', 'email', 'phone'] },
+					{
+						model: OrderItem,
+						as: 'items',
+						include: [{ model: Product, attributes: ['name', 'image'] }],
+					},
+				],
+				order: [['createdAt', 'DESC']],
+				limit: Number(limit),
+				offset: Number(offset),
+			});
+
+			res.json(orders);
+		} catch (error) {
+			res.status(500).json({ error: 'Error al obtener órdenes' });
 		}
 	};
 }

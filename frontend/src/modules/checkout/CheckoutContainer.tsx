@@ -7,6 +7,8 @@ import Link from 'next/link';
 import { OrderSummary, StepInfo, StepPayment } from './components';
 import { loadStripe } from '@stripe/stripe-js';
 import { Elements } from '@stripe/react-stripe-js';
+import { useEffect, useState } from 'react';
+import { useCartStore } from '../cart/store/cartStore';
 
 const StepShipping = dynamic(() => import('./components/StepShipping').then((mod) => mod.StepShipping), {
 	ssr: false,
@@ -20,12 +22,42 @@ const StepShipping = dynamic(() => import('./components/StepShipping').then((mod
 const stripePromise = loadStripe(process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY!);
 
 export default function CheckoutContainer() {
-	const { step } = useCheckoutStore();
+	const { step, formData } = useCheckoutStore();
+	const { getSubtotal } = useCartStore();
+
+	// Hydration fix para evitar errores de servidor/cliente
+	const [mounted, setMounted] = useState(false);
+	useEffect(() => setMounted(true), []);
+
+	// 1. Calculamos el monto real para Stripe (en céntimos)
+	const subtotal = getSubtotal();
+	const discount = formData.couponDiscount || 0;
+	// Stripe no acepta montos menores a 1 sol (o el equivalente en céntimos)
+	const totalAmount = Math.max(1, Math.round((subtotal - discount) * 100));
+
+	// 2. Definimos las opciones del grupo de Elementos
+	const options = {
+		mode: 'payment' as const,
+		amount: totalAmount,
+		currency: 'pen',
+		appearance: {
+			theme: 'flat' as const,
+			variables: {
+				colorPrimary: '#5e3e2b', // Tu color Irish
+				colorBackground: '#ffffff',
+				colorText: '#2d1f14',
+				borderRadius: '16px',
+				fontFamily: 'Poppins, sans-serif',
+			},
+		},
+	};
 
 	const stepsLabels = ['Información', 'Entrega', 'Pago'];
 
+	if (!mounted) return null;
+
 	return (
-		<Elements stripe={stripePromise}>
+		<Elements stripe={stripePromise} options={options}>
 			<div className="min-h-screen bg-background">
 				{/* Header */}
 				<header className="flex items-center p-4 border-b border-border bg-card">

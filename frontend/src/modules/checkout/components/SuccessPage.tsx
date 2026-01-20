@@ -71,21 +71,24 @@ export default function CheckoutSuccessPage() {
 							<Ticket size={16} />
 							<span>¡Bienvenido a la familia!</span>
 						</div>
-						<p className="text-xs text-muted-foreground leading-relaxed">
+
+						<div className="text-xs text-muted-foreground leading-relaxed">
 							Hemos creado una cuenta para ti. Úsala para acumular puntos Inkari:
 							<br />
 							<span className="font-bold text-foreground">Contraseña temporal:</span>
-							<code className="ml-2 bg-white px-2 py-0.5 rounded border border-border">{orderResult.tempPassword}</code>
-							<button
-								onClick={() => {
-									navigator.clipboard.writeText(orderResult.tempPassword!);
-									toast.success('Contraseña copiada');
-								}}
-								className="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] bg-primary text-white px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity"
-							>
-								COPIAR
-							</button>
-						</p>
+							<div className="relative group mt-2 bg-white px-3 py-2 rounded-lg border border-border flex items-center justify-between overflow-hidden">
+								<code className="font-mono font-bold text-primary select-all">{orderResult.tempPassword}</code>
+								<button
+									onClick={() => {
+										navigator.clipboard.writeText(orderResult.tempPassword!);
+										toast.success('Contraseña copiada');
+									}}
+									className="bg-primary text-white text-[10px] px-2 py-1 rounded font-bold hover:bg-primary/90 transition-colors"
+								>
+									COPIAR
+								</button>
+							</div>
+						</div>
 					</div>
 				)}
 
