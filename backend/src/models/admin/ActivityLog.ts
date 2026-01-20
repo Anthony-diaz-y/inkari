@@ -18,6 +18,7 @@ export default class ActivityLog extends Model {
 			'ORDEN_ACTUALIZADA',
 			'ORDEN_CANCELADA',
 			'ORDEN_REEMBOLSADA',
+			'ORDEN_RESTOCKEADA',
 			'ROL_CREADO',
 			'ROL_ELIMINADO',
 			'ROL_ACTUALIZADO',

@@ -21,7 +21,7 @@ router.get('/orders', OrderController.getAllOrdersAdmin);
 router.get('/orders/:id', AdminController.getOrderById);
 router.patch('/orders/:id/status', AdminController.updateOrderStatus);
 router.post('/orders/:orderId/refund', OrderController.refundOrder);
-
+router.post('/orders/:orderId/restock', OrderController.restockOrder);
 /**
  * GESTIÓN DE CUPONES
  */
