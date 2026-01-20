@@ -8,6 +8,7 @@ import cookieParser from 'cookie-parser';
 import { syncDb } from './config/db';
 import { initCronJobs } from './utils/cron';
 import { errorHandler } from './middleware/errorHandler';
+import { MailService } from './services/MailService';
 
 // Routers
 import authRouter from './routes/authRouter';
@@ -34,6 +35,7 @@ async function connectDB() {
 }
 
 connectDB();
+MailService.initialize();
 initCronJobs();
 
 // --- MIDDLEWARES PRE-ROUTING ---
