@@ -12,6 +12,8 @@ import {
 	Boxes,
 	Scaling,
 	BadgePercent,
+	TicketPercent,
+	DollarSign,
 } from 'lucide-react';
 import { cn } from '@/shared/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -54,7 +56,12 @@ const navItems: NavItem[] = [
 	{
 		label: 'Cupones',
 		href: '/admin/coupons',
-		icon: BadgePercent,
+		icon: TicketPercent,
+	},
+	{
+		label: 'Ordenes',
+		href: '/admin/orders',
+		icon: DollarSign,
 	},
 ];
 
