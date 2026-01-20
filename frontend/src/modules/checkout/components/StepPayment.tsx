@@ -1,7 +1,7 @@
 'use client';
 
 import { useAuthStore } from '@/modules/auth/store/authStore';
-import { CardElement, useElements, useStripe } from '@stripe/react-stripe-js';
+import { PaymentElement, useElements, useStripe } from '@stripe/react-stripe-js';
 import { ChevronLeft, Lock, ShieldCheck } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
@@ -31,7 +31,14 @@ export function StepPayment() {
 		const toastId = toast.loading('Procesando tu pedido en Inkari...');
 
 		try {
-			// MAPEADO REAL DE ITEMS
+			// 1. Validar y subir la info del formulario de Stripe (PaymentElement)
+			const { error: submitError } = await elements.submit();
+			if (submitError) {
+				toast.error(submitError.message, { id: toastId });
+				return;
+			}
+
+			// 2. Mapeado de items y creación del intent en tu backend
 			const checkoutBody = {
 				customer: {
 					name: formData.name || 'Cliente Inkari',
@@ -39,12 +46,10 @@ export function StepPayment() {
 					phone: formData.phone || '',
 					address: formData.pickupAddress || 'Recojo en tienda',
 				},
-				// Transformamos los items del store
 				items: items.map((item) => ({
 					productId: item.productId,
 					quantity: item.quantity,
 					sizeId: item.sizeId,
-					// Solo los IDs de las personalizaciones
 					customizations: item.customizations.map((c) => c.id),
 				})),
 				couponCode: formData.couponCode,
@@ -66,19 +71,29 @@ export function StepPayment() {
 				throw new Error(data.error || 'Error al procesar la orden');
 			}
 
-			const result = await stripe.confirmCardPayment(data.clientSecret, {
-				payment_method: {
-					card: elements.getElement(CardElement)!,
-					billing_details: {
-						email: formData.email,
-						name: formData.name || '',
+			// 3. CONFIRMACIÓN UNIVERSAL (Aquí estaba el error)
+			// Usamos confirmPayment en lugar de confirmCardPayment para soportar Apple/Google Pay, etc.
+			const { error } = await stripe.confirmPayment({
+				elements,
+				clientSecret: data.clientSecret,
+				confirmParams: {
+					// Stripe requiere una URL de retorno para métodos que redirigen (como algunos bancos o wallets)
+					return_url: `${window.location.origin}/ecommerce/checkout/success`,
+					payment_method_data: {
+						billing_details: {
+							email: formData.email,
+							name: formData.name || '',
+						},
 					},
 				},
+				// Esto evita que Stripe recargue la página si el pago es inmediato (como tarjeta)
+				redirect: 'if_required',
 			});
 
-			if (result.error) {
-				toast.error(result.error.message, { id: toastId });
-			} else if (result.paymentIntent.status === 'succeeded') {
+			if (error) {
+				toast.error(error.message, { id: toastId });
+			} else {
+				// Si llegamos aquí sin error y sin redirección, el pago fue exitoso
 				toast.success('¡Pago exitoso! Disfruta tu café.', { id: toastId });
 
 				setOrderResult({
@@ -87,7 +102,7 @@ export function StepPayment() {
 					tempPassword: data.tempPassword,
 				});
 
-				updateFormData({ couponCode: undefined, couponDiscount: 0 }); // Limpieza de seguridad
+				updateFormData({ couponCode: undefined, couponDiscount: 0 });
 				clearCart();
 				router.push('/ecommerce/checkout/success');
 			}
@@ -126,19 +141,7 @@ export function StepPayment() {
 				<div className="space-y-2 mb-8">
 					<label className="text-[10px] font-black text-beaver uppercase ml-2 tracking-widest">Datos de tarjeta</label>
 					<div className="p-4 border border-border rounded-2xl bg-white shadow-inner focus-within:ring-2 focus-within:ring-reno/20 transition-all">
-						<CardElement
-							options={{
-								style: {
-									base: {
-										fontSize: '16px',
-										color: '#2d1f14',
-										fontFamily: 'Poppins, sans-serif',
-										'::placeholder': { color: 'rgba(139,108,91,0.5)' },
-									},
-									invalid: { color: '#92443a' },
-								},
-							}}
-						/>
+						<PaymentElement options={{ layout: 'tabs' }} />
 					</div>
 				</div>
 

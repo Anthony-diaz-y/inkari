@@ -8,14 +8,7 @@ import { ShoppingCart, CreditCard, Tag, Trash2, AlertCircle, History, ChevronLef
 import { useRecentActivity } from '../../hooks/Dashboard/useRecentActivity';
 import { formatDistanceToNow } from 'date-fns';
 import { es } from 'date-fns/locale/es';
-
-const activityConfig = {
-	PAGO_RECIBIDO: { icon: CreditCard, color: 'bg-green-500' },
-	NUEVA_ORDEN: { icon: ShoppingCart, color: 'bg-blue-500' },
-	CUPON_CREADO: { icon: Tag, color: 'bg-orange-500' },
-	CUPON_ELIMINADO: { icon: Trash2, color: 'bg-red-500' },
-	CUPON_DESACTIVADO: { icon: AlertCircle, color: 'bg-gray-500' },
-};
+import { activityConfig } from '../../constants/activity.constants';
 
 export const RecentActivity = () => {
 	const { data: activities, isLoading } = useRecentActivity();
