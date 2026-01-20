@@ -8,6 +8,7 @@ import cookieParser from 'cookie-parser';
 import { syncDb } from './config/db';
 import { initCronJobs } from './utils/cron';
 import { errorHandler } from './middleware/errorHandler';
+import { MailService } from './services/MailService';
 
 // Routers
 import authRouter from './routes/authRouter';
@@ -35,6 +36,7 @@ async function connectDB() {
 }
 
 connectDB();
+MailService.initialize();
 initCronJobs();
 
 // --- MIDDLEWARES PRE-ROUTING ---
@@ -43,8 +45,9 @@ app.post('/api/webhook', express.raw({ type: '*/*' }), handleStripeWebhook);
 const corsOptions = {
 	origin: function (origin, callback) {
 		// Permitir si el origen coincide con tu variable o si es local
-		const allowed = ['https://app.herirt.dev', 'http://localhost:3000'];
-		if (!origin || allowed.indexOf(origin) !== -1) {
+		const staticWhitelist = ['https://herirt.dev', 'http://localhost:3000'];
+		const dynamicDomainRegex = /^https?:\/\/([a-z0-9]+[.])*herirt\.dev\/?$/;
+		if (!origin || staticWhitelist.includes(origin) || dynamicDomainRegex.test(origin)) {
 			callback(null, true);
 		} else {
 			callback(new Error('Not allowed by CORS'));
