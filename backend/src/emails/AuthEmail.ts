@@ -1,4 +1,4 @@
-import { transport } from '../config/nodemailer';
+import { MailService } from '../services/MailService';
 
 type EmailType = {
 	name: string;
@@ -45,33 +45,34 @@ export class AuthEmail {
     `;
 	}
 
+	// Envía email de confirmación de cuenta
 	static sendConfirmationEmail = async (user: EmailType) => {
-		await transport.sendMail({
-			from: `"Inkari" <no-reply@${MAIL_DOMAIN}>`,
-			to: user.email,
-			subject: 'Inkari - Confirma tu cuenta',
-			html: this.getTemplate(
+		await MailService.sendMail(
+			user.email,
+			'Inkari - Confirma tu cuenta',
+			this.getTemplate(
 				`¡Hola ${user.name}!`,
 				'Has creado tu cuenta en Inkari. Para completar tu registro y empezar a disfrutar, por favor confirma tu cuenta usando el código de abajo.',
 				'Confirmar mi cuenta',
 				`${FRONTEND_URL}/auth/confirm-account`,
 				user.token,
 			),
-		});
+		);
 	};
 
+	// Envía email de restablecimiento de contraseña
 	static sendPasswordResetToken = async (user: EmailType) => {
-		await transport.sendMail({
-			from: `"Inkari" <no-reply@${MAIL_DOMAIN}>`,
-			to: user.email,
-			subject: 'Inkari - Restablece tu contraseña',
-			html: this.getTemplate(
+		await MailService.sendMail(
+			user.email,
+			'Inkari - Restablece tu contraseña',
+			this.getTemplate(
 				'¿Olvidaste tu contraseña?',
 				`Hola ${user.name}, recibimos una solicitud para restablecer tu contraseña. Ingresa el siguiente código en la página de recuperación.`,
 				'Restablecer contraseña',
 				`${FRONTEND_URL}/auth/new-password`,
 				user.token,
 			),
-		});
+		);
 	};
 }
+
