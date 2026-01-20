@@ -311,6 +311,7 @@ export class OrderController {
 		}
 	};
 
+	// Listar todas las órdenes (Admin)
 	static getAllOrdersAdmin = async (req: Request, res: Response) => {
 		try {
 			const { status, limit = 50, offset = 0 } = req.query;

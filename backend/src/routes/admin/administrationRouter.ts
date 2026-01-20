@@ -2,6 +2,7 @@ import { Router } from 'express';
 import AdminController from '../../controllers/AdminController';
 import { CouponController } from '../../controllers/CouponController';
 import { authorizeAdmin } from '../../middleware/admin';
+import { OrderController } from '../../controllers/OrderController';
 
 const router = Router();
 router.use(authorizeAdmin);
@@ -16,8 +17,10 @@ router.get('/reports/sales-pdf', AdminController.exportOrdersPDF);
 /**
  * GESTIÓN DE ÓRDENES
  */
+router.get('/orders', OrderController.getAllOrdersAdmin);
 router.get('/orders/:id', AdminController.getOrderById);
 router.patch('/orders/:id/status', AdminController.updateOrderStatus);
+router.post('/orders/:orderId/refund', OrderController.refundOrder);
 
 /**
  * GESTIÓN DE CUPONES
