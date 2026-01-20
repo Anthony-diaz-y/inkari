@@ -10,6 +10,7 @@ export interface CheckoutFormData {
 	pickupAddress: string;
 	couponCode: string | null;
 	notes: string;
+	couponDiscount: number;
 }
 
 interface CheckoutState {
@@ -35,6 +36,7 @@ const initialFormData: CheckoutFormData = {
 	pickupAddress: '',
 	couponCode: null,
 	notes: '',
+	couponDiscount: 0,
 };
 
 export const useCheckoutStore = create<CheckoutState>()(
