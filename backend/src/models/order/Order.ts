@@ -17,7 +17,7 @@ class Order extends Model {
 
 	@AllowNull(false)
 	@Column({
-		type: DataType.ENUM('pendiente', 'pagado', 'error_stock', 'preparando', 'en_camino', 'entregado', 'cancelado'),
+		type: DataType.ENUM('pendiente', 'pagado', 'error_stock', 'preparando', 'en_camino', 'entregado', 'cancelado', 'reembolsado'),
 		defaultValue: 'pendiente',
 	})
 	declare status: string;

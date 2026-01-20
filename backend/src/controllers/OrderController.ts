@@ -4,6 +4,7 @@ import { User, Order, OrderItem, Product, ProductSize, CustomizationOption, Orde
 import { hashPassword } from '../utils/auth';
 import Stripe from 'stripe';
 import { logActivity } from '../utils/logger';
+import { col, fn } from 'sequelize';
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!);
 
 export class OrderController {
@@ -241,32 +242,180 @@ export class OrderController {
 
 	// Llamar esto manualmente en el dashboard para reembolsar al cliente por falta de stock u otro motivo
 	static refundOrder = async (req: Request, res: Response) => {
+		const t = await sequelize.transaction();
+		try {
+			const { orderId } = req.params;
+			const { reason } = req.body;
+
+			const order = await Order.findByPk(orderId, {
+				include: [{ model: OrderItem, as: 'items' }],
+				transaction: t,
+			});
+
+			if (!order) throw new Error('Orden no encontrada');
+
+			if (order.status === 'reembolsado') {
+				return res.status(400).json({ error: 'Esta orden ya fue reembolsada' });
+			}
+
+			// DEVOLVER STOCK
+			for (const item of order.items) {
+				await Product.increment('stock', {
+					by: item.quantity,
+					where: { id: item.productId },
+					transaction: t,
+				});
+			}
+
+			// REVERSAR CUPÓN
+			if (order.couponCode) {
+				await Coupon.decrement('usedCount', {
+					by: 1,
+					where: { code: order.couponCode },
+					transaction: t,
+				});
+			}
+
+			// PROCESAR EN STRIPE (SOLO SI HUBO PAGO REAL)
+			let refundId = 'no_stripe_refund';
+
+			// Validamos que exista un ID de pago Y que el total sea mayor a 0
+			if (order.paymentIntentId && Number(order.total) > 0 && order.isPaid) {
+				try {
+					const refund = await stripe.refunds.create({
+						payment_intent: order.paymentIntentId,
+						reason: 'requested_by_customer',
+					});
+					refundId = refund.id;
+				} catch (stripeError: any) {
+					// CASO 1: Stripe dice que el monto es 0 (porque ya se reembolsó antes)
+					// CASO 2: Stripe dice explícitamente que ya fue reembolsado
+					const alreadyRefunded = stripeError.message.includes('amount=0') || stripeError.code === 'charge_already_refunded';
+
+					if (alreadyRefunded) {
+						console.log(`Sincronizando Orden #${order.id}: Stripe ya había procesado el reembolso.`);
+						refundId = 'sync_from_stripe';
+						// No lanzamos error, permitimos que el flujo siga para actualizar la DB a reembolsado
+					} else {
+						// Si es otro error
+						throw stripeError;
+					}
+				}
+			}
+
+			// ACTUALIZAR ESTADO FINAL EN DB
+			await order.update(
+				{
+					status: 'reembolsado',
+					isPaid: false,
+				},
+				{ transaction: t },
+			);
+
+			await logActivity('ORDEN_REEMBOLSADA', `Orden #${order.orderNumber} reembolsada. Motivo: ${reason}`, req.user?.id);
+
+			await t.commit();
+			res.status(200).json({
+				message: 'Orden anulada e inventario restaurado correctamente',
+				refundId,
+			});
+		} catch (error: any) {
+			if (t) await t.rollback();
+			console.error('REFUND_ERROR:', error);
+			res.status(500).json({ error: error.message });
+		}
+	};
+
+	// Listar todas las órdenes (Admin)
+	static getAllOrdersAdmin = async (req: Request, res: Response) => {
+		try {
+			const page = parseInt(req.query.page as string) || 1;
+			const limit = parseInt(req.query.limit as string) || 10;
+			const offset = (page - 1) * limit;
+			const { status } = req.query;
+
+			const whereClause = status && status !== 'all' ? { status } : {};
+
+			// 1. OBTENER ESTADÍSTICAS GLOBALES (Independientes de la paginación)
+			// Usamos una consulta paralela para no ralentizar el proceso
+			const statsPromise = Order.findAll({
+				attributes: [
+					[fn('COUNT', col('id')), 'totalOrders'],
+					[fn('SUM', col('total')), 'netSales'],
+					// Filtramos sumas específicas usando condicionales SQL
+				],
+				raw: true,
+			});
+
+			// Conteos específicos de estados
+			const activeCountPromise = Order.count({ where: { status: 'pagado' } });
+			const refundCountPromise = Order.count({ where: { status: 'reembolsado' } });
+
+			// 2. OBTENER ÓRDENES PAGINADAS
+			const { count, rows } = await Order.findAndCountAll({
+				where: whereClause,
+				include: [
+					{ model: User, attributes: ['name', 'email', 'phone'] },
+					{
+						model: OrderItem,
+						as: 'items',
+						include: [{ model: Product, attributes: ['name', 'image'] }],
+					},
+				],
+				order: [['createdAt', 'DESC']],
+				limit,
+				offset,
+				distinct: true,
+			});
+
+			const [globalStats, pagados, reembolsados] = await Promise.all([statsPromise, activeCountPromise, refundCountPromise]);
+
+			// Calculamos ventas netas reales (solo de órdenes pagadas)
+			const netSalesSum = await Order.sum('total', { where: { status: 'pagado' } });
+
+			res.json({
+				pagination: {
+					totalItems: count,
+					totalPages: Math.ceil(count / limit),
+					currentPage: page,
+				},
+				stats: {
+					totalOrders: count, // Total según el filtro actual
+					globalTotal: await Order.count(), // Total absoluto histórico
+					totalPaid: pagados,
+					totalRefunds: reembolsados,
+					netSales: netSalesSum || 0,
+				},
+				orders: rows,
+			});
+		} catch (error) {
+			console.error(error);
+			res.status(500).json({ error: 'Error al obtener órdenes' });
+		}
+	};
+
+	// Reponer una orden que estaba en error_stock (Admin)
+	static restockOrder = async (req: Request, res: Response) => {
 		try {
 			const { orderId } = req.params;
 			const order = await Order.findByPk(orderId);
 
-			if (!order || !order.paymentIntentId) {
-				res.status(404).json({ error: 'Orden o ID de pago no encontrado' });
-				return;
+			if (!order) {
+				return res.status(404).json({ error: 'Orden no encontrada' });
 			}
 
-			// Llamada a Stripe para devolver el dinero
-			const refund = await stripe.refunds.create({
-				payment_intent: order.paymentIntentId,
-			});
+			if (order.status !== 'error_stock') {
+				return res.status(400).json({ error: 'Solo se pueden restockear órdenes con error de stock' });
+			}
 
-			// Actualizamos la orden
-			await order.update({ status: 'cancelado' });
+			// Actualizamos el estado para que la orden vuelva al flujo normal
+			await order.update({ status: 'pagado' });
 
-			await logActivity(
-				'ORDEN_REEMBOLSADA',
-				`Orden #${order.orderNumber} reembolsada por S/ ${order.total}`,
-				req.user?.id || null,
-			);
+			await logActivity('ORDEN_RESTOCKEADA', `Orden #${order.orderNumber} re-activada manualmente`, req.user?.id);
 
-			res.status(200).json({ message: 'Reembolso procesado', refundId: refund.id });
-		} catch (error: any) {
-			res.status(500).json({ error: 'Error al procesar reembolso: ' + error.message });
+			res.json({ message: 'Orden re-activada correctamente' });
+		} catch (error) {
+			res.status(500).json({ error: 'Error al procesar el restock' });
 		}
 	};
 }
