@@ -2,29 +2,36 @@
 
 import { useAuthStore } from '@/modules/auth/store/authStore';
 import { CardElement, useElements, useStripe } from '@stripe/react-stripe-js';
-import { ChevronLeft, Lock } from 'lucide-react';
+import { ChevronLeft, Lock, ShieldCheck } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { useCheckoutStore } from '../store/checkoutStore';
+import { useCartStore } from '@/modules/cart/store/cartStore';
 
 export function StepPayment() {
 	const stripe = useStripe();
 	const elements = useElements();
 	const router = useRouter();
 
-	// Traemos el token desde el Auth Store
 	const { token } = useAuthStore();
-	const { formData, setStep, setOrderResult } = useCheckoutStore();
+	const { formData, setStep, setOrderResult, updateFormData } = useCheckoutStore();
+	const { items, getSubtotal, clearCart } = useCartStore();
+
 	const [isProcessing, setIsProcessing] = useState(false);
 
+	const subtotal = getSubtotal();
+	const discount = formData.couponDiscount || 0;
+	const amountToPay = Math.max(0, subtotal - discount);
+
 	const handlePayment = async () => {
-		if (!stripe || !elements || isProcessing) return;
+		if (!stripe || !elements || isProcessing || items.length === 0) return;
 
 		setIsProcessing(true);
 		const toastId = toast.loading('Procesando tu pedido en Inkari...');
 
 		try {
+			// MAPEADO REAL DE ITEMS
 			const checkoutBody = {
 				customer: {
 					name: formData.name || 'Cliente Inkari',
@@ -32,7 +39,14 @@ export function StepPayment() {
 					phone: formData.phone || '',
 					address: formData.pickupAddress || 'Recojo en tienda',
 				},
-				items: [{ productId: 2, quantity: 1, sizeId: null, customizations: [] }],
+				// Transformamos los items del store
+				items: items.map((item) => ({
+					productId: item.productId,
+					quantity: item.quantity,
+					sizeId: item.sizeId,
+					// Solo los IDs de las personalizaciones
+					customizations: item.customizations.map((c) => c.id),
+				})),
 				couponCode: formData.couponCode,
 				notes: formData.notes || '',
 			};
@@ -41,8 +55,6 @@ export function StepPayment() {
 				method: 'POST',
 				headers: {
 					'Content-Type': 'application/json',
-					// Si el token existe se envía.
-					// Si no existe, el backend entra en modo "Invitado".
 					...(token && { Authorization: `Bearer ${token}` }),
 				},
 				body: JSON.stringify(checkoutBody),
@@ -51,7 +63,6 @@ export function StepPayment() {
 			const data = await response.json();
 
 			if (!response.ok) {
-				// Si el backend dice que el correo ya existe, es porque el token no llegó o es inválido
 				throw new Error(data.error || 'Error al procesar la orden');
 			}
 
@@ -70,13 +81,14 @@ export function StepPayment() {
 			} else if (result.paymentIntent.status === 'succeeded') {
 				toast.success('¡Pago exitoso! Disfruta tu café.', { id: toastId });
 
-				// Guardamos el resultado en el store para la página de success
 				setOrderResult({
 					orderNumber: data.orderNumber,
 					isNewUser: data.isNewUser,
 					tempPassword: data.tempPassword,
 				});
 
+				updateFormData({ couponCode: undefined, couponDiscount: 0 }); // Limpieza de seguridad
+				clearCart();
 				router.push('/ecommerce/checkout/success');
 			}
 		} catch (error: any) {
@@ -87,63 +99,82 @@ export function StepPayment() {
 	};
 
 	return (
-		<div className="space-y-6 animate-in fade-in duration-500">
-			<div className="bg-card p-6 rounded-xl border border-border shadow-sm">
-				<div className="flex items-center gap-2 mb-6">
-					<Lock className="w-5 h-5 text-secondary" />
-					<h3 className="text-xl font-bold text-primary font-poppins">Pago Seguro</h3>
+		<div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
+			<div className="bg-card p-8 rounded-[2rem] border border-border shadow-sm">
+				<div className="flex items-center justify-between mb-8">
+					<div className="flex items-center gap-2">
+						<Lock className="w-5 h-5 text-reno" />
+						<h3 className="text-xl font-black text-irish font-poppins uppercase tracking-tight">Pago Seguro</h3>
+					</div>
+					<ShieldCheck className="w-8 h-8 text-emerald-500/20" />
 				</div>
 
-				{/* Mini Resumen de Confirmación */}
-				<div className="mb-6 p-4 bg-muted/20 rounded-lg border-l-4 border-secondary space-y-2">
-					<p className="text-xs font-bold text-primary uppercase tracking-wider">Confirmar entrega</p>
-					<p className="text-sm text-foreground">
-						<strong>Recojo en:</strong> {formData.pickupStoreName || 'Sede principal'}
-					</p>
-					<p className="text-sm text-foreground">
-						<strong>A nombre de:</strong> {formData.name || formData.email}
-					</p>
+				{/* Resumen de Confirmación Estilizado */}
+				<div className="mb-8 p-5 bg-spanish/10 rounded-2xl border-l-4 border-reno space-y-3">
+					<p className="text-[10px] font-black text-beaver uppercase tracking-[0.2em]">Detalles de Entrega</p>
+					<div className="grid grid-cols-1 gap-1">
+						<p className="text-sm text-foreground">
+							<span className="font-bold text-irish">Punto de recojo:</span> {formData.pickupStoreName || 'Sede principal'}
+						</p>
+						<p className="text-sm text-foreground">
+							<span className="font-bold text-irish">Cliente:</span> {formData.name || formData.email}
+						</p>
+					</div>
 				</div>
 
-				<div className="p-4 border border-border rounded-lg bg-white mb-8 shadow-inner">
-					<CardElement
-						options={{
-							style: {
-								base: {
-									fontSize: '16px',
-									color: '#2d1f14',
-									fontFamily: 'Poppins, sans-serif',
-									'::placeholder': { color: '#aab7c4' },
+				{/* Stripe Card Input Container */}
+				<div className="space-y-2 mb-8">
+					<label className="text-[10px] font-black text-beaver uppercase ml-2 tracking-widest">Datos de tarjeta</label>
+					<div className="p-4 border border-border rounded-2xl bg-white shadow-inner focus-within:ring-2 focus-within:ring-reno/20 transition-all">
+						<CardElement
+							options={{
+								style: {
+									base: {
+										fontSize: '16px',
+										color: '#2d1f14',
+										fontFamily: 'Poppins, sans-serif',
+										'::placeholder': { color: 'rgba(139,108,91,0.5)' },
+									},
+									invalid: { color: '#92443a' },
 								},
-							},
-						}}
-					/>
+							}}
+						/>
+					</div>
 				</div>
 
-				<div className="flex flex-col gap-4">
+				<div className="flex flex-col gap-5">
 					<button
-						disabled={isProcessing}
+						disabled={isProcessing || items.length === 0}
 						onClick={handlePayment}
-						className="w-full bg-primary text-white py-4 rounded-full font-bold shadow-lg active:scale-95 transition-all disabled:opacity-50"
+						className="w-full bg-irish text-white py-5 rounded-2xl font-black text-lg shadow-xl shadow-irish/20 active:scale-[0.98] transition-all disabled:opacity-50 hover:bg-irish/95 flex items-center justify-center gap-2"
 					>
-						{isProcessing ? 'Procesando...' : 'Confirmar y Pagar S/ 40.00'}
+						{isProcessing ? (
+							<>
+								<span className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+								Procesando...
+							</>
+						) : (
+							`Pagar S/ ${amountToPay.toFixed(2)}`
+						)}
 					</button>
 
-					{/* BOTÓN VOLVER IMPLEMENTADO */}
 					<button
 						type="button"
 						onClick={() => setStep(2)}
-						className="flex items-center justify-center gap-2 text-muted-foreground hover:text-primary transition-colors text-sm font-bold"
+						className="flex items-center justify-center gap-2 text-beaver hover:text-irish transition-colors text-xs font-black uppercase tracking-widest"
 					>
-						<ChevronLeft size={18} />
-						Cambiar punto de recojo
+						<ChevronLeft size={16} />
+						Volver a selección de tienda
 					</button>
 				</div>
 			</div>
 
-			<p className="text-[10px] text-center text-muted-foreground px-10">
-				Tus datos de pago son procesados de forma segura por Stripe. Inkari no almacena la información de tu tarjeta.
-			</p>
+			<div className="flex flex-col items-center gap-2 px-10">
+				<div className="flex gap-4 grayscale opacity-50">{/* Logos de Visa/Mastercard */}</div>
+				<p className="text-[9px] text-center text-muted-foreground leading-tight italic">
+					Encriptación de 256 bits. Al confirmar, autorizas el cargo a tu tarjeta para procesar tu orden en Inkari.
+				</p>
+			</div>
 		</div>
 	);
 }
