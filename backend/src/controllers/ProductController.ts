@@ -1,7 +1,17 @@
 import { Request, Response } from 'express';
-import { Category, Product, ProductSize, ProductCustomization, CustomizationCategory, CustomizationOption } from '../models';
-import { uploadImage, deleteImage, extractPublicId } from '../utils/upload';
+import { Sequelize } from 'sequelize-typescript';
+import {
+	Category,
+	CustomizationCategory,
+	CustomizationOption,
+	Order,
+	OrderItem,
+	Product,
+	ProductCustomization,
+	ProductSize,
+} from '../models';
 import { logActivity } from '../utils/logger';
+import { deleteImage, extractPublicId, uploadImage } from '../utils/upload';
 
 export class ProductController {
 	// ==========================================
@@ -242,6 +252,79 @@ export class ProductController {
 		} catch (error) {
 			console.error(error);
 			res.status(500).json({ error: 'Error al eliminar producto' });
+		}
+	};
+
+	static getPopularProducts = async (req: Request, res: Response) => {
+		try {
+			// Obtener los IDs de productos más vendidos en órdenes completadas
+			const popularItems = await OrderItem.findAll({
+				attributes: ['productId', [Sequelize.fn('SUM', Sequelize.col('quantity')), 'totalSales']],
+				include: [
+					{
+						model: Order,
+						where: {
+							status: 'pagado',
+						},
+						attributes: [],
+					},
+				],
+				group: ['productId'],
+				order: [[Sequelize.literal('"totalSales"'), 'DESC']],
+				limit: 5,
+				raw: true,
+			});
+
+			const includeOptions = [
+				{ model: Category, as: 'category' },
+				{
+					model: ProductSize,
+					as: 'sizes',
+					where: { isActive: true },
+					required: false,
+				},
+				{
+					model: ProductCustomization,
+					as: 'customizations', // Relación en el modelo Product
+					include: [
+						{
+							model: CustomizationCategory,
+							as: 'customizationCategory',
+							include: [
+								{
+									model: CustomizationOption,
+									as: 'options',
+									where: { isActive: true },
+									required: false,
+								},
+							],
+						},
+					],
+				},
+			];
+
+			let products;
+
+			if (popularItems.length > 0) {
+				const productIds = popularItems.map((item: any) => item.productId);
+				products = await Product.findAll({
+					where: { id: productIds, isActive: true },
+					include: includeOptions,
+				});
+			} else {
+				// Fallback: Si no hay ventas, mostramos los últimos 5 agregados
+				products = await Product.findAll({
+					where: { isActive: true },
+					limit: 5,
+					include: includeOptions,
+					order: [['createdAt', 'DESC']],
+				});
+			}
+
+			res.status(200).json(products);
+		} catch (error) {
+			console.error('ERROR_POPULAR_PRODUCTS:', error);
+			res.status(500).json({ error: 'Error al obtener productos populares' });
 		}
 	};
 }
