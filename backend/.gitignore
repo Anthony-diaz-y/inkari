@@ -1,6 +1,7 @@
 # dependencies (bun install)
 node_modules
-
+docker-compose.override.yml
+docker-compose.yml
 # output
 out
 dist
