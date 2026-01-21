@@ -1,0 +1,32 @@
+meta {
+  name: Create Coupon
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{localhost}}/admin/dashboard/coupons
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{auth_token}}
+}
+
+body:json {
+  {
+    "code": "TEST",
+    "type": "percentage",
+    "value": 10,
+    "expirationDate": "2026-12-31",
+    "usageLimit": 25,
+    "minPurchaseAmount": 0,
+    "maxDiscountAmount": 50
+  }
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

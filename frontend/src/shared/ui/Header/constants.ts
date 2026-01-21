@@ -8,5 +8,9 @@ export const HEADER_CONFIG = {
 		ADMIN: '/admin',
 		LOGIN: '/auth/login',
 		REGISTER: '/auth/register',
+		MENU: '/ecommerce/menu',
+		CART: '/ecommerce/cart',
+		STORE: '/store',
+		FIND_STORE: '/store/map',
 	},
 } as const;

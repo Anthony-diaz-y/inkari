@@ -1,0 +1,15 @@
+meta {
+  name: Get Popular Products
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{localhost}}/public/products/popular
+  body: none
+  auth: inherit
+}
+
+settings {
+  encodeUrl: true
+}

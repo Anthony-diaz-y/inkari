@@ -1,0 +1,26 @@
+meta {
+  name: Dashboard
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{localhost}}/admin/dashboard/stats?period=weekly
+  body: none
+  auth: bearer
+}
+
+params:query {
+  period: weekly
+  ~year: 2026
+  ~month: 1
+}
+
+auth:bearer {
+  token: {{auth_token}}
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

@@ -1,54 +1,120 @@
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { ShoppingCart, Star } from "lucide-react";
+'use client';
 
-const ProductCard = ({
-  name,
-  price,
-  image,
-  badge,
-  rating = 4.8,
-}: ProductCardProps) => {
-  return (
-    <div className="bg-card rounded-3xl p-6 shadow-lg hover:shadow-2xl transition-all duration-300 hover:-translate-y-2 group">
-      <div className="relative mb-4 rounded-2xl overflow-hidden aspect-square transition-all duration-300">
-        <img
-          src={image}
-          alt={name}
-          className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
-        />
-        <Badge className="absolute top-3 left-3 bg-gradient-to-br from-yellow-400 to-yellow-500 text-coffee-dark border-0 font-bold flex items-center gap-1 shadow-lg">
-          {rating} <Star className="h-3 w-3 fill-white text-white" />
-        </Badge>
-      </div>
-      <div className="flex items-center justify-between mb-3">
-        <h3 className="font-semibold text-foreground text-lg">{name}</h3>
-        <p className="text-lg font-bold text-foreground">{price}</p>
-      </div>
-      <div className="flex items-center justify-between">
-        <div className="flex gap-2">
-          <Badge
-            variant="outline"
-            className="border-accent text-accent bg-transparent hover:bg-accent hover:text-white transition-all duration-300 cursor-pointer"
-          >
-            Hot
-          </Badge>
-          <Badge
-            variant="outline"
-            className="border-accent text-accent bg-transparent hover:bg-accent hover:text-white transition-all duration-300 cursor-pointer"
-          >
-            Cold
-          </Badge>
-        </div>
-        <Button
-          size="icon"
-          className="rounded-full bg-accent hover:bg-accent/90 text-white h-10 w-10 shadow-lg hover:shadow-xl hover:scale-110 transition-all duration-300 cursor-pointer"
-        >
-          <ShoppingCart className="h-5 w-5" />
-        </Button>
-      </div>
-    </div>
-  );
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { CartItem, useCartStore } from '@/modules/cart/store/cartStore';
+import { motion } from 'framer-motion';
+import { ShoppingCart, Star } from 'lucide-react';
+import { useState } from 'react';
+import { PopularProduct } from '../types/popular-products.type';
+import { ProductModal } from './ProductModal';
+
+interface ProductCardProps {
+	product: PopularProduct;
+	index: number;
+}
+
+export const ProductCard = ({ product, index }: ProductCardProps) => {
+	const [isModalOpen, setIsModalOpen] = useState(false);
+
+	// Lógica para limpiar el nombre de la categoría (e.g., "category-moca" -> "moca")
+	//! quitar despues
+	const categoryDisplayName = product.category?.name.includes('-') ? product.category.name.split('-')[1] : product.category?.name;
+
+	const addItem = useCartStore((state) => state.addItem);
+
+	const handleAddToCart = (selection: any) => {
+		const extrasIds = selection.extras
+			.map((e: any) => e.id)
+			.sort((a: number, b: number) => a - b)
+			.join('-');
+
+		const uniqueId = `${selection.productId}-${selection.size.id}${extrasIds ? '-' + extrasIds : ''}`;
+
+		const cartItem: CartItem = {
+			id: uniqueId,
+			productId: selection.productId,
+			name: selection.name,
+			image: selection.image,
+			price: selection.unitPrice,
+			quantity: selection.quantity,
+			sizeId: selection.size.id,
+			sizeName: selection.size.name,
+			customizations: selection.extras.map((e: any) => ({
+				id: e.id,
+				name: e.name,
+				priceModifier: parseFloat(e.priceModifier),
+			})),
+		};
+
+		addItem(cartItem);
+
+		setIsModalOpen(false);
+	};
+
+	return (
+		<>
+			<motion.div
+				initial={{ opacity: 0, y: 20 }}
+				whileInView={{ opacity: 1, y: 0 }}
+				transition={{ delay: index * 0.1, duration: 0.5 }}
+				viewport={{ once: true }}
+				className="bg-card group relative rounded-[2.5rem] p-5 shadow-sm hover:shadow-2xl transition-all duration-500 border border-border/50 hover:-translate-y-2 overflow-hidden flex flex-col h-full"
+			>
+				{/* Badge de Categoría */}
+				<div className="absolute top-8 left-8 z-10">
+					<Badge className="bg-white/90 backdrop-blur-md text-primary border-none shadow-md font-bold text-[10px] uppercase tracking-widest px-3 py-1">
+						{categoryDisplayName || 'Original'}
+					</Badge>
+				</div>
+
+				{/* Imagen y Rating */}
+				<div className="relative mb-5 rounded-[2rem] overflow-hidden aspect-square bg-spanish/10 shrink-0">
+					<img
+						src={product.image}
+						alt={product.name}
+						className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700 ease-out"
+					/>
+
+					<div className="absolute bottom-4 right-4 bg-primary/90 text-white px-3 py-1.5 rounded-full flex items-center gap-1.5 backdrop-blur-sm shadow-xl">
+						<Star className="h-3 w-3 fill-yellow-400 text-yellow-400" />
+						<span className="text-xs font-bold font-poppins">4.9</span>
+					</div>
+				</div>
+
+				{/* Info del Producto */}
+				<div className="flex flex-col flex-1 px-2 justify-between space-y-4">
+					<div className="space-y-1.5">
+						<h3 className="font-poppins font-bold text-foreground text-xl capitalize leading-tight group-hover:text-primary transition-colors">
+							{product.name}
+						</h3>
+						<p className="text-muted-foreground text-[13px] line-clamp-2 italic font-medium leading-snug">
+							{product.description || 'Inspiración artesanal en cada gota servida.'}
+						</p>
+					</div>
+
+					<div className="flex items-center justify-between pt-2">
+						<div className="flex flex-col">
+							<span className="text-[10px] uppercase font-bold text-muted-foreground tracking-[0.15em]">Desde</span>
+							<p className="text-2xl font-black text-primary font-poppins tracking-tight">
+								<span className="text-sm font-bold mr-0.5">S/</span>
+								{parseFloat(product.basePrice).toFixed(2)}
+							</p>
+						</div>
+
+						<Button
+							onClick={() => setIsModalOpen(true)}
+							size="icon"
+							className="rounded-2xl bg-secondary hover:bg-primary text-white h-14 w-14 shadow-lg shadow-secondary/20 hover:shadow-primary/30 transition-all duration-300 cursor-pointer group/btn active:scale-90"
+						>
+							<ShoppingCart className="h-6 w-6 group-hover/btn:scale-110 transition-transform" />
+						</Button>
+					</div>
+				</div>
+			</motion.div>
+
+			{/* MODAL */}
+			<ProductModal product={product} isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} onAddToCart={handleAddToCart} />
+		</>
+	);
 };
-
-export default ProductCard;

@@ -1,0 +1,26 @@
+meta {
+  name: Refund Order
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{localhost}}/admin/dashboard/orders/:orderId/refund
+  body: json
+  auth: inherit
+}
+
+params:path {
+  orderId: 
+}
+
+body:json {
+  {
+    "reason": "Sin Stock"
+  }
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

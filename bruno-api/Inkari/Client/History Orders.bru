@@ -1,0 +1,15 @@
+meta {
+  name: History Orders
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{localhost}}/client/orders/history
+  body: none
+  auth: inherit
+}
+
+settings {
+  encodeUrl: true
+}

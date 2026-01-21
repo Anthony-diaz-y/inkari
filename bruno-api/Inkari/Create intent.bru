@@ -1,0 +1,41 @@
+meta {
+  name: Create intent
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{localhost}}/payment/create-intent
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{auth_token}}
+}
+
+body:json {
+  {
+    "customer": {
+      "name": "Heri Roque",
+      "email": "heriroque.22@gmail.com",
+      "phone": "920218847",
+      "address": "Calle Falsa 123, Lima"
+    },
+    "items": [
+      {
+        "productId": 2, 
+        "quantity": 15,
+        "sizeId": null,
+        "customizations": []
+      }
+    ],
+    "couponCode": "",
+    "notes": "Dejar el pedido en la recepción del edificio, gracias."
+  }
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

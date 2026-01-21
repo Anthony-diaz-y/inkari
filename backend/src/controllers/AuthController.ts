@@ -1,239 +1,315 @@
-import { Request, Response } from "express"
-import { AuthEmail } from "../emails/AuthEmail"
-import { User } from "../models"
-import { checkPassword, hashPassword } from "../utils/auth"
-import { generateJWT } from "../utils/jwt"
-import { generateToken } from "../utils/token"
-
+import { Request, Response } from 'express';
+import { AuthEmail } from '../emails/AuthEmail';
+import { User } from '../models';
+import { checkPassword, hashPassword } from '../utils/auth';
+import { generateJWT } from '../utils/jwt';
+import { generateToken } from '../utils/token';
+import { OAuth2Client } from 'google-auth-library';
 
 export class AuthController {
+	static createAccount = async (req: Request, res: Response) => {
+		const { name, email, password, phone, dni } = req.body;
 
-  static createAccount = async (req: Request, res: Response) => {
+		if (!phone) {
+			res.status(422).json({ error: 'Phone es obligatorio' });
+			return;
+		}
+		if (!dni) {
+			res.status(422).json({ error: 'DNI es obligatorio' });
+			return;
+		}
 
-    const { name, email, password, phone, dni } = req.body
+		const userExists = await User.findOne({
+			where: { email },
+		});
 
-    if (!phone) {
-      res.status(422).json({ error: 'Phone es obligatorio' })
-      return
-    }
-    if (!dni) {
-    res.status(422).json({ error: 'DNI es obligatorio' })
-    return
-  }
+		if (userExists) {
+			res.status(409).json({ error: 'Email ya registrado' });
+			return;
+		}
 
-    const userExists = await User.findOne({
-      where: { email }
-    })
+		const phoneExists = await User.findOne({
+			where: { phone },
+		});
 
-    if (userExists) {
-      res.status(409).json({ error: 'Email ya registrado' })
-      return
-    }
+		if (phoneExists) {
+			res.status(409).json({ error: 'Phone ya registrado' });
+			return;
+		}
 
-    const phoneExists = await User.findOne({
-      where: { phone }
-    })
+		try {
+			const user = new User({ name, email, phone, dni });
+			user.password = await hashPassword(password);
+			user.token = generateToken();
+			await user.save();
 
-    if (phoneExists) {
-      res.status(409).json({ error: 'Phone ya registrado' })
-      return
-    }
+			try {
+				await AuthEmail.sendConfirmationEmail({
+					name: user.name,
+					email: user.email,
+					token: user.token,
+				});
+			} catch (mailErr) {
+				console.error('Error enviando email:', mailErr);
+				// No cancelamos la creación; avisamos al front
+			}
 
-    try {
-      const user = new User({ name, email, phone, dni })
-      user.password = await hashPassword(password)
-      user.token = generateToken()
-      await user.save()
+			res.json('Cuenta creada');
+		} catch (error) {
+			console.log(error);
+			res.status(500).json({ error: 'Hubo un error' });
+		}
+	};
 
-      try {
-        await AuthEmail.sendConfirmationEmail({
-          name: user.name,
-          email: user.email,
-          token: user.token
-        })
-      } catch (mailErr) {
-        console.error('Error enviando email:', mailErr)
-        // No cancelamos la creación; avisamos al front
-      }
+	static confirmAccount = async (req: Request, res: Response) => {
+		const { token } = req.body;
 
-      res.json('Cuenta creada')
-    } catch (error) {
-      console.log(error)
-      res.status(500).json({ error: 'Hubo un error' })
-    }
+		const user = await User.findOne({
+			where: {
+				token,
+			},
+		});
 
-  }
+		if (!user) {
+			res.status(401).json({ error: 'Token no valido' });
+			return;
+		}
 
-  static confirmAccount = async (req: Request, res: Response) => {
-    const { token } = req.body
+		user.confirmed = true;
+		user.token = null;
+		await user.save();
 
-    const user = await User.findOne({
-      where: {
-        token
-      }
-    })
+		res.json('Cuenta confirmada');
+	};
 
-    if (!user) {
-      res.status(401).json({ error: 'Token no valido' })
-      return
-    }
+	static login = async (req: Request, res: Response) => {
+		const { email, password } = req.body;
 
-    user.confirmed = true
-    user.token = null
-    await user.save()
+		const user = await User.findOne({
+			// SELECT * FROM USER WHERE EMAIL = EMAIL
+			where: {
+				email,
+			},
+		});
 
-    res.json('Cuenta confirmada')
-  }
+		if (!user) {
+			res.status(404).json({ error: 'Usuario no encontrado' }); // 404: Not found
+			return;
+		}
 
-  static login = async (req: Request, res: Response) => {
-    const { email, password } = req.body
+		if (!user.confirmed) {
+			res.status(403).json({ error: 'La cuenta no ha sido confirmada' });
+			return;
+		}
 
-    const user = await User.findOne({ // SELECT * FROM USER WHERE EMAIL = EMAIL
-      where: {
-        email
-      }
-    })
+		const isPasswordCorrect = await checkPassword(password, user.password);
 
-    if (!user) {
-      res.status(404).json({ error: "Usuario no encontrado" }) // 404: Not found
-      return
-    }
+		if (!isPasswordCorrect) {
+			res.status(401).json({ error: 'Password incorrecto' });
+			return;
+		}
 
-    if (!user.confirmed) {
-      res.status(403).json({ error: "La cuenta no ha sido confirmada" })
-      return
-    }
+		const token = generateJWT(user.id);
 
-    const isPasswordCorrect = await checkPassword(password, user.password)
+		const isProduction = process.env.NODE_ENV === 'production';
 
-    if (!isPasswordCorrect) {
-      res.status(401).json({ error: "Password incorrecto" })
-      return
-    }
+		res.cookie('INKARI_TOKEN', token, {
+			httpOnly: true,
+			secure: true,
+			sameSite: 'lax',
+			maxAge: 7 * 24 * 60 * 60 * 1000,
+			path: '/',
+			...(isProduction && { domain: '.herirt.dev' }),
+		});
 
-    const token = generateJWT(user.id)
+		res.json(token);
+	};
 
-    res.json(token)
-  }
+	// Login con Google OAuth
+	static googleLogin = async (req: Request, res: Response) => {
+		const { token } = req.body;
+		const client = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
 
-  static forgotPassword = async (req: Request, res: Response) => {
-    const { email } = req.body
+		try {
+			// Verificar token con Google
+			const ticket = await client.verifyIdToken({
+				idToken: token,
+				audience: process.env.GOOGLE_CLIENT_ID,
+			});
 
-    const user = await User.findOne({
-      where: {
-        email
-      }
-    })
+			const payload = ticket.getPayload();
+			const { email, name } = payload;
 
-    if (!user) {
-      res.status(404).json({ error: "Usuario no encontrado" })
-      return
-    }
+			if (!email) {
+				res.status(400).json({ error: 'El email es requerido' });
+				return;
+			}
 
-    user.token = generateToken()
+			// Buscar usuario existente
+			let user = await User.findOne({ where: { email } });
 
-    await user.save()
+			// Si no existe, crear nuevo usuario
+			if (!user) {
+				user = new User({
+					email,
+					name: name || 'Usuario Google',
+					confirmed: true,
+					password: await hashPassword(Math.random().toString(36).slice(-16)),
+				});
+				await user.save();
+			}
 
-    await AuthEmail.sendPasswordResetToken({ name: user.name, email: user.email, token: user.token })
+			// Generar y retornar JWT
+			const tokenJWT = generateJWT(user.id);
 
-    res.json('Revisa tu email para instrucciones')
-  }
+			const isProduction = process.env.NODE_ENV === 'production';
 
-  static validateToken = async (req: Request, res: Response) => {
-    const { token } = req.body
+			res.cookie('INKARI_TOKEN', tokenJWT, {
+				httpOnly: true,
+				secure: true,
+				sameSite: 'lax',
+				maxAge: 7 * 24 * 60 * 60 * 1000,
+				path: '/',
+				...(isProduction && { domain: '.herirt.dev' }),
+			});
 
-    const tokenExists = await User.findOne({
-      where: {
-        token
-      }
-    })
+			res.json(tokenJWT);
+		} catch (error) {
+			console.log(error);
+			res.status(401).json({ error: 'Token de Google no válido' });
+		}
+	};
 
-    if (!tokenExists) {
-      res.status(404).json({ error: 'Token no valido' })
-      return
-    }
+	static forgotPassword = async (req: Request, res: Response) => {
+		const { email } = req.body;
 
-    res.json('Token valido')
+		const user = await User.findOne({
+			where: {
+				email,
+			},
+		});
 
-  }
+		if (!user) {
+			res.status(404).json({ error: 'Usuario no encontrado' });
+			return;
+		}
 
-  static resetPasswordWithToken = async (req: Request, res: Response) => {
-    const { token } = req.params
-    const { password } = req.body
+		user.token = generateToken();
 
-    const user = await User.findOne({
-      where: {
-        token
-      }
-    })
+		await user.save();
 
-    if (!user) {
-      res.status(404).json({ error: 'Token no valido' })
-      return
-    }
+		await AuthEmail.sendPasswordResetToken({ name: user.name, email: user.email, token: user.token });
 
-    user.password = await hashPassword(password)
-    user.token = null
+		res.json('Revisa tu email para instrucciones');
+	};
 
-    await user.save()
+	static validateToken = async (req: Request, res: Response) => {
+		const { token } = req.body;
 
-    res.json('Password reestablecido correctamente')
-  }
+		const tokenExists = await User.findOne({
+			where: {
+				token,
+			},
+		});
 
-  static user = async (req: Request, res: Response) => {
-    res.json(req.user)
-  }
+		if (!tokenExists) {
+			res.status(404).json({ error: 'Token no valido' });
+			return;
+		}
 
-  static updateCurrentUserPassword = async (req: Request, res: Response) => {
-    const { current_password, new_password } = req.body
-    const { id } = req.user
+		res.json('Token valido');
+	};
 
-    const user = await User.findByPk(id)
+	static resetPasswordWithToken = async (req: Request, res: Response) => {
+		const { token } = req.params;
+		const { password } = req.body;
 
-    const isPasswordCorrect = await checkPassword(current_password, user.password)
+		const user = await User.findOne({
+			where: {
+				token,
+			},
+		});
 
-    if (!isPasswordCorrect) {
-      res.status(401).json({ error: "El password actual es incorrecto" })
-      return
-    }
+		if (!user) {
+			res.status(404).json({ error: 'Token no valido' });
+			return;
+		}
 
-    user.password = await hashPassword(new_password)
+		user.password = await hashPassword(password);
+		user.token = null;
 
-    await user.save()
+		await user.save();
 
-    res.json('El password se modifico correctamente')
-  }
+		res.json('Password reestablecido correctamente');
+	};
 
-  static checkPassword = async (req: Request, res: Response) => {
-    const { password } = req.body
-    const { id } = req.user
+	static user = async (req: Request, res: Response) => {
+		res.json(req.user);
+	};
 
-    const user = await User.findByPk(id)
+	static updateCurrentUserPassword = async (req: Request, res: Response) => {
+		const { current_password, new_password } = req.body;
+		const { id } = req.user;
 
-    const isPasswordCorrect = await checkPassword(password, user.password)
+		const user = await User.findByPk(id);
 
-    if (!isPasswordCorrect) {
-      res.status(401).json({ error: "El password actual es incorrecto" })
-      return
-    }
+		const isPasswordCorrect = await checkPassword(current_password, user.password);
 
-    res.json('Password Correcto')
-  }
+		if (!isPasswordCorrect) {
+			res.status(401).json({ error: 'El password actual es incorrecto' });
+			return;
+		}
 
-  static updateProfile = async (req: Request, res: Response) => {
-    const { id } = req.user
-    const { birthYear, address } = req.body
+		user.password = await hashPassword(new_password);
 
-    const user = await User.findByPk(id)
-    if (!user) {
-      res.status(404).json({ error: 'Usuario no encontrado' })
-      return
-    }
+		await user.save();
 
-    user.birthYear = birthYear ?? user.birthYear
-    user.address = address ?? user.address
+		res.json('El password se modifico correctamente');
+	};
 
-    await user.save()
-    res.json('Perfil actualizado')
-  }
+	static checkPassword = async (req: Request, res: Response) => {
+		const { password } = req.body;
+		const { id } = req.user;
+
+		const user = await User.findByPk(id);
+
+		const isPasswordCorrect = await checkPassword(password, user.password);
+
+		if (!isPasswordCorrect) {
+			res.status(401).json({ error: 'El password actual es incorrecto' });
+			return;
+		}
+
+		res.json('Password Correcto');
+	};
+
+	static updateProfile = async (req: Request, res: Response) => {
+		const { id } = req.user;
+		const { birthYear, address } = req.body;
+
+		const user = await User.findByPk(id);
+		if (!user) {
+			res.status(404).json({ error: 'Usuario no encontrado' });
+			return;
+		}
+
+		user.birthYear = birthYear ?? user.birthYear;
+		user.address = address ?? user.address;
+
+		await user.save();
+		res.json('Perfil actualizado');
+	};
+
+	static logout = async (req: Request, res: Response) => {
+		const isProduction = process.env.NODE_ENV === 'production';
+
+		res.clearCookie('INKARI_TOKEN', {
+			path: '/',
+			secure: true,
+			sameSite: 'lax',
+			...(isProduction && { domain: '.herirt.dev' }),
+		});
+
+		res.json({ message: 'Sesión cerrada correctamente' });
+	};
 }

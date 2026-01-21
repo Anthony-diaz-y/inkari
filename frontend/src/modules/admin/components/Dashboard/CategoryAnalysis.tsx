@@ -1,0 +1,63 @@
+'use client';
+
+import { Card } from '@/components/ui/card';
+import { motion } from 'framer-motion';
+import { Layers } from 'lucide-react';
+
+interface CategoryData {
+	name: string;
+	revenue: number;
+	itemsSold: number;
+}
+
+export const CategoryAnalysis = ({ data }: { data: CategoryData[] }) => {
+	const totalRevenue = data.reduce((acc, curr) => acc + curr.revenue, 0);
+
+	return (
+		<Card className="p-6 border-none shadow-sm bg-card/50 backdrop-blur-sm h-full font-poppins">
+			<div className="mb-6">
+				<div className="flex items-center gap-2 mb-1">
+					<div className="p-2 bg-orange-100 rounded-lg">
+						<Layers className="h-4 w-4 text-orange-700" />
+					</div>
+					<h3 className="text-lg font-bold text-foreground">Ingresos por Categoría</h3>
+				</div>
+				<p className="text-[10px] text-muted-foreground uppercase tracking-widest font-bold ml-10">
+					Distribución segmentada de ventas
+				</p>
+			</div>
+
+			<div className="space-y-6">
+				{data.map((cat, i) => {
+					const percentage = totalRevenue > 0 ? (cat.revenue / totalRevenue) * 100 : 0;
+
+					return (
+						<div key={cat.name} className="space-y-2">
+							<div className="flex justify-between items-end">
+								<div>
+									<span className="text-xs font-black text-foreground uppercase tracking-tight">{cat.name}</span>
+									<p className="text-[9px] text-muted-foreground font-bold">{cat.itemsSold} UNIDADES VENDIDAS</p>
+								</div>
+								<div className="text-right">
+									<span className="text-sm font-black text-[#5B3C29]">
+										S/ {cat.revenue.toLocaleString('en-US', { minimumFractionDigits: 2 })}
+									</span>
+									<p className="text-[9px] text-green-600 font-bold">{percentage.toFixed(1)}% DEL TOTAL</p>
+								</div>
+							</div>
+
+							<div className="h-2 w-full bg-[#F2EDE3] rounded-full overflow-hidden shadow-inner">
+								<motion.div
+									initial={{ width: 0 }}
+									animate={{ width: `${percentage}%` }}
+									transition={{ duration: 1, delay: i * 0.1, ease: 'easeOut' }}
+									className="h-full bg-gradient-to-r from-[#5B3C29] to-[#B76B39] rounded-full"
+								/>
+							</div>
+						</div>
+					);
+				})}
+			</div>
+		</Card>
+	);
+};

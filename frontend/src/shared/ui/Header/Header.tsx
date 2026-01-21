@@ -32,13 +32,24 @@ import {
 	SHEET_REGISTER_BUTTON,
 } from './styles';
 import { logoutUser } from '@/modules/auth/actions/logout-user-action';
+import { useEffect, useState } from 'react';
+import { useCartStore } from '@/modules/cart/store/cartStore';
+import { UserMenu } from './components/UserMenu';
 
 interface Props {
-	user: User | undefined;
+	user: User | null;
 }
 
 const Header = ({ user }: Props) => {
 	const router = useRouter();
+
+	const totalItems = useCartStore((state) => state.getTotalItems());
+
+	const [mounted, setMounted] = useState(false);
+	useEffect(() => {
+		setMounted(true);
+	}, []);
+
 	return (
 		<header className={HEADER_CONTAINER}>
 			<div className={HEADER_INNER}>
@@ -49,15 +60,14 @@ const Header = ({ user }: Props) => {
 							<Image src={HEADER_CONFIG.LOGO.DEFAULT} alt={HEADER_CONFIG.LOGO.ALT} width={80} height={90} priority />
 						</Link>
 
-						{/* Desktop Navigation */}
 						<nav className={NAV_DESKTOP}>
-							<Link href="/ecommerce/menu" className={NAV_ITEM}>
+							<Link href={HEADER_CONFIG.PATHS.MENU} className={NAV_ITEM}>
 								MENÚ
 							</Link>
 							<Link href="/prime" className={NAV_ITEM}>
 								PRIME
 							</Link>
-							<Link href="/store" className={NAV_ITEM}>
+							<Link href={HEADER_CONFIG.PATHS.STORE} className={NAV_ITEM}>
 								TIENDAS
 							</Link>
 						</nav>
@@ -65,22 +75,26 @@ const Header = ({ user }: Props) => {
 
 					{/* Desktop Actions */}
 					<div className={HEADER_RIGHT}>
-						<a href="/store/map" className={LOCATION_LINK}>
+						<a href={HEADER_CONFIG.PATHS.FIND_STORE} className={LOCATION_LINK}>
 							<Search className="h-5 w-5" />
 							<span className={LOCATION_LABEL}>Encuentra tu tienda</span>
 						</a>
+
 						{/* Link al Carrito - Desktop */}
-						<Link href="/ecommerce/cart" className="p-2 hover:bg-black/5 rounded-full transition-colors relative">
-							<ShoppingBasket className="h-6 w-6 text-gray-700" />
+						<Link href={HEADER_CONFIG.PATHS.CART} className="p-2 hover:bg-black/5 rounded-full transition-colors relative group">
+							<ShoppingBasket className="h-6 w-6 text-gray-700 group-hover:text-primary transition-colors" />
+
+							{/* Badge Dinámico */}
+							{mounted && totalItems > 0 && (
+								<span className="absolute top-0 right-0 bg-reno text-white text-[10px] font-black h-5 w-5 flex items-center justify-center rounded-full border-2 border-background animate-in zoom-in duration-300">
+									{totalItems}
+								</span>
+							)}
 						</Link>
+
 						<div>
 							{user ? (
-								<div className="flex gap-3 items-center">
-									<span className={NAV_ITEM}>Hola, {user.name}</span>
-									<Button variant="outline" className={LOGIN_BUTTON} onClick={() => logoutUser()}>
-										Cerrar sesión
-									</Button>
-								</div>
+								<UserMenu user={user} />
 							) : (
 								<div className="flex gap-3 items-center">
 									<Button variant="outline" className={LOGIN_BUTTON} onClick={() => router.push(HEADER_CONFIG.PATHS.LOGIN)}>
@@ -97,32 +111,42 @@ const Header = ({ user }: Props) => {
 					{/* Mobile Menu */}
 					<Sheet>
 						<SheetTrigger asChild>
-							<Button size="icon" variant="ghost" className={MOBILE_TRIGGER}>
+							<Button size="icon" variant="ghost" className={`${MOBILE_TRIGGER} relative`}>
 								<Menu className="h-6 w-6" />
+								{/* Badge en el menú hamburguesa si hay items */}
+								{mounted && totalItems > 0 && (
+									<span className="absolute top-1 right-1 bg-reno w-2.5 h-2.5 rounded-full border border-background shadow-sm" />
+								)}
 							</Button>
 						</SheetTrigger>
 						<SheetContent side="right" className={SHEET_CONTENT}>
-							{/* Título oculto para accesibilidad */}
 							<VisuallyHidden>
 								<SheetTitle>Menú móvil</SheetTitle>
 							</VisuallyHidden>
 
 							<div className={SHEET_BODY}>
-								<Link href="/ecommerce/menu" className={SHEET_LINK}>
+								<Link href={HEADER_CONFIG.PATHS.MENU} className={SHEET_LINK}>
 									MENÚ
 								</Link>
-								<Link href="/store" className={SHEET_LINK}>
+								<Link href={HEADER_CONFIG.PATHS.STORE} className={SHEET_LINK}>
 									TIENDAS
 								</Link>
 
 								{/* Link al Carrito - Mobile */}
-								<Link href="/ecommerce/cart" className={SHEET_LINK + ' flex items-center gap-2'}>
-									<ShoppingBasket className="h-5 w-5" />
-									CARRITO
+								<Link href={HEADER_CONFIG.PATHS.CART} className={SHEET_LINK + ' flex items-center justify-between group'}>
+									<div className="flex items-center gap-2">
+										<ShoppingBasket className="h-5 w-5" />
+										CARRITO
+									</div>
+									{mounted && totalItems > 0 && (
+										<span className="bg-reno text-white text-xs font-black px-2.5 py-0.5 rounded-full shadow-lg shadow-reno/20">
+											{totalItems} items
+										</span>
+									)}
 								</Link>
 
 								<div className={SHEET_DIVIDER}>
-									<Link href="/store/map" className={SHEET_LOCATION_LINK}>
+									<Link href={HEADER_CONFIG.PATHS.FIND_STORE} className={SHEET_LOCATION_LINK}>
 										<Search className="h-5 w-5" />
 										<span className="font-bold">Encuentra tu tienda</span>
 									</Link>

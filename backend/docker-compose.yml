@@ -1,0 +1,22 @@
+services:
+  db:
+    image: postgres:17
+    container_name: inkari-db
+    restart: always
+    environment:
+      POSTGRES_USER: heri
+      POSTGRES_PASSWORD: hrt123
+      POSTGRES_DB: inkari
+    ports:
+      - "5432:5432"
+  # stripe:
+  #     image: stripe/stripe-cli
+  #     container_name: inkari-stripe
+  #     # Reemplaza 'app:4242/webhook' por el nombre de tu servicio de backend y su puerto/ruta
+  #     command: > 
+  #       listen --api-key ${STRIPE_SECRET_KEY} 
+  #       --forward-to app:4000/webhook
+  #     env_file:
+  #       - .env
+  #     depends_on:
+  #       - app # Asegura que el CLI espere a que tu servidor esté listo

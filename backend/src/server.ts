@@ -1,48 +1,78 @@
-import colors from 'colors'
-import express from 'express'
-import morgan from 'morgan'
-import cors from 'cors'
-import uploadRouter from './routes/uploadRouter'
-import { errorHandler } from './middleware/errorHandler'
+import colors from 'colors';
+import express from 'express';
+import morgan from 'morgan';
+import cors from 'cors';
+import cookieParser from 'cookie-parser';
 
-// ... otras rutas
-
-import { syncDb } from './config/db'
+// Configuraciones y Utils
+import { syncDb } from './config/db';
+import { initCronJobs } from './utils/cron';
+import { errorHandler } from './middleware/errorHandler';
+import { MailService } from './services/MailService';
 
 // Routers
-import authRouter from './routes/authRouter'
-import adminRouter from './routes/admin'
-import clientRouter from './routes/clientRouter'
-//import orderRouter from './routes/orderRouter' //
+import authRouter from './routes/authRouter';
+import publicRouter from './routes/publicRouter';
+import adminRouter from './routes/admin';
+import clientRouter from './routes/clientRouter';
+import paymentRouter from './routes/paymentRouter';
+import uploadRouter from './routes/uploadRouter';
 
-const app = express()
+// Webhook Controller
+import { handleStripeWebhook } from './controllers/WebhookController';
 
+const app = express();
+app.set('trust proxy', 1);
+
+// --- CONEXIÓN A BASE DE DATOS ---
 async function connectDB() {
-  try {
-    await syncDb()
-    console.log(colors.blue.bold('Conexión exitosa a la BD'))
-  } catch (error) {
-    console.log(colors.red.bold('Falló la conexión a la BD'))
-    console.error(error)
-  }
+	try {
+		await syncDb();
+		console.log(colors.blue.bold('✅ Conexión exitosa a la BD'));
+	} catch (error) {
+		console.log(colors.red.bold('❌ Falló la conexión a la BD'));
+		console.error(error);
+	}
 }
 
-connectDB()
+connectDB();
+MailService.initialize();
+initCronJobs();
 
-// Middlewares
-app.use(cors())
-app.use(morgan('dev'))
+// --- MIDDLEWARES PRE-ROUTING ---
+app.post('/api/webhook', express.raw({ type: '*/*' }), handleStripeWebhook);
 
-app.use(express.json())
+const corsOptions = {
+	origin: function (origin, callback) {
+		// Permitir si el origen coincide con tu variable o si es local
+		const staticWhitelist = ['https://herirt.dev', 'http://localhost:3000'];
+		const dynamicDomainRegex = /^https?:\/\/([a-z0-9]+[.])*herirt\.dev\/?$/;
+		if (!origin || staticWhitelist.includes(origin) || dynamicDomainRegex.test(origin)) {
+			callback(null, true);
+		} else {
+			callback(new Error('Not allowed by CORS'));
+		}
+	},
+	credentials: true,
+	methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
+	allowedHeaders: ['Content-Type', 'Authorization', 'Cookie'],
+	exposedHeaders: ['Content-Disposition'],
+};
 
-// Rutas
-app.use('/api/auth', authRouter)
-app.use('/api/admin', adminRouter)
-app.use('/api/upload', uploadRouter)
-app.use('/api/client', clientRouter)
-//app.use('/api/orders', orderRouter) // 
+app.use(cookieParser());
+app.use(cors(corsOptions));
+app.use(morgan('dev'));
+app.use(express.json());
 
-// Middleware de manejo de errores
-app.use(errorHandler)
+// --- RUTAS API ---
+app.use('/api/auth', authRouter);
+app.use('/api/public', publicRouter);
+app.use('/api/admin', adminRouter);
+app.use('/api/upload', uploadRouter);
+app.use('/api/client', clientRouter);
+app.use('/api/payment', paymentRouter);
 
-export default app
+// --- MANEJO DE ERRORES ---
+app.use(errorHandler);
+
+export default app;

@@ -1,0 +1,27 @@
+meta {
+  name: Validate Coupon
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{localhost}}/public/coupons/validate
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{auth_token}}
+}
+
+body:json {
+  {
+    "code": "INKARI",
+    "subtotal": 300
+  }
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
