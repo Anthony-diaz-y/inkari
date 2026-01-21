@@ -18,7 +18,7 @@ export const useReportDownload = () => {
 			}
 
 			const response = await api.get(`/admin/dashboard/reports/sales-pdf`, {
-				params: cleanParams, // Axios construye la URL limpia automáticamente
+				params: cleanParams,
 				responseType: 'blob',
 			});
 
@@ -26,9 +26,9 @@ export const useReportDownload = () => {
 			let fileName = `Reporte_Inkari_${filters.period}.pdf`;
 
 			if (contentDisposition) {
-				const fileNameMatch = contentDisposition.match(/filename="?([^"]+)"?/);
+				const fileNameMatch = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
 				if (fileNameMatch && fileNameMatch[1]) {
-					fileName = fileNameMatch[1];
+					fileName = fileNameMatch[1].replace(/['"]/g, '');
 				}
 			}
 
