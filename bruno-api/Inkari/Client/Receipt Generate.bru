@@ -1,0 +1,20 @@
+meta {
+  name: Receipt Generate
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{localhost}}/client/orders/:id/receipt
+  body: none
+  auth: inherit
+}
+
+params:path {
+  id: 23
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
