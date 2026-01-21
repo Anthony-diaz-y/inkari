@@ -23,16 +23,23 @@ export default class AdminController {
 
 		// --- CÁLCULO DE RANGOS DINÁMICOS CON UTC ---
 		if (period === 'weekly') {
-			// Para semanal, mantenemos la lógica de 'ahora'
-			endDate = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 23, 59, 59, 999));
-			startDate = new Date(endDate);
-			startDate.setUTCDate(startDate.getUTCDate() - 7);
-			startDate.setUTCHours(0, 0, 0, 0);
+			// Usamos la fecha actual local
+			const localNow = new Date();
 
+			// Definimos el final del día de HOY (pero en tiempo local del servidor)
+			endDate = new Date(localNow);
+			endDate.setHours(23, 59, 59, 999);
+
+			// El inicio es hace 6 días (para completar 7 días incluyendo hoy)
+			startDate = new Date(endDate);
+			startDate.setDate(startDate.getDate() - 6);
+			startDate.setHours(0, 0, 0, 0);
+
+			// El periodo anterior para el growth
 			lastPeriodStart = new Date(startDate);
-			lastPeriodStart.setUTCDate(lastPeriodStart.getUTCDate() - 7);
+			lastPeriodStart.setDate(lastPeriodStart.getDate() - 7);
 			lastPeriodEnd = new Date(startDate);
-			lastPeriodEnd.setUTCMilliseconds(-1);
+			lastPeriodEnd.setMilliseconds(-1);
 		} else if (period === 'yearly') {
 			// Año actual
 			startDate = new Date(Date.UTC(targetYear, 0, 1, 0, 0, 0, 0));
@@ -199,22 +206,19 @@ export default class AdminController {
 		} else if (period === 'weekly') {
 			// 7 DÍAS DE LA SEMANA (De hace 6 días -> Hoy)
 			for (let d = 6; d >= 0; d--) {
-				const date = new Date(endDate);
-				date.setUTCDate(date.getUTCDate() - d);
-				date.setUTCHours(12, 0, 0, 0);
+				const date = new Date(startDate); // Empezamos desde el inicio del rango
+				date.setDate(date.getDate() + (6 - d));
+
+				// Sincronizamos con el formato que espera el front pero sin que salte de día
+				const labelDate = date.toISOString().split('T')[0];
 
 				const found = dbDailyHistory?.find((h) => {
 					const dbDate = new Date(h.getDataValue('day'));
-					// Comparamos día, mes y año para evitar errores entre meses
-					return (
-						dbDate.getUTCDate() === date.getUTCDate() &&
-						dbDate.getUTCMonth() === date.getUTCMonth() &&
-						dbDate.getUTCFullYear() === date.getUTCFullYear()
-					);
+					return dbDate.toISOString().split('T')[0] === labelDate;
 				});
 
 				salesHistory.push({
-					label: date.toISOString(),
+					label: labelDate,
 					sales: found ? found.getDataValue('sales') : '0',
 				});
 			}
