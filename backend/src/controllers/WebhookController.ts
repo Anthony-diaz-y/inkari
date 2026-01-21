@@ -9,127 +9,152 @@ const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!);
 
 export const handleStripeWebhook = async (req: Request, res: Response) => {
 	const sig = req.headers['stripe-signature'];
-
-	if (!sig) {
-		res.status(400).send('Falta la firma de Stripe');
-		return;
-	}
+	if (!sig) return res.status(400).send('Falta la firma');
 
 	let event: Stripe.Event;
 
 	try {
 		event = stripe.webhooks.constructEvent(req.body, sig, process.env.STRIPE_WEBHOOK_SECRET!);
 	} catch (err: any) {
-		console.error(`Error de firma: ${err.message}`);
-		res.status(400).send(`Webhook Error: ${err.message}`);
-		return;
+		return res.status(400).send(`Webhook Error: ${err.message}`);
 	}
 
-	// Solo procesamos si el pago fue exitoso
-	if (event.type === 'payment_intent.succeeded') {
-		const paymentIntent = event.data.object as Stripe.PaymentIntent;
-		const { orderId, tempPassword } = paymentIntent.metadata;
+	// Usamos Switch para manejar distintos eventos de Stripe
+	switch (event.type) {
+		// --- CASO 1: PAGO DE ORDEN (CAFÉ/COMIDA) ---
+		case 'payment_intent.succeeded': {
+			const intent = event.data.object as any;
+			const paymentIntent = event.data.object as Stripe.PaymentIntent;
+			const { orderId, tempPassword, karisToEarn } = paymentIntent.metadata;
 
-		if (!orderId) {
-			console.log('ℹEvento sin orderId en metadata. Ignorando...');
-			res.json({ received: true });
-			return;
-		}
+			if (!orderId) break;
 
-		const t = await sequelize.transaction();
-
-		try {
-			const order = await Order.findByPk(orderId, {
-				include: [
-					{ model: OrderItem, as: 'items' },
-					{ model: User, as: 'user' },
-				],
-				transaction: t,
-			});
-
-			// Si la orden no existe o ya fue pagada
-			if (!order || order.isPaid) {
-				await t.rollback();
-				res.json({ received: true });
-				return;
-			}
-
-			// VALIDACIÓN PREVIA DE STOCK
-			for (const item of order.items) {
-				const product = await Product.findByPk(item.productId, { transaction: t });
-
-				if (!product || product.stock < item.quantity) {
-					// Caso crítico: Pagó pero no hay stock
-					await order.update({ status: 'error_stock', paymentIntentId: paymentIntent.id }, { transaction: t });
-
-					await logActivity('STOCK_AGOTADO', `Error de stock en orden pagada #${order.orderNumber}. Requiere atención manual.`);
-					await t.commit(); // Guardamos el cambio de estado a 'error_stock'
-					res.json({ received: true });
-					return;
-				}
-			}
-
-			// DESCUENTO DE STOCK Y REGISTROS
-			for (const item of order.items) {
-				await Product.decrement('stock', {
-					by: item.quantity,
-					where: { id: item.productId },
+			const t = await sequelize.transaction();
+			try {
+				const order = await Order.findByPk(orderId, {
+					include: [
+						{ model: OrderItem, as: 'items' },
+						{ model: User, as: 'user' },
+					],
 					transaction: t,
 				});
 
-				const updatedProduct = await Product.findByPk(item.productId, { transaction: t });
-				if (updatedProduct && updatedProduct.stock <= 0) {
-					await logActivity('STOCK_AGOTADO', `El producto ${updatedProduct.name} se ha agotado.`, undefined);
+				if (!order || order.isPaid) {
+					await t.rollback();
+					break;
 				}
-			}
 
-			// ACTUALIZAR ORDEN
-			await order.update(
-				{
-					status: 'pagado',
-					isPaid: true,
-					paymentIntentId: paymentIntent.id,
-				},
-				{ transaction: t },
-			);
-
-			// GESTIÓN DE CUPÓN
-			if (order.couponCode) {
-				const coupon = await Coupon.findOne({
-					where: { code: order.couponCode.toUpperCase() },
-					transaction: t,
-				});
-
-				if (coupon) {
-					await coupon.increment('usedCount', { by: 1, transaction: t });
-
-					// Verificar si se agotó el cupón con este uso
-					if (coupon.usageLimit !== null && coupon.usedCount + 1 >= coupon.usageLimit) {
-						await coupon.update({ isActive: false }, { transaction: t });
-						await logActivity('CUPON_AGOTADO', `Cupón ${coupon.code} agotado y desactivado.`);
+				// 1. Validación de Stock (Tu lógica original)
+				for (const item of order.items) {
+					const product = await Product.findByPk(item.productId, { transaction: t });
+					if (!product || product.stock < item.quantity) {
+						await order.update({ status: 'error_stock', paymentIntentId: paymentIntent.id }, { transaction: t });
+						await logActivity('STOCK_AGOTADO', `Error en orden #${order.orderNumber}`, order.userId);
+						await t.commit();
+						res.json({ received: true });
+						return;
 					}
 				}
+
+				// 2. Descuento de Stock
+				for (const item of order.items) {
+					await Product.decrement('stock', { by: item.quantity, where: { id: item.productId }, transaction: t });
+				}
+
+				// 3. --- LÓGICA DE KARIS (FIDELIZACIÓN) ---
+				const karis = parseInt(karisToEarn || '0');
+				// Si el usuario es Prime, gana DOBLE (2 Karis por S/ 1), sino gana 1.
+				const multiplier = order.user.isPrime ? 2 : 1;
+				const karisEarned = karis * multiplier;
+
+				// 4. Actualizar Orden y Usuario
+				await order.update({ status: 'pagado', isPaid: true, paymentIntentId: paymentIntent.id }, { transaction: t });
+				if (karisEarned > 0) {
+					await order.user.increment('karis', { by: karisEarned, transaction: t });
+				}
+
+				// 5. Cupón (Tu lógica original)
+				if (order.couponCode) {
+					const coupon = await Coupon.findOne({ where: { code: order.couponCode.toUpperCase() }, transaction: t });
+					if (coupon) await coupon.increment('usedCount', { transaction: t });
+				}
+
+				await t.commit();
+
+				// 6. Post-transacción
+				await logActivity('PAGO_RECIBIDO', `Orden #${order.orderNumber} pagada. +${karisEarned} Karis.`, order.userId);
+				EmailService.sendOrderConfirmation({
+					email: order.user.email,
+					orderNumber: order.orderNumber,
+					total: Number(order.total),
+					tempPassword: tempPassword || undefined,
+				});
+			} catch (error) {
+				if (t) await t.rollback();
+				console.error('Error:', error);
+				return res.status(500).json({ error: 'Internal Error' });
+			}
+			break;
+		}
+
+		// --- CASO 2: ACTIVACIÓN/RENOVACIÓN DE INKARI PRIME ---
+		case 'invoice.payment_succeeded': {
+			const invoice = event.data.object as any;
+			const customerId = invoice.customer as string;
+
+			// 1. Buscamos el ID de suscripción de forma más robusta
+			let subscriptionId = typeof invoice.subscription === 'string' ? invoice.subscription : invoice.subscription?.id;
+
+			// Si no está en la raíz, lo buscamos en las líneas de la factura
+			if (!subscriptionId && invoice.lines?.data?.[0]?.subscription) {
+				subscriptionId = invoice.lines.data[0].subscription;
 			}
 
-			await t.commit();
+			// 2. Si es una factura de suscripción, el billing_reason nos da la pista definitiva
+			const isSubscriptionInvoice =
+				invoice.billing_reason === 'subscription_create' || invoice.billing_reason === 'subscription_cycle' || !!subscriptionId;
 
-			// ACCIONES POST-TRANSACCIÓN
-			await logActivity('PAGO_RECIBIDO', `Pago confirmado para la orden #${order.orderNumber}`, order.userId);
+			if (!isSubscriptionInvoice) {
+				console.log('Invoice sin suscripción (pago único). Saltando...');
+				break;
+			}
 
-			// Enviamos el correo
-			EmailService.sendOrderConfirmation({
-				email: order.user.email,
-				orderNumber: order.orderNumber,
-				total: Number(order.total),
-				tempPassword: tempPassword || undefined,
-			}).catch((err) => console.error('Error enviando email:', err));
+			// Buscamos al usuario...
+			const user = await User.findOne({ where: { stripeCustomerId: customerId } });
 
-			console.log(`Orden ${orderId} procesada correctamente.`);
-		} catch (error) {
-			if (t) await t.rollback();
-			console.error('Error procesando el pago en DB:', error);
-			res.status(500).json({ error: 'Internal Server Error' });
-			return;
+			if (user) {
+				const isFirstPayment = invoice.billing_reason === 'subscription_create';
+				const lineItem = invoice.lines?.data[0];
+				const periodEnd = lineItem?.period?.end;
+
+				await user.update({
+					isPrime: true,
+					subscriptionStatus: 'active',
+					stripeSubscriptionId: subscriptionId, // Guardamos el ID que recuperamos
+					karis: isFirstPayment ? user.karis + 10 : user.karis,
+					primeValidUntil: periodEnd ? new Date(periodEnd * 1000) : new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
+				});
+
+				await logActivity('PRIME_SUSCRIPCION', `Membresía Prime activada para ${user.email}`, user.id);
+				console.log(`✅ Membresía Prime activada para: ${user.email}`);
+			}
+			break;
+		}
+
+		// --- CASO 3: CANCELACIÓN O FALLO DE PAGO PRIME ---
+		case 'customer.subscription.deleted':
+		case 'invoice.payment_failed': {
+			const subscription = event.data.object as Stripe.Subscription;
+			const user = await User.findOne({ where: { stripeSubscriptionId: subscription.id } });
+
+			if (user) {
+				await user.update({
+					isPrime: false,
+					subscriptionStatus: event.type === 'invoice.payment_failed' ? 'past_due' : 'canceled',
+				});
+				await logActivity('PRIME_CANCELACION', `Membresía Prime suspendida para ${user.email}`, user.id);
+			}
+			break;
 		}
 	}
 

@@ -16,10 +16,12 @@ export class OrderController {
 			let userId = null;
 			let isNewUser = false;
 			let tempPassword = '';
+			let userInstance = null;
 
 			// 1. GESTIÓN DE USUARIO (Invitado vs Logueado)
 			if (req.user) {
 				userId = req.user.id;
+				userInstance = await User.findByPk(userId);
 			} else {
 				// Caso Invitado: Validar Email y Teléfono por separado
 				const existingEmail = await User.findOne({ where: { email: customer.email } });
@@ -52,6 +54,7 @@ export class OrderController {
 				);
 
 				userId = newUser.id;
+				userInstance = newUser;
 				isNewUser = true;
 			}
 
@@ -105,6 +108,10 @@ export class OrderController {
 				});
 			}
 
+			// --- LÓGICA DE ENVÍO PRIME (DELIVERY) ---
+			// const baseShippingPrice = 10.00;
+			// const shippingCost = userInstance?.isPrime ? 0 : baseShippingPrice;
+
 			// --- LOGICA DE CUPON ---
 			let discountAmount = 0;
 			let appliedCoupon = null;
@@ -149,6 +156,9 @@ export class OrderController {
 				}
 			}
 
+			// Cálculo del Total Final incluyendo envío
+			// const subtotalWithDiscount = Math.max(0, totalOrder - discountAmount);
+			// const finalTotal = subtotalWithDiscount + shippingCost;
 			const finalTotal = Math.max(0, totalOrder - discountAmount);
 
 			// 3. CREAR ORDEN (PENDIENTE)
@@ -199,15 +209,31 @@ export class OrderController {
 			}
 
 			// 5. STRIPE PAYMENT INTENT
+			let stripeCustomerId = userInstance?.stripeCustomerId;
+
+			if (!stripeCustomerId) {
+				// Si no tiene ID de Stripe, lo creamos ahora
+				const customerStripe = await stripe.customers.create({
+					email: userInstance?.email,
+					name: userInstance?.name,
+					metadata: { userId: userId.toString() },
+				});
+				stripeCustomerId = customerStripe.id;
+				await userInstance?.update({ stripeCustomerId }, { transaction: t });
+			}
+
 			const paymentIntent = await stripe.paymentIntents.create({
 				amount: Math.round(finalTotal * 100), // PEN en centavos
 				currency: 'pen',
+				customer: stripeCustomerId,
 				metadata: {
 					orderId: order.id.toString(),
 					tempPassword: isNewUser ? tempPassword : '',
 					notes: notes ? notes.substring(0, 500) : '',
 					couponUsed: couponCode || 'none',
 					totalOrder: finalTotal.toString(),
+					isPrimeOrder: userInstance?.isPrime ? 'true' : 'false',
+					karisToEarn: Math.floor(finalTotal * (userInstance?.isPrime ? 2 : 1)).toString(),
 				},
 			});
 
@@ -220,6 +246,7 @@ export class OrderController {
 				orderNumber: order.orderNumber,
 				isNewUser,
 				tempPassword: isNewUser ? tempPassword : null,
+				isPrime: userInstance?.isPrime,
 			});
 		} catch (error: any) {
 			await t.rollback();

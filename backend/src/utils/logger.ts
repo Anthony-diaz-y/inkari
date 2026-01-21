@@ -25,8 +25,10 @@ export type ActivityType =
 	| 'CATEGORIA_CREADA'
 	| 'CATEGORIA_ACTUALIZADA'
 	| 'CATEGORIA_ELIMINADA'
-	| 'CATEGORIA_DESACTIVADA';
-
+	| 'CATEGORIA_DESACTIVADA'
+	| 'PRIME_SUSCRIPCION'
+	| 'PRIME_CANCELACION'
+	| 'CONFIGURACION_ACTUALIZADA';
 export const logActivity = async (type: ActivityType, description: string, userId?: number) => {
 	try {
 		await ActivityLog.create({ type, description, userId });

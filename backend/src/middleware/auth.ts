@@ -28,7 +28,7 @@ export const authenticate = async (req: Request, res: Response, next: NextFuncti
 		const decoded = jwt.verify(token, process.env.JWT_SECRET);
 		if (typeof decoded === 'object' && decoded.id) {
 			const user = await User.findByPk(decoded.id, {
-				attributes: ['id', 'name', 'email', 'role', 'status'], // Agregamos role y status
+				attributes: ['id', 'name', 'email', 'role', 'status', 'isPrime', 'karis', 'stripeCustomerId'], // Agregamos role y status
 			});
 
 			// Verificar que el usuario existe
@@ -75,7 +75,7 @@ export const authenticateOptional = async (req: Request, res: Response, next: Ne
 		const decoded = jwt.verify(token, process.env.JWT_SECRET!);
 		if (typeof decoded === 'object' && decoded.id) {
 			const user = await User.findByPk(decoded.id, {
-				attributes: ['id', 'name', 'email', 'role', 'status'],
+				attributes: ['id', 'name', 'email', 'role', 'status', 'isPrime', 'karis', 'stripeCustomerId'],
 			});
 
 			// Si el usuario existe y no está baneado, lo inyectamos

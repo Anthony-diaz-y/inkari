@@ -33,6 +33,9 @@ export default class ActivityLog extends Model {
 			'CATEGORIA_ACTUALIZADA',
 			'CATEGORIA_ELIMINADA',
 			'CATEGORIA_DESACTIVADA',
+			'PRIME_SUSCRIPCION',
+			'PRIME_CANCELACION',
+			'CONFIGURACION_ACTUALIZADA',
 		),
 		allowNull: false,
 	})

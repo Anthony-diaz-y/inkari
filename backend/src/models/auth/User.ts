@@ -72,6 +72,30 @@ class User extends Model {
 	})
 	declare address?: string;
 
+	// --- CAMPOS DE FIDELIZACIÓN (KARIS) ---
+	@Default(0)
+	@Column(DataType.INTEGER)
+	declare karis: number;
+
+	// --- CAMPOS DE SUSCRIPCIÓN (STRIPE) ---
+	@Unique(true)
+	@Column(DataType.STRING)
+	declare stripeCustomerId?: string;
+
+	@Column(DataType.STRING)
+	declare stripeSubscriptionId?: string;
+
+	@Default(false)
+	@Column(DataType.BOOLEAN)
+	declare isPrime: boolean;
+
+	@Column(DataType.DATE)
+	declare primeValidUntil?: Date;
+
+	@Default('none')
+	@Column(DataType.ENUM('active', 'past_due', 'canceled', 'none'))
+	declare subscriptionStatus: 'active' | 'past_due' | 'canceled' | 'none';
+
 	//  RELACIÓN DECORADA
 	@HasMany(() => Order)
 	declare orders: Order[];
