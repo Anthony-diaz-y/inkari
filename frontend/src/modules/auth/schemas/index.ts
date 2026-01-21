@@ -64,7 +64,7 @@ export const UserSchema = z.object({
 		.string()
 		.nullish()
 		.transform((val) => val ?? undefined),
-	birthYear: z
+	birthyear: z
 		.number()
 		.nullish()
 		.transform((val) => val ?? undefined),
