@@ -359,7 +359,14 @@ export class OrderController {
 					{
 						model: OrderItem,
 						as: 'items',
-						include: [{ model: Product, attributes: ['name', 'image'] }],
+						include: [
+							{ model: Product, attributes: ['name', 'image'] },
+							{
+								model: OrderItemCustomization,
+								as: 'customizations',
+								attributes: ['id', 'optionName', 'price'],
+							},
+						],
 					},
 				],
 				order: [['createdAt', 'DESC']],
