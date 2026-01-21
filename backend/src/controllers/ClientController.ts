@@ -2,7 +2,9 @@ import { Request, Response } from 'express';
 import { Op } from 'sequelize';
 import { User, Order, OrderItem, Product, OrderItemCustomization } from '../models';
 import PDFDocument from 'pdfkit';
+import Stripe from 'stripe';
 
+const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!);
 export class ClientController {
 	// 1. OBTENER PERFIL (GET)
 	static getProfile = async (req: Request, res: Response) => {
@@ -188,4 +190,80 @@ export class ClientController {
 			res.status(500).send('Error generando recibo');
 		}
 	};
+
+	// ClientController.ts
+	static async createPrimeIntent(req: Request, res: Response) {
+		try {
+			const userId = req.user.id;
+			const user = await User.findByPk(userId);
+
+			// 1. Cliente en Stripe
+			let stripeCustomerId = user.stripeCustomerId;
+			if (!stripeCustomerId) {
+				const customer = await stripe.customers.create({
+					email: user.email,
+					name: user.name,
+				});
+				stripeCustomerId = customer.id;
+				await user.update({ stripeCustomerId });
+			}
+
+			// 2. Crear Suscripción
+			const subscription = await stripe.subscriptions.create({
+				customer: stripeCustomerId,
+				items: [{ price: 'price_1Ss5pmLJnuJueRjWHu0FC3Si' }],
+				payment_behavior: 'default_incomplete',
+				payment_settings: {
+					save_default_payment_method: 'on_subscription',
+					payment_method_types: ['card'],
+				},
+				expand: ['latest_invoice.payment_intent'],
+			});
+
+			let clientSecret: string | null = null;
+
+			// 3. INTENTO 1: Expansión directa
+			const invoice = subscription.latest_invoice as any;
+			if (invoice?.payment_intent?.client_secret) {
+				clientSecret = invoice.payment_intent.client_secret;
+			}
+
+			// 4. INTENTO 2: Búsqueda manual por Cliente y Estado
+			if (!clientSecret) {
+				// Esperamos un poco más (1 segundo) para que Stripe procese
+				await new Promise((resolve) => setTimeout(resolve, 1000));
+
+				const intents = await stripe.paymentIntents.list({
+					customer: stripeCustomerId,
+					limit: 5,
+				});
+
+				// Buscamos el intent que esté en 'requires_payment_method' y sea de 29.90
+				const foundIntent = intents.data.find((pi: any) => pi.status === 'requires_payment_method' && pi.amount === 2990);
+
+				if (foundIntent) {
+					clientSecret = foundIntent.client_secret;
+				}
+			}
+
+			if (!clientSecret) {
+				// DEBUG FINAL: Si falla, imprimimos TODO lo que Stripe ve del cliente
+				const allIntents = await stripe.paymentIntents.list({ customer: stripeCustomerId });
+				console.log(
+					'INTENTS ENCONTRADOS:',
+					allIntents.data.map((i) => ({ id: i.id, status: i.status, amount: i.amount })),
+				);
+
+				return res.status(400).json({ error: 'No se pudo generar el secreto de pago' });
+			}
+
+			res.json({
+				clientSecret,
+				subscriptionId: subscription.id,
+			});
+		} catch (error: any) {
+			console.error('ERROR PRIME:', error.message);
+			res.status(500).json({ error: 'Error al iniciar suscripción' });
+		}
+	}
 }

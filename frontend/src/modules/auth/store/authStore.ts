@@ -25,6 +25,8 @@ export const useAuthStore = create<AuthState>((set) => ({
 			// Ejecutamos en paralelo para no bloquear el hilo
 			const [userResult, token] = await Promise.all([getCurrentUserAction(), getTokenAction()]);
 
+			console.log({ userResult, token });
+
 			if (userResult.success && userResult.user && token) {
 				set({
 					user: userResult.user,
