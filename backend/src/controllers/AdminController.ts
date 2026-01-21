@@ -403,35 +403,57 @@ export default class AdminController {
 			let startDate: Date;
 			let endDate: Date;
 			let periodLabel: string;
+			let lastPeriodStart: Date;
+			let lastPeriodEnd: Date;
 
+			// CÁLCULO DE RANGOS
 			if (period === 'weekly') {
-				startDate = new Date(now);
-				startDate.setDate(now.getDate() - 7);
-				startDate.setHours(0, 0, 0, 0);
-				endDate = new Date(now);
+				endDate = new Date();
 				endDate.setHours(23, 59, 59, 999);
+				startDate = new Date(endDate);
+				startDate.setDate(startDate.getDate() - 7);
+				startDate.setHours(0, 0, 0, 0);
+
+				lastPeriodStart = new Date(startDate);
+				lastPeriodStart.setDate(lastPeriodStart.getDate() - 7);
+				lastPeriodEnd = new Date(startDate);
+				lastPeriodEnd.setMilliseconds(-1);
 				periodLabel = 'ÚLTIMOS 7 DÍAS';
 			} else if (period === 'yearly') {
 				startDate = new Date(targetYear, 0, 1, 0, 0, 0, 0);
 				endDate = new Date(targetYear, 11, 31, 23, 59, 59, 999);
+
+				lastPeriodStart = new Date(targetYear - 1, 0, 1, 0, 0, 0, 0);
+				lastPeriodEnd = new Date(targetYear - 1, 11, 31, 23, 59, 59, 999);
 				periodLabel = `AÑO ${targetYear}`;
 			} else {
 				startDate = new Date(targetYear, targetMonth, 1, 0, 0, 0, 0);
 				endDate = new Date(targetYear, targetMonth + 1, 0, 23, 59, 59, 999);
+
+				lastPeriodStart = new Date(targetYear, targetMonth - 1, 1, 0, 0, 0, 0);
+				lastPeriodEnd = new Date(targetYear, targetMonth, 0, 23, 59, 59, 999);
 				const monthName = new Intl.DateTimeFormat('es-PE', { month: 'long' }).format(startDate);
 				periodLabel = `${monthName.toUpperCase()} ${targetYear}`;
 			}
 
-			// BUSCAR ÓRDENES SEGÚN EL RANGO FILTRADO
-			const orders = await Order.findAll({
-				where: {
-					status: 'pagado',
-					createdAt: { [Op.between]: [startDate, endDate] },
-				},
-				include: [{ model: User, as: 'user', attributes: ['name'] }],
-				order: [['createdAt', 'ASC']], // Cronológico para reportes
-				transaction: t,
-			});
+			// CONSULTAR ORDENES DEL PERIODO
+			const [orders, lastPeriodTotal] = await Promise.all([
+				Order.findAll({
+					where: { status: 'pagado', createdAt: { [Op.between]: [startDate, endDate] } },
+					include: [{ model: User, as: 'user', attributes: ['name'] }],
+					order: [['createdAt', 'ASC']],
+					transaction: t,
+				}),
+				Order.sum('total', {
+					where: { status: 'pagado', createdAt: { [Op.between]: [lastPeriodStart, lastPeriodEnd] } },
+					transaction: t,
+				}),
+			]);
+
+			const grandTotal = orders.reduce((sum, o) => sum + Number(o.total), 0);
+			const previousTotal = Number(lastPeriodTotal) || 0;
+
+			const growth = previousTotal > 0 ? ((grandTotal - previousTotal) / previousTotal) * 100 : grandTotal > 0 ? 100 : 0;
 
 			// GENERAR CORRELATIVO
 			const currentYear = new Date().getFullYear();
@@ -447,7 +469,6 @@ export default class AdminController {
 			}
 
 			const reportNumber = `RP-${currentYear}-${nextId.toString().padStart(4, '0')}`;
-			const grandTotal = orders.reduce((sum, o) => sum + Number(o.total), 0);
 
 			await SalesReport.create(
 				{
@@ -463,8 +484,12 @@ export default class AdminController {
 
 			// DISEÑO DEL PDF
 			const doc = new PDFDocument({ margin: 50, size: 'A4', bufferPages: true });
-			res.setHeader('Content-disposition', `attachment; filename=Reporte_Inkari_${reportNumber}.pdf`);
-			res.setHeader('Content-type', 'application/pdf');
+			const fileName = `Reporte_Inkari_${reportNumber}.pdf`;
+			res.setHeader('Content-Type', 'application/pdf');
+			res.setHeader(
+				'Content-Disposition',
+				`attachment; filename="${fileName}"; filename*=UTF-8''${encodeURIComponent(fileName)}`,
+			);
 			doc.pipe(res);
 
 			const primaryColor = '#5B3C29';
@@ -545,44 +570,58 @@ export default class AdminController {
 				currentY += 15;
 			});
 
-			// --- CIERRE DE CAJA ---
-			if (currentY > 650) {
+			// --- CIERRE DE CAJA (RESUMEN) ---
+			if (currentY > 600) {
 				doc.addPage();
 				currentY = 50;
 			}
 
 			currentY += 30;
 			const boxWidth = 220;
-			const boxX = 330; // Posición horizontal del cuadro
+			const boxX = 330;
+			const boxHeight = 95; // Aumentado para que quepa el total neto
 
 			// Dibujar el contenedor
-			doc.rect(boxX, currentY, boxWidth, 70).fill('#FFFFFF').stroke(primaryColor);
+			doc.rect(boxX, currentY, boxWidth, boxHeight).fill('#FFFFFF').stroke(primaryColor);
 			doc.rect(boxX, currentY, boxWidth, 4).fill(secondaryColor);
 
-			// Título: RESUMEN DEL PERIODO
+			// Título
 			doc
 				.fillColor(primaryColor)
 				.fontSize(9)
 				.font('Helvetica-Bold')
-				.text('RESUMEN DEL PERIODO', boxX, currentY + 15, {
-					width: boxWidth,
-					align: 'center',
-				});
+				.text('RESUMEN Y COMPARATIVA', boxX, currentY + 15, { width: boxWidth, align: 'center' });
 
 			// Órdenes procesadas
 			doc
 				.fontSize(8)
 				.font('Helvetica')
 				.fillColor(textColor)
-				.text(`Órdenes procesadas: ${orders.length}`, boxX, currentY + 32, {
-					width: boxWidth,
-					align: 'center',
-				});
+				.text(`Órdenes periodo actual: ${orders.length}`, boxX, currentY + 35, { width: boxWidth, align: 'center' });
 
-			// Separador
+			// Línea de comparativa
+			const growthColor = growth >= 0 ? '#16a34a' : '#dc2626';
+			const growthIcon = growth >= 0 ? '+' : '';
+			const comparisonText = 'Vs. Periodo Anterior: ';
+			const percentageText = `${growthIcon}${growth.toFixed(2)}%`;
+
+			// Calculamos el ancho total para centrar ambos textos como un bloque
+			const totalWidth = doc.widthOfString(comparisonText + percentageText);
+			const startX = boxX + (boxWidth - totalWidth) / 2;
+
 			doc
-				.moveTo(boxX + 40, currentY + 45)
-				.lineTo(boxX + boxWidth - 40, currentY + 45)
+				.fontSize(8)
+				.font('Helvetica')
+				.fillColor(textColor)
+				.text(comparisonText, startX, currentY + 50, { continued: true })
+				.fillColor(growthColor)
+				.font('Helvetica-Bold')
+				.text(percentageText);
+
+			// Separador interno
+			doc
+				.moveTo(boxX + 40, currentY + 68)
+				.lineTo(boxX + boxWidth - 40, currentY + 68)
 				.strokeColor('#E5E5E5')
 				.lineWidth(0.5)
 				.stroke();
@@ -592,10 +631,7 @@ export default class AdminController {
 				.fontSize(11)
 				.font('Helvetica-Bold')
 				.fillColor(secondaryColor)
-				.text(`TOTAL NETO: S/ ${grandTotal.toFixed(2)}`, boxX, currentY + 52, {
-					width: boxWidth,
-					align: 'center',
-				});
+				.text(`TOTAL NETO: S/ ${grandTotal.toFixed(2)}`, boxX, currentY + 78, { width: boxWidth, align: 'center' });
 
 			doc.end();
 		} catch (error) {

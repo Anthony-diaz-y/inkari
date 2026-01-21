@@ -34,6 +34,7 @@ import {
 import { logoutUser } from '@/modules/auth/actions/logout-user-action';
 import { useEffect, useState } from 'react';
 import { useCartStore } from '@/modules/cart/store/cartStore';
+import { UserMenu } from './components/UserMenu';
 
 interface Props {
 	user: User | null;
@@ -90,12 +91,7 @@ const Header = ({ user }: Props) => {
 
 						<div>
 							{user ? (
-								<div className="flex gap-3 items-center">
-									<span className={NAV_ITEM}>Hola, {user.name}</span>
-									<Button variant="outline" className={LOGIN_BUTTON} onClick={() => logoutUser()}>
-										Cerrar sesión
-									</Button>
-								</div>
+								<UserMenu user={user} />
 							) : (
 								<div className="flex gap-3 items-center">
 									<Button variant="outline" className={LOGIN_BUTTON} onClick={() => router.push(HEADER_CONFIG.PATHS.LOGIN)}>
