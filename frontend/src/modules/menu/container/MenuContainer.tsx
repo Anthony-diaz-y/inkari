@@ -58,7 +58,7 @@ export default function MenuContainer() {
   }
 
   return (
-    <div className="flex min-h-screen bg-white">
+    <div className="flex min-h-screen bg-[#FDFBFA]">
       <MenuSidebar 
         categories={categories}
         selectedCategory={selectedCategory}
