@@ -1,5 +1,5 @@
 // Servicio encargado de realizar todas las peticiones HTTP relacionadas con el menú
-const API_URL = process.env.API_URL || 'http://localhost:4000/api';
+const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api';
 
 export const menuService = {
   /**
