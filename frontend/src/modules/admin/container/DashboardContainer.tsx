@@ -14,6 +14,8 @@ import { TopProducts } from '../components/Dashboard/TopProducts';
 import { useAISuggestions } from '../hooks/Dashboard/useAISuggestions';
 import { useDashboardStats } from '../hooks/Dashboard/useDashboardStats';
 import { useReportDownload } from '../hooks/Dashboard/useReportDownload';
+import { DashboardSkeleton } from '../components/Skeletons/DashboardSkeleton';
+import { TopBarProgress } from '../components/Dashboard/TopBarProgress';
 
 const containerVariants = {
 	hidden: { opacity: 0 },
@@ -59,8 +61,8 @@ export const DashboardContainer = () => {
 
 	if (!mounted) {
 		return (
-			<div className="flex items-center justify-center min-h-screen">
-				<Loader2 className="h-10 w-10 animate-spin text-[#B76B39]" />
+			<div className="p-8">
+				<DashboardSkeleton />
 			</div>
 		);
 	}
@@ -136,17 +138,13 @@ export const DashboardContainer = () => {
 
 			{/* Manejo de estados de carga y error sin desmontar el contenedor principal */}
 			<div className="relative min-h-[400px]">
-				{isFetching && !isLoading && (
-					<div className="absolute top-0 right-0 p-4 z-20">
-						<Loader2 className="h-6 w-6 animate-spin text-[#B76B39]" />
-					</div>
-				)}
+				{isFetching && <TopBarProgress />}
 				{isError && !statsData ? (
 					<div className="p-20 text-center text-red-500 font-bold bg-red-50 rounded-3xl border border-red-100">
 						Error al conectar con el servidor. Verifica tu conexión.
 					</div>
 				) : !statsData && isLoading ? (
-					<div className="p-20 text-center animate-pulse text-[#5B3C29] font-medium italic">Actualizando cifras de Inkari...</div>
+					<DashboardSkeleton hideHeader={true} />
 				) : (
 					<motion.div
 						initial="hidden"
