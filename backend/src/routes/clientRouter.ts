@@ -1,10 +1,9 @@
 import { Router } from 'express';
 import { body } from 'express-validator';
+import { AuthController } from '../controllers/AuthController';
 import { ClientController } from '../controllers/ClientController';
 import { authenticate } from '../middleware/auth';
 import { handleInputErrors } from '../middleware/validation';
-import { AuthController } from '../controllers/AuthController';
-import { CouponController } from '../controllers/CouponController';
 
 const router = Router();
 
@@ -34,5 +33,8 @@ router.post(
 
 // ===== COMPRAS =====
 router.get('/orders/history', ClientController.getPurchaseHistory);
+
+// Generar recibo en PDF de un pedido
+router.get('/orders/:orderId/receipt', ClientController.generateReceipt);
 
 export default router;
