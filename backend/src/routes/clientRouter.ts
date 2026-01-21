@@ -4,6 +4,9 @@ import { AuthController } from '../controllers/AuthController';
 import { ClientController } from '../controllers/ClientController';
 import { authenticate } from '../middleware/auth';
 import { handleInputErrors } from '../middleware/validation';
+import { ProductController } from '../controllers/ProductController';
+import { CategoryController } from '../controllers/CategoryController';
+
 
 const router = Router();
 
@@ -30,6 +33,15 @@ router.post(
 	handleInputErrors,
 	AuthController.updateCurrentUserPassword,
 );
+
+// ====== RUTAS PÚBLICAS DE CATEGORÍAS ======
+router.get('/categories', CategoryController.getAllCategories);
+
+// ====== RUTAS PÚBLICAS DE PRODUCTOS ======
+router.get('/products', ProductController.getAllProducts); // Puede filtrar por ?categoryId=1
+router.get('/products/popular', ProductController.getPopularProducts);
+router.get('/products/:id', ProductController.getProductById);
+
 
 // ===== COMPRAS =====
 router.get('/orders/history', ClientController.getPurchaseHistory);
