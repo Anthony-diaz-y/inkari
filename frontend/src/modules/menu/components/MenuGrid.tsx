@@ -1,44 +1,47 @@
-import { Category, MenuItem } from "../types/menu";
-import ProductCard from "./ProductCard";
+import { Category, Product } from '../types/menu';
+import ProductCard from './ProductCard';
 
 interface MenuGridProps {
-  items: MenuItem[];
-  categories: Category[];
+  productsByCategory: Array<{
+    category: Category;
+    products: Product[];
+  }>;
 }
 
-export default function MenuGrid({ items, categories }: MenuGridProps) {
+/**
+ * Componente que renderiza productos agrupados por categorías
+ * Muestra un grid responsivo de cards de productos
+ */
+export default function MenuGrid({ productsByCategory }: MenuGridProps) {
   return (
-    <main className="flex-1 p-8">
-      <div className="mb-12 pb-6">
-        <h1 className="text-4xl font-bold text-foreground">Menú</h1>
-      </div>
+    <main className="flex-1 p-6">
+      <h1 className="text-3xl font-bold mb-6">Menú</h1>
 
-      {categories.map((category) => {
-        const categoryItems = items.filter(
-          (item) => item.category === category.id
-        );
+      {productsByCategory.map(({ category, products }) => {
+        // Solo mostrar categorías que tengan productos
+        if (products.length === 0) return null;
 
         return (
-          <section key={category.id} className="mb-16">
-            <div className="mb-8 pb-4 border-b-2 border-secondary">
-              <h2 className="text-2xl font-bold text-foreground tracking-wide">
-                {category.label}
-              </h2>
-            </div>
+          <section key={category.id} className="mb-8">
+            <h2 className="text-2xl font-semibold mb-4 text-brown-700">
+              {category.name}
+            </h2>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-12">
-              {categoryItems.map((item) => (
-                <div
-                  key={item.id}
-                  className="transition-transform duration-300 hover:translate-y-1"
-                >
-                  <ProductCard item={item} />
-                </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+              {products.map((product) => (
+                <ProductCard key={product.id} product={product} />
               ))}
             </div>
           </section>
         );
       })}
+
+      {/* Mensaje cuando no hay productos */}
+      {productsByCategory.every(group => group.products.length === 0) && (
+        <p className="text-center text-gray-500 mt-10">
+          No hay productos disponibles en este momento
+        </p>
+      )}
     </main>
   );
 }

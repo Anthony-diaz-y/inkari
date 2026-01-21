@@ -11,14 +11,14 @@ export interface Category {
 export interface ProductSize {
   id: number;
   name: string;
-  priceModifier: number;
+  priceModifier: string | number; // Sequelize DECIMAL puede venir como string
 }
 
 export interface Product {
   id: number;
   name: string;
   description?: string;
-  basePrice: number;
+  basePrice: string | number; // Sequelize DECIMAL puede venir como string
   stock: number;
   image: string;
   categoryId: number;
@@ -30,7 +30,6 @@ export interface Product {
   sizes?: ProductSize[];
 }
 
-// Interface extendida que incluye personalizaciones (para detalle de producto)
 export interface ProductDetail extends Product {
   customizations?: ProductCustomization[];
 }
@@ -38,7 +37,7 @@ export interface ProductDetail extends Product {
 export interface CustomizationOption {
   id: number;
   name: string;
-  priceModifier: number;
+  priceModifier: string | number; // Sequelize DECIMAL puede venir como string
   isActive: boolean;
 }
 
@@ -54,3 +53,11 @@ export interface ProductCustomization {
   id: number;
   customizationCategory: CustomizationCategory;
 }
+
+/**
+ * Convierte un valor que puede ser string o number a number
+ * Útil para manejar valores DECIMAL de Sequelize
+ */
+export const toNumber = (value: string | number): number => {
+  return typeof value === 'string' ? parseFloat(value) : value;
+};

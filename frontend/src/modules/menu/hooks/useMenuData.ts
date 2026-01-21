@@ -1,3 +1,4 @@
+'use client';
 import { useState, useEffect } from 'react';
 import { menuService } from '../services/menuService';
 import { Category, Product } from '../types/menu';
