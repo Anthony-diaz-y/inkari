@@ -64,6 +64,9 @@ const Header = ({ user }: Props) => {
 							<Link href={HEADER_CONFIG.PATHS.MENU} className={NAV_ITEM}>
 								MENÚ
 							</Link>
+							<Link href="/prime" className={NAV_ITEM}>
+								PRIME
+							</Link>
 							<Link href={HEADER_CONFIG.PATHS.STORE} className={NAV_ITEM}>
 								TIENDAS
 							</Link>
