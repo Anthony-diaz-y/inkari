@@ -62,10 +62,7 @@ export const handleStripeWebhook = async (req: Request, res: Response) => {
 				}
 
 				// 3. --- LÓGICA DE KARIS (FIDELIZACIÓN) ---
-				const karis = parseInt(karisToEarn || '0');
-				// Si el usuario es Prime, gana DOBLE (2 Karis por S/ 1), sino gana 1.
-				const multiplier = order.user.isPrime ? 2 : 1;
-				const karisEarned = karis * multiplier;
+				const karisEarned = parseInt(karisToEarn || '0');
 
 				// 4. Actualizar Orden y Usuario
 				await order.update({ status: 'pagado', isPaid: true, paymentIntentId: paymentIntent.id }, { transaction: t });
