@@ -139,9 +139,9 @@ export class ClientController {
 			doc.pipe(res);
 
 			// Encabezado
-			doc.fontSize(16).font('Helvetica-Bold').text('INKARI COFFEE', { align: 'center' });
+			doc.fontSize(16).font('Helvetica-Bold').text('CAFE INKARI', { align: 'center' });
 			doc.fontSize(8).font('Helvetica').text('RUC: 20608844221', { align: 'center' });
-			doc.text('Av. Pedro de Osma 102, Barranco', { align: 'center' });
+			doc.text(`${order.deliveryAddress}`, { align: 'center' });
 			doc.moveDown();
 
 			doc.text('----------------------------------------------', { align: 'center' });
