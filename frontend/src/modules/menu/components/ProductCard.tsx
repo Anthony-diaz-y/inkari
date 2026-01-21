@@ -31,7 +31,7 @@ export default function ProductCard({ product }: ProductCardProps) {
       <div className="relative mb-4">
         <div className="
           w-32 h-32 rounded-full overflow-hidden
-          bg-[#1E3932] p-1
+          bg-[#3d2010] p-1
           group-hover:scale-105 transition-transform duration-300
         ">
           <img
