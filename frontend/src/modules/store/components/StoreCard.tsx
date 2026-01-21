@@ -16,11 +16,11 @@ interface StoreCardProps {
 
 export function StoreCard({ name, address, schedule, image, mapUrl }: StoreCardProps) {
   return (
-    <div className="bg-white rounded-2xl shadow-md hover:shadow-2xl overflow-hidden border border-gray-100 transition-all duration-300 mb-10 hover:-translate-y-1">
+    <div className="bg-white mb-20 mt-20 rounded-2xl shadow-md hover:shadow-2xl overflow-hidden border border-gray-100 transition-all duration-300 hover:-translate-y-1">
 
       {/* Imagen */}
       <div className="relative">
-        <img src={image} alt={name} className="w-full h-64 object-cover" />
+        <img src={image} alt={name} className="w-full h-70 object-cover" />
         <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent" />
       </div>
 
