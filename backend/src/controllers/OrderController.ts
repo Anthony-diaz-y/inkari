@@ -1,6 +1,6 @@
 import { Request, Response } from 'express';
 import sequelize from '../config/db';
-import { User, Order, OrderItem, Product, ProductSize, CustomizationOption, OrderItemCustomization, Coupon } from '../models';
+import { User, Order, OrderItem, Product, ProductSize, Size, CustomizationOption, OrderItemCustomization, Coupon } from '../models';
 import { hashPassword } from '../utils/auth';
 import Stripe from 'stripe';
 import { logActivity } from '../utils/logger';
@@ -66,11 +66,25 @@ export class OrderController {
 				let unitPrice = Number(product.basePrice);
 				let sizeName = 'Estándar';
 
+				// Incluir el modelo Size en la consulta
 				if (item.sizeId) {
-					const size = await ProductSize.findByPk(item.sizeId);
-					if (size) {
-						unitPrice += Number(size.priceModifier);
-						sizeName = size.name;
+					const productSize = await ProductSize.findOne({
+					where: { 
+						id: item.sizeId,
+						productId: item.productId // Asegurar que el tamaño pertenece a este producto
+					},
+					include: [
+						{
+						model: Size,
+						as: 'size',
+						attributes: ['name', 'volume'],
+						},
+					],
+					});
+
+					if (productSize && productSize.size) {
+					unitPrice += Number(productSize.priceModifier);
+					sizeName = productSize.size.name;
 					}
 				}
 
