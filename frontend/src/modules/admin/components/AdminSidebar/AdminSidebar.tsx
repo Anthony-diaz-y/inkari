@@ -49,10 +49,16 @@ const navItems: NavItem[] = [
 		icon: Scaling,
 	},
 	{
+		label: 'Opciones Personalizadas',
+		href: '/admin/opcionespersonalizados',
+		icon: Package,
+	},
+	{
 		label: 'Personalizados',
 		href: '/admin/personalizados',
 		icon: Package,
 	},
+	
 	{
 		label: 'Cupones',
 		href: '/admin/coupons',
