@@ -17,6 +17,7 @@ import adminRouter from './routes/admin';
 import clientRouter from './routes/clientRouter';
 import paymentRouter from './routes/paymentRouter';
 import uploadRouter from './routes/uploadRouter';
+import customizationPublicRouter from './routes/customizationRouter'; 
 
 // Webhook Controller
 import { handleStripeWebhook } from './controllers/WebhookController';
@@ -66,6 +67,7 @@ app.use(express.json());
 
 // --- RUTAS API ---
 app.use('/api/auth', authRouter);
+app.use('/api/customizations', customizationPublicRouter);
 app.use('/api/public', publicRouter);
 app.use('/api/admin', adminRouter);
 app.use('/api/upload', uploadRouter);

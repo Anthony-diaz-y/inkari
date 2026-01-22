@@ -1,123 +1,239 @@
-import { Request, Response } from "express"
-import { ProductSize, Product } from "../models"
-export class ProductSizeController {
+import { Request, Response } from 'express';
+import { ProductSize, Product, Size } from '../models';
 
-  // Obtener tamaños de un producto
+export class ProductSizeController {
+  /**
+   * Obtener tamaños de un producto con información del Size global
+   * GET /api/admin/products/:productId/sizes
+   */
   static getSizesByProduct = async (req: Request, res: Response) => {
-    const { productId } = req.params
+    const { productId } = req.params;
 
     try {
       const sizes = await ProductSize.findAll({
-        where: {
-          productId
-        },
-        // order: [['sortOrder', 'ASC']] // Eliminado porque no existe sortOrder
-        order: [['priceModifier', 'ASC']] // Ordenamos por precio como alternativa
-      })
+        where: { productId },
+        include: [
+          {
+            model: Size,
+            as: 'size',
+            attributes: ['id', 'name', 'description', 'volume', 'basePriceModifier'],
+          },
+        ],
+        order: [[{ model: Size, as: 'size' }, 'sortOrder', 'ASC']],
+      });
 
-      res.json(sizes)
+      res.json(sizes);
     } catch (error) {
-      console.error(error)
-      res.status(500).json({ error: 'Error al obtener tamaños' })
+      console.error('Error en getSizesByProduct:', error);
+      res.status(500).json({ error: 'Error al obtener tamaños del producto' });
     }
-  }
+  };
 
-  // Crear tamaño para un producto
+  /**
+   * Vincular un tamaño global a un producto
+   * POST /api/admin/products/:productId/sizes
+   * Body: { sizeId: number, priceModifier?: number }
+   */
   static createSize = async (req: Request, res: Response) => {
-    const { productId } = req.params
-    // Eliminados: mlSize, sortOrder
-    const { name, priceModifier } = req.body
+    const { productId } = req.params;
+    const { sizeId, priceModifier } = req.body;
 
     try {
-      const product = await Product.findByPk(productId)
+      // Verificar que el producto existe
+      const product = await Product.findByPk(productId);
       if (!product) {
-        res.status(404).json({ error: 'Producto no encontrado' })
-        return
+        res.status(404).json({ error: 'Producto no encontrado' });
+        return;
       }
 
-      const size = await ProductSize.create({
+      // Verificar que el tamaño global existe
+      const size = await Size.findByPk(sizeId);
+      if (!size) {
+        res.status(404).json({ error: 'Tamaño no encontrado' });
+        return;
+      }
+
+      // Verificar que no esté ya vinculado
+      const existing = await ProductSize.findOne({
+        where: { productId, sizeId },
+      });
+
+      if (existing) {
+        res.status(409).json({ error: 'Este tamaño ya está vinculado a este producto' });
+        return;
+      }
+
+      // Crear la vinculación
+      const productSize = await ProductSize.create({
         productId,
-        name,
-        priceModifier: priceModifier || 0,
-        // Eliminados: mlSize, sortOrder
-      })
+        sizeId,
+        priceModifier: priceModifier ?? size.basePriceModifier, // Usa el precio base si no se especifica
+      });
 
-      res.status(201).json({ message: 'Tamaño creado', size })
-    } catch (error) {
-      console.error(error)
-      res.status(500).json({ error: 'Error al crear tamaño' })
+      // Retornar con la información del tamaño
+      const result = await ProductSize.findByPk(productSize.id, {
+        include: [
+          {
+            model: Size,
+            as: 'size',
+            attributes: ['id', 'name', 'description', 'volume', 'basePriceModifier'],
+          },
+        ],
+      });
+
+      res.status(201).json({ 
+        message: 'Tamaño vinculado al producto', 
+        productSize: result 
+      });
+    } catch (error: any) {
+      console.error('Error en createSize:', error);
+      
+      if (error.name === 'SequelizeUniqueConstraintError') {
+        res.status(409).json({ error: 'Este tamaño ya está vinculado a este producto' });
+      } else {
+        res.status(500).json({ error: 'Error al vincular tamaño' });
+      }
     }
-  }
+  };
 
-  // Actualizar tamaño
+  /**
+   * Actualizar precio de un tamaño específico de un producto
+   * PUT /api/admin/products/sizes/:id
+   */
   static updateSize = async (req: Request, res: Response) => {
-    const { id } = req.params
-    // Eliminados: mlSize, sortOrder
-    const { name, priceModifier, isActive } = req.body
+    const { id } = req.params;
+    const { priceModifier, isActive } = req.body;
 
     try {
-      const size = await ProductSize.findByPk(id)
+      const productSize = await ProductSize.findByPk(id, {
+        include: [
+          {
+            model: Size,
+            as: 'size',
+          },
+        ],
+      });
 
-      if (!size) {
-        res.status(404).json({ error: 'Tamaño no encontrado' })
-        return
+      if (!productSize) {
+        res.status(404).json({ error: 'Vinculación de tamaño no encontrada' });
+        return;
       }
 
-      size.name = name ?? size.name
-      size.priceModifier = priceModifier ?? size.priceModifier
-      size.isActive = isActive ?? size.isActive
-      // Eliminados: asignación de sortOrder y mlSize
+      // Solo actualizar campos permitidos (no el sizeId ni productId)
+      productSize.priceModifier = priceModifier ?? productSize.priceModifier;
+      productSize.isActive = isActive ?? productSize.isActive;
 
-      await size.save()
+      await productSize.save();
 
-      res.json({ message: 'Tamaño actualizado', size })
+      res.json({ 
+        message: 'Precio del tamaño actualizado', 
+        productSize 
+      });
     } catch (error) {
-      console.error(error)
-      res.status(500).json({ error: 'Error al actualizar tamaño' })
+      console.error('Error en updateSize:', error);
+      res.status(500).json({ error: 'Error al actualizar tamaño' });
     }
-  }
+  };
 
-  // Eliminar tamaño
+  /**
+   * Desvincular un tamaño de un producto
+   * DELETE /api/admin/products/sizes/:id
+   */
   static deleteSize = async (req: Request, res: Response) => {
-    const { id } = req.params
+    const { id } = req.params;
 
     try {
-      const size = await ProductSize.findByPk(id)
+      const productSize = await ProductSize.findByPk(id);
 
-      if (!size) {
-        res.status(404).json({ error: 'Tamaño no encontrado' })
-        return
+      if (!productSize) {
+        res.status(404).json({ error: 'Vinculación de tamaño no encontrada' });
+        return;
       }
 
-      await size.destroy()
+      await productSize.destroy();
 
-      res.json({ message: 'Tamaño eliminado' })
+      res.json({ message: 'Tamaño desvinculado del producto' });
     } catch (error) {
-      console.error(error)
-      res.status(500).json({ error: 'Error al eliminar tamaño' })
+      console.error('Error en deleteSize:', error);
+      res.status(500).json({ error: 'Error al desvincular tamaño' });
     }
-  }
+  };
 
-  // Actualizar orden - DEPRECATED / DESACTIVADO
-  // Esta función fallará porque no existe la columna sortOrder en tu modelo actual.
+  /**
+   * Vincular múltiples tamaños a un producto de una vez
+   * POST /api/admin/products/:productId/sizes/bulk
+   * Body: { sizes: [{ sizeId: number, priceModifier?: number }] }
+   */
+  static bulkCreateSizes = async (req: Request, res: Response) => {
+    const { productId } = req.params;
+    const { sizes } = req.body;
+
+    try {
+      // Verificar que el producto existe
+      const product = await Product.findByPk(productId);
+      if (!product) {
+        res.status(404).json({ error: 'Producto no encontrado' });
+        return;
+      }
+
+      if (!Array.isArray(sizes) || sizes.length === 0) {
+        res.status(400).json({ error: 'Debe proporcionar un array de tamaños' });
+        return;
+      }
+
+      // Verificar que todos los tamaños existen
+      const sizeIds = sizes.map((s: any) => s.sizeId);
+      const validSizes = await Size.findAll({
+        where: { id: sizeIds },
+      });
+
+      if (validSizes.length !== sizeIds.length) {
+        res.status(404).json({ error: 'Uno o más tamaños no existen' });
+        return;
+      }
+
+      // Crear las vinculaciones
+      const productSizes = await Promise.all(
+        sizes.map(async (sizeData: any) => {
+          const size = validSizes.find((s) => s.id === sizeData.sizeId);
+          
+          // Verificar si ya existe
+          const existing = await ProductSize.findOne({
+            where: { productId, sizeId: sizeData.sizeId },
+          });
+
+          if (existing) {
+            return null; // Skip duplicates
+          }
+
+          return ProductSize.create({
+            productId,
+            sizeId: sizeData.sizeId,
+            priceModifier: sizeData.priceModifier ?? size!.basePriceModifier,
+          });
+        })
+      );
+
+      // Filtrar nulls (duplicados)
+      const created = productSizes.filter((ps) => ps !== null);
+
+      res.status(201).json({
+        message: `${created.length} tamaño(s) vinculado(s) exitosamente`,
+        productSizes: created,
+      });
+    } catch (error) {
+      console.error('Error en bulkCreateSizes:', error);
+      res.status(500).json({ error: 'Error al vincular tamaños' });
+    }
+  };
+
+  /**
+   * DEPRECATED: No se usa más porque ahora los tamaños son globales
+   * El orden se define en la tabla 'sizes', no aquí
+   */
   static updateSizesOrder = async (req: Request, res: Response) => {
-    // const { sizes } = req.body 
-
-    try {
-      // Código desactivado para evitar errores 500
-      /*
-      for (const item of sizes) {
-        await ProductSize.update(
-          { sortOrder: item.sortOrder },
-          { where: { id: item.id } }
-        )
-      }
-      */
-
-      res.json({ message: 'Ordenamiento no disponible en esta versión de BD' })
-    } catch (error) {
-      console.error(error)
-      res.status(500).json({ error: 'Error al actualizar orden' })
-    }
-  }
+    res.status(410).json({ 
+      error: 'Esta función está deprecada. El orden se gestiona en la tabla de tamaños globales.' 
+    });
+  };
 }
