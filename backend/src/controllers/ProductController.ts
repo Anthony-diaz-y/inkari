@@ -9,6 +9,7 @@ import {
 	Product,
 	ProductCustomization,
 	ProductSize,
+	Size,
 } from '../models';
 import { logActivity } from '../utils/logger';
 import { deleteImage, extractPublicId, uploadImage } from '../utils/upload';
@@ -39,7 +40,14 @@ export class ProductController {
 						as: 'sizes',
 						where: { isActive: true },
 						required: false,
-						attributes: ['id', 'name', 'priceModifier'],
+						attributes: ['id', 'sizeId', 'priceModifier'],
+						include: [
+						{
+						model: Size,
+						as: 'size',
+						attributes: ['id', 'name', 'volume'],
+						},
+					],
 					},
 				],
 				order: [
@@ -70,8 +78,15 @@ export class ProductController {
 					{
 						model: ProductSize,
 						as: 'sizes',
-						attributes: ['id'],
 						required: false,
+						attributes: ['id', 'sizeId', 'priceModifier', 'isActive'],
+						include: [
+							{
+							model: Size,
+							as: 'size',
+							attributes: ['id', 'name', 'description', 'volume', 'basePriceModifier'],
+							},
+						],
 					},
 				],
 				order: [['createdAt', 'DESC']],
@@ -104,7 +119,7 @@ export class ProductController {
 						model: ProductSize,
 						as: 'sizes',
 						required: false,
-						attributes: ['id', 'name', 'priceModifier'],
+						attributes: ['id', 'sizeId', 'priceModifier'],
 					},
 					{
 						model: ProductCustomization,
@@ -282,6 +297,13 @@ export class ProductController {
 					as: 'sizes',
 					where: { isActive: true },
 					required: false,
+					include: [
+						{
+						model: Size,
+						as: 'size',
+						attributes: ['id', 'name', 'volume'],
+						},
+					],
 				},
 				{
 					model: ProductCustomization,
