@@ -1,110 +1,108 @@
-"use client";
+'use client';
 
-import { toast } from "react-toastify";
-import { authenticate } from "../actions/authenticate-user-action";
-import { Button } from "@/components/ui/button";
-import {
-  Field,
-  FieldError,
-  FieldGroup,
-  FieldLabel,
-} from "@/components/ui/field";
-import { Controller, useForm } from "react-hook-form";
-import { Input } from "@/components/ui/input";
-import { LoginSchema } from "../schemas";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { useRouter } from "next/navigation";
-import z from "zod";
+import { toast } from 'react-toastify';
+import { authenticate } from '../actions/authenticate-user-action';
+import { Button } from '@/components/ui/button';
+import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field';
+import { Controller, useForm } from 'react-hook-form';
+import { Input } from '@/components/ui/input';
+import { LoginSchema } from '../schemas';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useRouter } from 'next/navigation';
+import { useState } from 'react';
+import { Loader2, Mail, Lock, Coffee } from 'lucide-react';
+import z from 'zod';
+import Link from 'next/link';
 
 export default function LoginForm() {
-  const form = useForm<z.infer<typeof LoginSchema>>({
-    resolver: zodResolver(LoginSchema),
-    defaultValues: {
-      email: "",
-      password: "",
-    },
-  });
+	const [isLoading, setIsLoading] = useState(false);
+	const router = useRouter();
 
-  const router = useRouter();
+	const form = useForm<z.infer<typeof LoginSchema>>({
+		resolver: zodResolver(LoginSchema),
+		defaultValues: { email: '', password: '' },
+	});
 
-  async function onSubmit(data: z.infer<typeof LoginSchema>) {
-    const formData = new FormData();
-    formData.append("email", data.email);
-    formData.append("password", data.password);
+	async function onSubmit(data: z.infer<typeof LoginSchema>) {
+		setIsLoading(true);
+		const formData = new FormData();
+		formData.append('email', data.email);
+		formData.append('password', data.password);
 
-    try {
-      const result = await authenticate(formData);
-      if (result.success) {
-        toast.success("Inicio de sesión exitoso");
-        setTimeout(() => {
-          router.push("/admin/dashboard");
-        }, 1500);
-        return;
-      }
-      if (result.errors && result.errors.length > 0) {
-        toast.error("Error en el correo o contraseña");
-        return;
-      }
-    } catch (error) {
-      toast.error("Error al iniciar sesión. Por favor, inténtalo de nuevo.");
-      console.error("Error en autenticación:", error);
-    }
-  }
+		try {
+			const result = await authenticate(formData);
+			if (result.success) {
+				toast.success('Autenticación exitosa', { icon: Coffee });
+				// Mas adelante redirigir a la pagina que el usuario intento acceder antes de loguearse
+				// o al home
+				router.push('/');
+			} else {
+				toast.error('Credenciales inválidas');
+			}
+		} catch (error) {
+			toast.error('Error de conexión');
+		} finally {
+			setIsLoading(false);
+		}
+	}
 
-  return (
-    <form
-      id="form-login"
-      className="mt-4"
-      onSubmit={form.handleSubmit(onSubmit)}
-    >
-      <FieldGroup>
-        <Controller
-          name="email"
-          control={form.control}
-          render={({ field, fieldState }) => (
-            <Field data-invalid={fieldState.invalid}>
-              <FieldLabel htmlFor="form-login-email">
-                Correo Electrónico
-              </FieldLabel>
-              <Input
-                {...field}
-                id="form-login-email"
-                aria-invalid={fieldState.invalid}
-                placeholder="Ingresa tu correo electrónico"
-                className="border border-secondary/50"
-                autoComplete="off"
-              />
-              {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
-            </Field>
-          )}
-        />
-        <Controller
-          name="password"
-          control={form.control}
-          render={({ field, fieldState }) => (
-            <Field data-invalid={fieldState.invalid}>
-              <FieldLabel htmlFor="form-login-password">Contraseña</FieldLabel>
-              <Input
-                {...field}
-                id="form-login-password"
-                type="password"
-                aria-invalid={fieldState.invalid}
-                placeholder="Ingresa tu contraseña"
-                className="border border-secondary/50"
-                autoComplete="off"
-              />
-              {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
-            </Field>
-          )}
-        />
-      </FieldGroup>
-      <Button
-        type="submit"
-        className="w-full py-6 text-lg font-semibold mt-4"
-        form="form-login"
-      >
-        Iniciar Sesion
-      </Button>
-    </form>
-  );
+	return (
+		<form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5">
+			<FieldGroup className="space-y-4">
+				<Controller
+					name="email"
+					control={form.control}
+					render={({ field, fieldState }) => (
+						<Field>
+							<FieldLabel className="text-xs font-semibold uppercase tracking-wider text-primary/70">
+								Correo Electrónico
+							</FieldLabel>
+							<div className="relative group">
+								<Mail className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground group-focus-within:text-secondary transition-colors" />
+								<Input
+									{...field}
+									placeholder="correo@ejemplo.com"
+									className="pl-10 bg-background/50 border-border/50 focus:border-secondary transition-all h-12"
+								/>
+							</div>
+							{fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+						</Field>
+					)}
+				/>
+
+				<Controller
+					name="password"
+					control={form.control}
+					render={({ field, fieldState }) => (
+						<Field>
+							<div className="flex justify-between items-center">
+								<FieldLabel className="text-xs font-semibold uppercase tracking-wider text-primary/70">Contraseña</FieldLabel>
+								{/* <Link href="#" className="text-xs text-secondary hover:underline">
+									¿Olvidaste tu clave?
+								</Link> */}
+							</div>
+							<div className="relative group">
+								<Lock className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground group-focus-within:text-secondary transition-colors" />
+								<Input
+									{...field}
+									type="password"
+									placeholder="••••••••"
+									className="pl-10 bg-background/50 border-border/50 focus:border-secondary transition-all h-12"
+								/>
+							</div>
+							{fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+						</Field>
+					)}
+				/>
+			</FieldGroup>
+
+			<Button
+				type="submit"
+				disabled={isLoading}
+				className="w-full h-12 text-md font-bold transition-all hover:scale-[1.01] active:scale-[0.98] bg-primary hover:bg-irish text-white cursor-pointer"
+			>
+				{isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : 'Iniciar Sesión'}
+			</Button>
+		</form>
+	);
 }

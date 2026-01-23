@@ -1,194 +1,150 @@
-"use client";
-import { Button } from "@/components/ui/button";
-import {
-  Field,
-  FieldError,
-  FieldGroup,
-  FieldLabel,
-} from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { useRouter } from "next/navigation";
-import { Controller, useForm } from "react-hook-form";
-import z from "zod";
-import { RegisterSchema } from "../schemas";
-import { register } from "../actions/create-account-action";
-import { toast } from "sonner"; // Asegúrate de importar esto
+'use client';
+import { useState } from 'react';
+import { useForm, Controller } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { Loader2, User, CreditCard, Phone, Mail, Lock } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field';
+import { toast } from 'sonner';
+import { RegisterSchema } from '../schemas';
+import { register } from '../actions/create-account-action';
+import { useRouter } from 'next/navigation';
 
 export default function RegisterForm() {
-  const form = useForm<z.infer<typeof RegisterSchema>>({
-    resolver: zodResolver(RegisterSchema),
-    defaultValues: {
-      name: "",
-      dni: "",
-      phone: "",
-      email: "",
-      password: "",
-      password_confirmation: "",
-    },
-  });
+	const [isLoading, setIsLoading] = useState(false);
+	const form = useForm({
+		resolver: zodResolver(RegisterSchema),
+		defaultValues: { name: '', dni: '', phone: '', email: '', password: '', password_confirmation: '' },
+	});
+	const router = useRouter();
 
-  const router = useRouter();
+	async function onSubmit(data: any) {
+		setIsLoading(true);
+		const formData = new FormData();
+		Object.entries(data).forEach(([key, value]) => formData.append(key, value as string));
 
-  async function onSubmit(data: z.infer<typeof RegisterSchema>) {
-    const formData = new FormData();
-    formData.append("name", data.name);
-    formData.append("email", data.email);
-    formData.append("dni", data.dni);
-    formData.append("phone", data.phone);
-    formData.append("password", data.password);
-    formData.append("password_confirmation", data.password_confirmation);
+		try {
+			const { errors, success } = await register(formData);
+			if (errors?.length > 0) {
+				errors.forEach((err) => toast.error(err));
+				return;
+			}
+			if (success) {
+				toast.success(success);
+				router.push('/auth/confirm-account');
+			}
+		} catch (error) {
+			toast.error('Error de conexión');
+		} finally {
+			setIsLoading(false);
+		}
+	}
 
-    try {
-      const { errors, success } = await register(formData);
-      
-      // CASO ERROR
-      if (errors.length > 0) {
-        // Mostramos el error del backend ("El correo ya existe")
-        errors.forEach(err => toast.error(err)); 
-        return; // Detenemos aquí, NO redirigimos
-      }
+	return (
+		<form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+			<FieldGroup className="grid grid-cols-1 md:grid-cols-2 gap-4">
+				{/* Nombre completo ocupa 2 columnas */}
+				<div className="md:col-span-2">
+					<Controller
+						name="name"
+						control={form.control}
+						render={({ field, fieldState }) => (
+							<Field>
+								<FieldLabel>Nombre completo</FieldLabel>
+								<div className="relative">
+									<User className="absolute left-3 top-3 size-4 text-muted-foreground" />
+									<Input {...field} className="pl-10 h-11" placeholder="Juan Pérez" />
+								</div>
+								{fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+							</Field>
+						)}
+					/>
+				</div>
 
-      // CASO ÉXITO
-      if (success) {
-        toast.success(success);
-        router.push("/auth/confirm-account");
-      }
-      
-    } catch (error) {
-      toast.error("Ocurrió un error inesperado");
-    }
-  }
+				{/* DNI y Teléfono en una fila */}
+				<Controller
+					name="dni"
+					control={form.control}
+					render={({ field, fieldState }) => (
+						<Field>
+							<FieldLabel>DNI</FieldLabel>
+							<div className="relative">
+								<CreditCard className="absolute left-3 top-3 size-4 text-muted-foreground" />
+								<Input {...field} className="pl-10 h-11" placeholder="77665544" />
+							</div>
+						</Field>
+					)}
+				/>
 
-  return (
-    <form
-      id="form-register"
-      className="mt-4"
-      onSubmit={form.handleSubmit(onSubmit)}
-    >
-      <FieldGroup>
-        <Controller
-          name="name"
-          control={form.control}
-          render={({ field, fieldState }) => (
-            <Field data-invalid={fieldState.invalid}>
-              <FieldLabel htmlFor="form-register-name">
-                Nombre completo
-              </FieldLabel>
-              <Input
-                {...field}
-                id="form-register-name"
-                aria-invalid={fieldState.invalid}
-                placeholder="Ingresa tu nombre completo"
-                className="border border-secondary/50"
-                autoComplete="off"
-              />
-              {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
-            </Field>
-          )}
-        />
-        <Controller
-          name="dni"
-          control={form.control}
-          render={({ field, fieldState }) => (
-            <Field data-invalid={fieldState.invalid}>
-              <FieldLabel htmlFor="dni">Número de documento PE</FieldLabel>
-              <Input
-                {...field}
-                id="dni"
-                placeholder="Tu DNI"
-                className="border border-secondary/50"  
-              />
-              {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
-            </Field>
-          )}
-        />
-        <Controller
-          name="phone"
-          control={form.control}
-          render={({ field, fieldState }) => (
-            <Field data-invalid={fieldState.invalid}>
-              <FieldLabel htmlFor="phone">Celular</FieldLabel>
-              <Input
-                {...field}
-                id="phone"
-                placeholder="Ej: 900123456"
-                className="border border-secondary/50"
-              />
-              {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
-            </Field>
-          )}
-        />
-        <Controller
-          name="email"
-          control={form.control}
-          render={({ field, fieldState }) => (
-            <Field data-invalid={fieldState.invalid}>
-              <FieldLabel htmlFor="form-register-email">
-                Correo electrónico
-              </FieldLabel>
-              <Input
-                {...field}
-                id="form-register-email"
-                aria-invalid={fieldState.invalid}
-                placeholder="Ingresa tu correo electrónico"
-                className="border border-secondary/50"
-                autoComplete="off"
-              />
-              {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
-            </Field>
-          )}
-        />
-        <Controller
-          name="password"
-          control={form.control}
-          render={({ field, fieldState }) => (
-            <Field data-invalid={fieldState.invalid}>
-              <FieldLabel htmlFor="form-register-password">
-                Contraseña
-              </FieldLabel>
-              <Input
-                {...field}
-                id="form-register-password"
-                type="password"
-                aria-invalid={fieldState.invalid}
-                placeholder="Ingresa tu contraseña"
-                className="border border-secondary/50"
-                autoComplete="off"
-              />
-              {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
-            </Field>
-          )}
-        />
-        <Controller
-          name="password_confirmation"
-          control={form.control}
-          render={({ field, fieldState }) => (
-            <Field data-invalid={fieldState.invalid}>
-              <FieldLabel htmlFor="form-register-password_confirmation">
-                Repetir Contraseña
-              </FieldLabel>
-              <Input
-                {...field}
-                id="form-register-password_confirmation"
-                type="password"
-                aria-invalid={fieldState.invalid}
-                placeholder="Ingresa tu contraseña de nuevo"
-                className="border border-secondary/50"
-                autoComplete="off"
-              />
-              {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
-            </Field>
-          )}
-        />
-      </FieldGroup>
-      <Button
-        type="submit"
-        className="w-full py-6 text-lg font-semibold mt-4"
-        form="form-register"
-      >
-        Crear Cuenta
-      </Button>
-    </form>
-  );
+				<Controller
+					name="phone"
+					control={form.control}
+					render={({ field, fieldState }) => (
+						<Field>
+							<FieldLabel>Celular</FieldLabel>
+							<div className="relative">
+								<Phone className="absolute left-3 top-3 size-4 text-muted-foreground" />
+								<Input {...field} className="pl-10 h-11" placeholder="987..." />
+							</div>
+						</Field>
+					)}
+				/>
+
+				{/* Email ocupa 2 columnas */}
+				<div className="md:col-span-2">
+					<Controller
+						name="email"
+						control={form.control}
+						render={({ field, fieldState }) => (
+							<Field>
+								<FieldLabel>Correo electrónico</FieldLabel>
+								<div className="relative">
+									<Mail className="absolute left-3 top-3 size-4 text-muted-foreground" />
+									<Input {...field} className="pl-10 h-11" placeholder="correo@ejemplo.com" />
+								</div>
+							</Field>
+						)}
+					/>
+				</div>
+
+				{/* Contraseñas */}
+				<Controller
+					name="password"
+					control={form.control}
+					render={({ field, fieldState }) => (
+						<Field>
+							<FieldLabel>Contraseña</FieldLabel>
+							<div className="relative">
+								<Lock className="absolute left-3 top-3 size-4 text-muted-foreground" />
+								<Input {...field} type="password" title="password" className="pl-10 h-11" placeholder="••••••••" />
+							</div>
+						</Field>
+					)}
+				/>
+
+				<Controller
+					name="password_confirmation"
+					control={form.control}
+					render={({ field, fieldState }) => (
+						<Field>
+							<FieldLabel>Confirmar</FieldLabel>
+							<div className="relative">
+								<Lock className="absolute left-3 top-3 size-4 text-muted-foreground" />
+								<Input {...field} type="password" title="confirm" className="pl-10 h-11" placeholder="••••••••" />
+							</div>
+						</Field>
+					)}
+				/>
+			</FieldGroup>
+
+			<Button
+				disabled={isLoading}
+				type="submit"
+				className="w-full h-12 mt-6 text-lg transition-all hover:scale-[1.01] active:scale-[0.98] bg-primary hover:bg-irish text-white cursor-pointer"
+			>
+				{isLoading ? <Loader2 className="animate-spin" /> : 'Crear mi cuenta Inkari'}
+			</Button>
+		</form>
+	);
 }
