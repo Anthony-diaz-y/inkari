@@ -1,50 +1,73 @@
-'use client'
-import { useState, useTransition } from 'react'
-import { useRouter } from 'next/navigation'
-import { toast } from 'sonner' 
-// 1. Importas el componente de la librería
-import VerificationInput from "react-verification-input";
-import { confirmAccount } from '../actions/confirm-account-action' 
+'use client';
+import { useTransition } from 'react';
+import { useRouter } from 'next/navigation';
+import { toast } from 'sonner';
+import VerificationInput from 'react-verification-input';
+import { confirmAccount } from '../actions/confirm-account-action';
+import { Loader2, MailCheck } from 'lucide-react';
+import { motion } from 'framer-motion';
 
 export default function ConfirmAccountForm() {
-    const router = useRouter()
-    const [isPending, startTransition] = useTransition()
+	const router = useRouter();
+	const [isPending, startTransition] = useTransition();
 
-    const handleComplete = (value: string) => {
-        startTransition(async () => {
-            const result = await confirmAccount(value, { errors: [], success: '' })
+	const handleComplete = (value: string) => {
+		startTransition(async () => {
+			const result = await confirmAccount(value, { errors: [], success: '' });
+			if (result.errors?.length > 0) {
+				toast.error(result.errors[0]);
+				return;
+			}
+			if (result.success) {
+				toast.success('¡Cuenta activada! Ya puedes disfrutar del mejor café.');
+				router.push('/auth/login');
+			}
+		});
+	};
 
-            if (result.errors.length > 0) {
-                toast.error(result.errors[0])
-                return
-            }
+	return (
+		<div className="flex flex-col items-center gap-8">
+			{/* Icono animado sutil */}
+			<div className="p-4 bg-secondary/10 rounded-full border border-secondary/20 shadow-inner">
+				<MailCheck className="size-8 text-secondary" />
+			</div>
 
-            if (result.success) {
-                toast.success(result.success)
-                router.push('/auth/login')
-            }
-        })
-    }
+			<VerificationInput
+				onComplete={handleComplete}
+				length={6}
+				validChars="0-9"
+				autoFocus
+				placeholder=""
+				classNames={{
+					container: 'flex gap-2 sm:gap-3 h-14 sm:h-16 w-full max-w-md',
+					character:
+						'flex items-center justify-center text-2xl font-bold rounded-xl border-2 border-border bg-white text-primary transition-all duration-300 shadow-sm',
+					characterInactive: 'bg-muted/20 opacity-50',
+					characterSelected: 'border-secondary ring-4 ring-secondary/10 scale-110 shadow-lg',
+					characterFilled: 'border-primary/40 bg-primary/5',
+				}}
+			/>
 
-    return (
-        <div className="flex flex-col items-center gap-4 mt-10">
-            <h2 className="text-2xl font-bold">Confirma tu cuenta</h2>
-            <p className="mb-4">Ingresa el código que te enviamos por correo</p>
-
-            {/* 2. Usas el componente aquí */}
-            <VerificationInput
-                onComplete={handleComplete}
-                length={6}
-                placeholder="" // Dejar vacío para que se vea limpio
-                classNames={{
-                    container: "h-14", // Altura del contenedor
-                    character: "bg-white border border-gray-300 rounded-md flex items-center justify-center text-xl font-bold", // Estilo de cada cajita
-                    characterInactive: "bg-gray-100", // Estilo cuando no está seleccionada
-                    characterSelected: "border-orange-500 ring-2 ring-orange-200", // Estilo al escribir (color café/naranja)
-                }}
-            />
-
-            {isPending && <p className="text-gray-500">Confirmando...</p>}
-        </div>
-    )
+			<div className="flex flex-col items-center gap-6 min-h-[40px]">
+				{isPending ? (
+					<motion.div
+						initial={{ opacity: 0 }}
+						animate={{ opacity: 1 }}
+						className="flex items-center gap-2 text-primary font-semibold"
+					>
+						<Loader2 className="animate-spin size-5" />
+						Verificando aroma...
+					</motion.div>
+				) : (
+					<button
+						type="button"
+						onClick={() => toast.info('Enviando nuevo código...')}
+						className="text-sm font-bold text-secondary hover:text-primary transition-all hover:scale-105 active:scale-95 underline underline-offset-8 cursor-pointer"
+					>
+						¿No recibiste el código? Reenviar
+					</button>
+				)}
+			</div>
+		</div>
+	);
 }

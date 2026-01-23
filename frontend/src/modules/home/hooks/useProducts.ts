@@ -10,5 +10,6 @@ export const usePopularProducts = () => {
 			return res.json();
 		},
 		staleTime: 1000 * 60 * 60, // 1 hora
+		retry: 1,
 	});
 };

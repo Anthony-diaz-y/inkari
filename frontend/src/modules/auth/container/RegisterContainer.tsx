@@ -1,23 +1,28 @@
-import Link from "next/link";
-import RegisterForm from "../components/RegisterForm";
+'use client';
+import Link from 'next/link';
+import RegisterForm from '../components/RegisterForm';
+import { motion } from 'framer-motion';
 
 export default function RegisterContainer() {
-  return (
-    <>
-      <h1 className="font-black font-poppins text-3xl text-primary text-center">
-        Crea tu cuenta en Inkari
-      </h1>
-      <p className="text-base font-poppins text-center text-secondary">
-        Unete para disfrutar de los mejores cafés y promociones exclusivas.
-      </p>
-      <RegisterForm />
+	return (
+		<motion.div
+			initial={{ opacity: 0, x: 20 }}
+			animate={{ opacity: 1, x: 0 }}
+			className="bg-card/40 backdrop-blur-md p-8 rounded-2xl border border-border/50 shadow-xl"
+		>
+			<div className="text-center mb-8">
+				<h1 className="font-black text-3xl text-primary tracking-tight">Crea tu cuenta</h1>
+				<p className="text-muted-foreground mt-2">Disfruta de beneficios exclusivos en cada taza.</p>
+			</div>
 
-      <nav className="mt-10 flex flex-col space-y-4">
-        <Link className="text-center text-gray-500" href={`/auth/login`}>
-          ¿Ya tienes cuenta?{" "}
-          <span className="text-secondary font-semibold">Iniciar Sesión</span>
-        </Link>
-      </nav>
-    </>
-  );
+			<RegisterForm />
+
+			<footer className="mt-8 pt-6 border-t border-border/50 text-center">
+				<Link className="text-sm text-muted-foreground hover:text-primary transition-colors" href="/auth/login">
+					¿Ya eres parte de Inkari?{' '}
+					<span className="text-secondary font-bold underline-offset-4 hover:underline">Inicia Sesión</span>
+				</Link>
+			</footer>
+		</motion.div>
+	);
 }
