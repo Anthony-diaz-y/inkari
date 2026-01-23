@@ -234,3 +234,34 @@
 	background: #e1ceb2;
 	border-radius: 10px;
 }
+
+.leaflet-popup-content-wrapper {
+	background-color: #f5efe5 !important; /* Fondo Crema Inkari */
+	border-radius: 16px !important;
+	box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1) !important;
+	border: 1px solid rgba(94, 62, 43, 0.1);
+}
+
+.leaflet-popup-tip {
+	background-color: #f5efe5 !important;
+}
+
+.leaflet-popup-content {
+	margin: 12px 16px !important;
+	font-family: 'Poppins', sans-serif !important;
+}
+
+@keyframes pulse-ring {
+	0% {
+		transform: scale(0.8);
+		opacity: 0.5;
+	}
+	100% {
+		transform: scale(1.2);
+		opacity: 0;
+	}
+}
+
+.pulse-location {
+	animation: pulse-ring 3s infinite;
+}

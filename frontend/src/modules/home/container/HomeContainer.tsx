@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button';
 import { Coffee, CupSoda, Star, Truck } from 'lucide-react';
 import PopularProductsSection from '../components/PopularProducts';
 import ServiceStep from '../components/ServiceStep';
+import Footer from '../components/Footer';
 
 export const HomeContainer = () => {
 	return (
@@ -110,6 +111,7 @@ export const HomeContainer = () => {
 					</div>
 				</div>
 			</section>
+			<Footer />
 		</div>
 	);
 };
