@@ -19,9 +19,20 @@ export interface ProductCustomization {
 }
 
 export interface ProductSize {
+	id?: number;
+	name?: string;
+	priceModifier?: string;
+}
+
+// Nueva interfaz para la categoría completa según tu JSON
+export interface Category {
 	id: number;
 	name: string;
-	priceModifier: string;
+	description?: string;
+	image?: string;
+	isActive: boolean;
+	createdAt: string;
+	updatedAt: string;
 }
 
 export interface PopularProduct {
@@ -29,8 +40,14 @@ export interface PopularProduct {
 	name: string;
 	description: string;
 	basePrice: string;
+	stock: number;
 	image: string;
-	category: { name: string };
+	isActive: boolean;
+	categoryId: number;
+	category: Category;
+	createdAt: string;
+	updatedAt: string;
+
 	sizes: ProductSize[];
 	customizations: ProductCustomization[];
 }

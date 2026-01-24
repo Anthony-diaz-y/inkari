@@ -16,20 +16,23 @@ interface ProductCardProps {
 
 export const ProductCard = ({ product, index }: ProductCardProps) => {
 	const [isModalOpen, setIsModalOpen] = useState(false);
-
-	// Lógica para limpiar el nombre de la categoría (e.g., "category-moca" -> "moca")
-	//! quitar despues
-	const categoryDisplayName = product.category?.name.includes('-') ? product.category.name.split('-')[1] : product.category?.name;
-
 	const addItem = useCartStore((state) => state.addItem);
 
-	const handleAddToCart = (selection: any) => {
-		const extrasIds = selection.extras
-			.map((e: any) => e.id)
-			.sort((a: number, b: number) => a - b)
-			.join('-');
+	const categoryDisplayName = product.category?.name.includes('-') ? product.category.name.split('-')[1] : product.category?.name;
 
-		const uniqueId = `${selection.productId}-${selection.size.id}${extrasIds ? '-' + extrasIds : ''}`;
+	const handleAddToCart = (selection: any) => {
+		// Generar el string de extras para el ID único
+		const extrasIds =
+			selection.extras
+				?.map((e: any) => e.id)
+				.sort((a: number, b: number) => a - b)
+				.join('-') || '';
+
+		// Tamaño, usar 'base' si no hay tamaño seleccionado
+		const sizeId = selection.size?.id || 'base';
+
+		// ID único combinando productId, sizeId y extrasIds
+		const uniqueId = `${selection.productId}-${sizeId}${extrasIds ? '-' + extrasIds : ''}`;
 
 		const cartItem: CartItem = {
 			id: uniqueId,
@@ -38,17 +41,16 @@ export const ProductCard = ({ product, index }: ProductCardProps) => {
 			image: selection.image,
 			price: selection.unitPrice,
 			quantity: selection.quantity,
-			sizeId: selection.size.id,
-			sizeName: selection.size.name,
+			sizeId: selection.size?.id,
+			sizeName: selection.size?.name,
 			customizations: selection.extras.map((e: any) => ({
 				id: e.id,
 				name: e.name,
-				priceModifier: parseFloat(e.priceModifier),
+				priceModifier: parseFloat(e.priceModifier || '0'),
 			})),
 		};
 
 		addItem(cartItem);
-
 		setIsModalOpen(false);
 	};
 
@@ -68,7 +70,7 @@ export const ProductCard = ({ product, index }: ProductCardProps) => {
 					</Badge>
 				</div>
 
-				{/* Imagen y Rating */}
+				{/* Imagen */}
 				<div className="relative mb-5 rounded-[2rem] overflow-hidden aspect-square bg-spanish/10 shrink-0">
 					<img
 						src={product.image}
@@ -82,7 +84,7 @@ export const ProductCard = ({ product, index }: ProductCardProps) => {
 					</div>
 				</div>
 
-				{/* Info del Producto */}
+				{/* Info */}
 				<div className="flex flex-col flex-1 px-2 justify-between space-y-4">
 					<div className="space-y-1.5">
 						<h3 className="font-poppins font-bold text-foreground text-xl capitalize leading-tight group-hover:text-primary transition-colors">
@@ -95,7 +97,9 @@ export const ProductCard = ({ product, index }: ProductCardProps) => {
 
 					<div className="flex items-center justify-between pt-2">
 						<div className="flex flex-col">
-							<span className="text-[10px] uppercase font-bold text-muted-foreground tracking-[0.15em]">Desde</span>
+							<span className="text-[10px] uppercase font-bold text-muted-foreground tracking-[0.15em]">
+								{product.sizes?.length > 0 ? 'Desde' : 'Precio'}
+							</span>
 							<p className="text-2xl font-black text-primary font-poppins tracking-tight">
 								<span className="text-sm font-bold mr-0.5">S/</span>
 								{parseFloat(product.basePrice).toFixed(2)}
@@ -105,9 +109,9 @@ export const ProductCard = ({ product, index }: ProductCardProps) => {
 						<Button
 							onClick={() => setIsModalOpen(true)}
 							size="icon"
-							className="rounded-2xl bg-secondary hover:bg-primary text-white h-14 w-14 shadow-lg shadow-secondary/20 hover:shadow-primary/30 transition-all duration-300 cursor-pointer group/btn active:scale-90"
+							className="rounded-2xl bg-secondary hover:bg-primary text-white h-14 w-14 shadow-lg transition-all duration-300 active:scale-90"
 						>
-							<ShoppingCart className="h-6 w-6 group-hover/btn:scale-110 transition-transform" />
+							<ShoppingCart className="h-6 w-6" />
 						</Button>
 					</div>
 				</div>

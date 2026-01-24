@@ -9,6 +9,8 @@ import { Button } from '@/components/ui/button';
 export default function PopularProductsSection() {
 	const { data: products, isLoading, isError, refetch } = usePopularProducts();
 
+	console.log({ products });
+
 	return (
 		<section id="menu" className="bg-white py-24 relative overflow-hidden">
 			{/* Fondos Decorativos */}
