@@ -4,7 +4,7 @@ import { User } from '../models';
 import { checkPassword, hashPassword } from '../utils/auth';
 import { generateJWT } from '../utils/jwt';
 import { generateToken } from '../utils/token';
-import { OAuth2Client } from 'google-auth-library';
+import https from 'https';
 
 export class AuthController {
 	static createAccount = async (req: Request, res: Response) => {
@@ -128,17 +128,66 @@ export class AuthController {
 	// Login con Google OAuth
 	static googleLogin = async (req: Request, res: Response) => {
 		const { token } = req.body;
-		const client = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
+
+		if (!token) {
+			res.status(400).json({ error: 'Token no proporcionado' });
+			return;
+		}
 
 		try {
-			// Verificar token con Google
-			const ticket = await client.verifyIdToken({
-				idToken: token,
-				audience: process.env.GOOGLE_CLIENT_ID,
+			// Obtener información del usuario desde la API de Google usando el access token
+			const userInfo = await new Promise<any>((resolve, reject) => {
+				const options = {
+					headers: {
+						Authorization: `Bearer ${token}`,
+					},
+				};
+
+				const req = https.get('https://www.googleapis.com/oauth2/v2/userinfo', options, (res) => {
+					let data = '';
+					
+					res.on('data', (chunk) => {
+						data += chunk;
+					});
+					
+					res.on('end', () => {
+						// Log para debugging
+						if (process.env.NODE_ENV === 'development') {
+							console.log('Google API Response Status:', res.statusCode);
+							console.log('Google API Response Data:', data.substring(0, 200));
+						}
+
+						if (res.statusCode && res.statusCode >= 200 && res.statusCode < 300) {
+							try {
+								const parsed = JSON.parse(data);
+								resolve(parsed);
+							} catch (parseError) {
+								reject(new Error(`Error al parsear respuesta de Google: ${parseError}`));
+							}
+						} else {
+							// Intentar parsear el error de Google
+							let errorData;
+							try {
+								errorData = JSON.parse(data);
+							} catch {
+								errorData = { message: data || `Status code: ${res.statusCode}` };
+							}
+							reject(new Error(`Error de Google API (${res.statusCode}): ${errorData.error?.message || errorData.message || 'Error desconocido'}`));
+						}
+					});
+				});
+
+				req.on('error', (error) => {
+					reject(new Error(`Error de conexión con Google: ${error.message}`));
+				});
+
+				req.setTimeout(10000, () => {
+					req.destroy();
+					reject(new Error('Timeout al conectar con Google API'));
+				});
 			});
 
-			const payload = ticket.getPayload();
-			const { email, name } = payload;
+			const { email, name } = userInfo;
 
 			if (!email) {
 				res.status(400).json({ error: 'El email es requerido' });
@@ -175,8 +224,12 @@ export class AuthController {
 
 			res.json(tokenJWT);
 		} catch (error) {
-			console.log(error);
-			res.status(401).json({ error: 'Token de Google no válido' });
+			console.error('Error en googleLogin:', error);
+			const errorMessage = error instanceof Error ? error.message : 'Error desconocido';
+			res.status(401).json({ 
+				error: 'Token de Google no válido',
+				details: process.env.NODE_ENV === 'development' ? errorMessage : undefined
+			});
 		}
 	};
 
