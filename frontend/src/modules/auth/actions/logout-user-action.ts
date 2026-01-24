@@ -1,10 +1,9 @@
 'use server';
 
-import { cookies } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 
 export async function logoutUser() {
-	const isProduction = process.env.NODE_ENV === 'production';
 	const API_URL = process.env.NEXT_PUBLIC_API_URL || 'https://api.herirt.dev/api';
 
 	try {
@@ -24,6 +23,17 @@ export async function logoutUser() {
 		console.error('Error al avisar al backend del logout:', error);
 	}
 
+	const host = (await headers()).get('host') || '';
+	let cookieDomain = undefined;
+
+	if (process.env.NODE_ENV === 'production') {
+		if (host.includes('herirt.dev')) {
+			cookieDomain = '.herirt.dev';
+		} else if (host.includes('inkari.shop')) {
+			cookieDomain = '.inkari.shop';
+		}
+	}
+
 	(await cookies()).set({
 		name: 'INKARI_TOKEN',
 		value: '',
@@ -31,7 +41,7 @@ export async function logoutUser() {
 		path: '/',
 		secure: true,
 		sameSite: 'lax',
-		...(isProduction && { domain: '.herirt.dev' }),
+		...(cookieDomain && { domain: cookieDomain }),
 	});
 
 	redirect('/auth/login');

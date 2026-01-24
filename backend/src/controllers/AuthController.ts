@@ -111,7 +111,16 @@ export class AuthController {
 
 		const token = generateJWT(user.id);
 
-		const isProduction = process.env.NODE_ENV === 'production';
+		const origin = req.get('origin') || '';
+		let cookieDomain = undefined; // Por defecto para localhost
+
+		if (process.env.NODE_ENV === 'production') {
+			if (origin.includes('herirt.dev')) {
+				cookieDomain = '.herirt.dev';
+			} else if (origin.includes('inkari.shop')) {
+				cookieDomain = '.inkari.shop';
+			}
+		}
 
 		res.cookie('INKARI_TOKEN', token, {
 			httpOnly: true,
@@ -119,7 +128,7 @@ export class AuthController {
 			sameSite: 'lax',
 			maxAge: 7 * 24 * 60 * 60 * 1000,
 			path: '/',
-			...(isProduction && { domain: '.herirt.dev' }),
+			...(cookieDomain && { domain: cookieDomain }),
 		});
 
 		res.json(token);
@@ -145,11 +154,11 @@ export class AuthController {
 
 				const req = https.get('https://www.googleapis.com/oauth2/v2/userinfo', options, (res) => {
 					let data = '';
-					
+
 					res.on('data', (chunk) => {
 						data += chunk;
 					});
-					
+
 					res.on('end', () => {
 						// Log para debugging
 						if (process.env.NODE_ENV === 'development') {
@@ -172,7 +181,11 @@ export class AuthController {
 							} catch {
 								errorData = { message: data || `Status code: ${res.statusCode}` };
 							}
-							reject(new Error(`Error de Google API (${res.statusCode}): ${errorData.error?.message || errorData.message || 'Error desconocido'}`));
+							reject(
+								new Error(
+									`Error de Google API (${res.statusCode}): ${errorData.error?.message || errorData.message || 'Error desconocido'}`,
+								),
+							);
 						}
 					});
 				});
@@ -211,7 +224,16 @@ export class AuthController {
 			// Generar y retornar JWT
 			const tokenJWT = generateJWT(user.id);
 
-			const isProduction = process.env.NODE_ENV === 'production';
+			const origin = req.get('origin') || '';
+			let cookieDomain = undefined; // Por defecto para localhost
+
+			if (process.env.NODE_ENV === 'production') {
+				if (origin.includes('herirt.dev')) {
+					cookieDomain = '.herirt.dev';
+				} else if (origin.includes('inkari.shop')) {
+					cookieDomain = '.inkari.shop';
+				}
+			}
 
 			res.cookie('INKARI_TOKEN', tokenJWT, {
 				httpOnly: true,
@@ -219,16 +241,16 @@ export class AuthController {
 				sameSite: 'lax',
 				maxAge: 7 * 24 * 60 * 60 * 1000,
 				path: '/',
-				...(isProduction && { domain: '.herirt.dev' }),
+				...(cookieDomain && { domain: cookieDomain }),
 			});
 
 			res.json(tokenJWT);
 		} catch (error) {
 			console.error('Error en googleLogin:', error);
 			const errorMessage = error instanceof Error ? error.message : 'Error desconocido';
-			res.status(401).json({ 
+			res.status(401).json({
 				error: 'Token de Google no válido',
-				details: process.env.NODE_ENV === 'development' ? errorMessage : undefined
+				details: process.env.NODE_ENV === 'development' ? errorMessage : undefined,
 			});
 		}
 	};
@@ -354,13 +376,22 @@ export class AuthController {
 	};
 
 	static logout = async (req: Request, res: Response) => {
-		const isProduction = process.env.NODE_ENV === 'production';
+		const origin = req.get('origin') || '';
+		let cookieDomain = undefined; // Por defecto para localhost
+
+		if (process.env.NODE_ENV === 'production') {
+			if (origin.includes('herirt.dev')) {
+				cookieDomain = '.herirt.dev';
+			} else if (origin.includes('inkari.shop')) {
+				cookieDomain = '.inkari.shop';
+			}
+		}
 
 		res.clearCookie('INKARI_TOKEN', {
 			path: '/',
 			secure: true,
 			sameSite: 'lax',
-			...(isProduction && { domain: '.herirt.dev' }),
+			...(cookieDomain && { domain: cookieDomain }),
 		});
 
 		res.json({ message: 'Sesión cerrada correctamente' });

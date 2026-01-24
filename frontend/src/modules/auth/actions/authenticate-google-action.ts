@@ -1,6 +1,6 @@
 'use server';
 
-import { cookies } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api';
 
@@ -26,8 +26,16 @@ export async function authenticateWithGoogle(token: string) {
 
 		const jwtToken = await req.json();
 
-		// Establecer cookie de sesión
-		const isProduction = process.env.NODE_ENV === 'production';
+		const host = (await headers()).get('host') || '';
+		let cookieDomain = undefined;
+
+		if (process.env.NODE_ENV === 'production') {
+			if (host.includes('herirt.dev')) {
+				cookieDomain = '.herirt.dev';
+			} else if (host.includes('inkari.shop')) {
+				cookieDomain = '.inkari.shop';
+			}
+		}
 
 		(await cookies()).set({
 			name: 'INKARI_TOKEN',
@@ -37,7 +45,7 @@ export async function authenticateWithGoogle(token: string) {
 			sameSite: 'lax',
 			path: '/',
 			// Solo aplicamos el dominio en producción
-			...(isProduction && { domain: '.herirt.dev' }),
+			...(cookieDomain && { domain: cookieDomain }),
 		});
 
 		return {
