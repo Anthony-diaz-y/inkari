@@ -18,6 +18,9 @@ router.get('/products', PublicController.getAllProducts);
 // GET /api/products/popular (productos populares)
 router.get('/products/popular', PublicController.getPopularProducts);
 
+//GET /api/categories (todas las categorías activas)
+router.get('/categories', PublicController.getAllCategories);
+
 // GET /api/products/:id (detalle de producto)
 router.get(
   '/products/:id',

@@ -105,6 +105,14 @@ router.delete(
   CustomizationController.deleteCustomizationCategory
 );
 
+// PATCH /api/admin/customizations/categories/:id/toggle-status
+router.patch(
+  '/categories/:id/toggle-status',
+  param('id').isInt().withMessage('ID inválido'),
+  handleInputErrors,
+  CustomizationController.toggleCustomizationCategoryStatus
+);
+
 // ===== OPCIONES DE PERSONALIZACIÓN =====
 
 // GET /api/admin/customizations/categories/:categoryId/options
@@ -174,6 +182,14 @@ router.delete(
   param('id').isInt().withMessage('ID inválido'),
   handleInputErrors,
   CustomizationController.deleteCustomizationOption
+);
+
+// PATCH /api/admin/customizations/options/:id/toggle-status
+router.patch(
+  '/options/:id/toggle-status',
+  param('id').isInt().withMessage('ID inválido'),
+  handleInputErrors,
+  CustomizationController.toggleCustomizationOptionStatus
 );
 
 

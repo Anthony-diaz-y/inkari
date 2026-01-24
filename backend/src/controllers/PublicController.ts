@@ -288,4 +288,17 @@ export class PublicController {
       res.status(500).json({ error: 'Error al obtener productos populares' });
     }
   };
+  static getAllCategories = async (req: Request, res: Response) => {
+		try {
+			const categories = await Category.findAll({
+				where: { isActive: true },
+				attributes: ['id', 'name', 'description', 'image'],
+				order: [['name', 'ASC']],
+			});
+			res.json(categories);
+		} catch (error) {
+			console.error(error);
+			res.status(500).json({ error: 'Error al obtener categorías' });
+		}
+	};
 }
