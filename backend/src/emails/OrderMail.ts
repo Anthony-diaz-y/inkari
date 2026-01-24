@@ -52,7 +52,7 @@ export class EmailService {
 						}
 
             <div style="text-align: center; margin-top: 30px;">
-              <a href="https://app.${MAIL_DOMAIN}/dashboard" style="background-color: #5d4037; color: white; padding: 15px 25px; text-decoration: none; border-radius: 5px; font-weight: bold; display: inline-block;">Ver mi pedido</a>
+              <a href="https://app.${MAIL_DOMAIN}/client/orders" style="background-color: #5d4037; color: white; padding: 15px 25px; text-decoration: none; border-radius: 5px; font-weight: bold; display: inline-block;">Ver mi pedido</a>
             </div>
           </div>
 

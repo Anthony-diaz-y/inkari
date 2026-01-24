@@ -17,7 +17,7 @@ import adminRouter from './routes/admin';
 import clientRouter from './routes/clientRouter';
 import paymentRouter from './routes/paymentRouter';
 import uploadRouter from './routes/uploadRouter';
-import customizationPublicRouter from './routes/customizationRouter'; 
+import customizationPublicRouter from './routes/customizationRouter';
 
 // Webhook Controller
 import { handleStripeWebhook } from './controllers/WebhookController';
@@ -45,16 +45,28 @@ app.post('/api/webhook', express.raw({ type: '*/*' }), handleStripeWebhook);
 
 const corsOptions = {
 	origin: function (origin, callback) {
-		// Permitir si el origen coincide con tu variable o si es local
-		const staticWhitelist = ['https://herirt.dev', 'http://localhost:3000'];
-		const dynamicDomainRegex = /^https?:\/\/([a-z0-9]+[.])*herirt\.dev\/?$/;
-		if (!origin || staticWhitelist.includes(origin) || dynamicDomainRegex.test(origin)) {
+		// Whitelist estática para mayor velocidad en dominios principales
+		const staticWhitelist = [
+			'https://herirt.dev',
+			'https://www.herirt.dev',
+			'https://inkari.shop',
+			'https://www.inkari.shop',
+			'http://localhost:3000',
+		];
+
+		// Regex para capturar subdominios dinámicos (ej: dev.inkari.shop)
+		const dynamicInkari = /^https?:\/\/([a-z0-9-]+\.)*inkari\.shop$/;
+		const dynamicHerir = /^https?:\/\/([a-z0-9-]+\.)*herirt\.dev$/;
+
+		// Validación: agregamos la segunda regex a la condición
+		if (!origin || staticWhitelist.includes(origin) || dynamicInkari.test(origin) || dynamicHerir.test(origin)) {
 			callback(null, true);
 		} else {
+			console.log('CORS bloqueado para el origen:', origin); // Útil para debug
 			callback(new Error('Not allowed by CORS'));
 		}
 	},
-	credentials: true,
+	credentials: true, // Obligatorio para enviar/recibir cookies de sesión
 	methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
 	allowedHeaders: ['Content-Type', 'Authorization', 'Cookie'],
 	exposedHeaders: ['Content-Disposition'],

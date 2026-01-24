@@ -22,13 +22,15 @@ interface UserMenuProps {
 export const UserMenu = ({ user }: UserMenuProps) => {
 	const router = useRouter();
 
-	// Obtener iniciales para el fallback del avatar
 	const initials = user.name
 		.split(' ')
 		.map((n) => n[0])
 		.join('')
 		.toUpperCase()
 		.slice(0, 2);
+
+	// Definimos quiénes tienen acceso al panel administrativo
+	const hasAdminAccess = user.role === 'admin' || user.role === 'encargado';
 
 	return (
 		<DropdownMenu>
@@ -48,7 +50,8 @@ export const UserMenu = ({ user }: UserMenuProps) => {
 					<div className="flex flex-col space-y-1">
 						<p className="text-sm font-bold leading-none text-[#342419]">{user.name}</p>
 						<p className="text-[10px] leading-none text-[#857162] mt-1 uppercase tracking-wider">
-							{user.role === 'admin' ? 'Administrador' : 'Cliente Inkari'}
+							{/* Etiqueta dinámica según el rol real */}
+							{user.role === 'admin' ? 'Administrador' : user.role === 'encargado' ? 'Encargado' : 'Cliente Inkari'}
 						</p>
 					</div>
 				</DropdownMenuLabel>
@@ -63,7 +66,8 @@ export const UserMenu = ({ user }: UserMenuProps) => {
 					<span className="text-xs font-semibold">Mis Pedidos</span>
 				</DropdownMenuItem>
 
-				{user.role === 'admin' && (
+				{/* VALIDACIÓN DE PANEL: Solo visible para personal autorizado */}
+				{hasAdminAccess && (
 					<DropdownMenuItem
 						onClick={() => router.push('/admin/dashboard')}
 						className="cursor-pointer focus:bg-[#F2EDE3] focus:text-[#5B3C29] py-2.5 text-[#B76B39]"
