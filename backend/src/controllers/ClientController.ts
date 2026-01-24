@@ -76,15 +76,19 @@ export class ClientController {
 	// 3. HISTORIAL DE COMPRAS (GET) - Último mes
 	static getPurchaseHistory = async (req: Request, res: Response) => {
 		const { id } = req.user;
-
-		// Opcional: Recibir límite por query, por defecto traemos los últimos 20 pedidos
 		const limit = parseInt(req.query.limit as string) || 20;
 
 		try {
 			const orders = await Order.findAll({
-				where: { userId: id },
+				where: {
+					userId: id,
+					// FILTRO CLAVE: Solo mostramos órdenes que pasaron por el flujo de pago
+					// Excluimos 'pendiente' para que no vea intentos de pago fallidos
+					status: {
+						[Op.in]: ['pagado', 'error_stock', 'preparando', 'en_camino', 'entregado', 'cancelado', 'reembolsado'],
+					},
+				},
 				include: [
-					{ model: User, attributes: ['name', 'email', 'phone'] },
 					{
 						model: OrderItem,
 						as: 'items',
@@ -102,7 +106,6 @@ export class ClientController {
 				order: [['createdAt', 'DESC']],
 			});
 
-			// Transformación útil para el frontend
 			const ordersWithCount = orders.map((order) => ({
 				...order.toJSON(),
 				itemsCount: order.items.reduce((acc, item) => acc + item.quantity, 0),

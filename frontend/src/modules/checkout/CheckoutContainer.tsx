@@ -9,6 +9,7 @@ import { loadStripe } from '@stripe/stripe-js';
 import { Elements } from '@stripe/react-stripe-js';
 import { useEffect, useState } from 'react';
 import { useCartStore } from '../cart/store/cartStore';
+import { useAuthStore } from '../auth/store/authStore';
 
 const StepShipping = dynamic(() => import('./components/StepShipping').then((mod) => mod.StepShipping), {
 	ssr: false,
@@ -22,12 +23,32 @@ const StepShipping = dynamic(() => import('./components/StepShipping').then((mod
 const stripePromise = loadStripe(process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY!);
 
 export default function CheckoutContainer() {
-	const { step, formData } = useCheckoutStore();
+	const { step, formData, setStep, resetCheckout } = useCheckoutStore();
 	const { getSubtotal } = useCartStore();
+	const { isAuthenticated, isLoading, checkAuth } = useAuthStore();
+
+	// Asegurar que tenemos la info del usuario al montar
+	useEffect(() => {
+		checkAuth();
+	}, [checkAuth]);
 
 	// Hydration fix para evitar errores de servidor/cliente
 	const [mounted, setMounted] = useState(false);
 	useEffect(() => setMounted(true), []);
+
+	useEffect(() => {
+		if (!isLoading) {
+			// Solo actuamos cuando ya sabemos si hay sesión o no
+			if (!isAuthenticated) {
+				// Si NO hay sesión, limpiamos basura y regresamos al paso 1
+				if (formData.email !== '' || step > 1) {
+					console.log('Limpiando checkout por falta de sesión...');
+					resetCheckout();
+					setStep(1);
+				}
+			}
+		}
+	}, [isAuthenticated, isLoading, step, formData.email, resetCheckout, setStep]);
 
 	// 1. Calculamos el monto real para Stripe (en céntimos)
 	const subtotal = getSubtotal();

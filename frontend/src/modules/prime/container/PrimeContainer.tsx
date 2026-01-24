@@ -111,8 +111,8 @@ export const PrimeContainer = () => {
 					</p>
 
 					<div className="flex flex-col sm:flex-row gap-5 justify-center items-center">
-						<Button onClick={handlePrimeClick} className={buttonPrimary}>
-							Adquiere tu prime
+						<Button disabled onClick={handlePrimeClick} className={buttonPrimary}>
+							Pronto disponible
 						</Button>
 					</div>
 				</div>
@@ -227,7 +227,9 @@ export const PrimeContainer = () => {
 						<p className="flex items-center text-gray-600 mb-10 justify-center md:justify-start text-xl ">
 							{tiers.find((t) => t.id === activeTier)?.reward}
 						</p>
-						<Button className={buttonPrimary}>Ver detalles del canje</Button>
+						<Button className={buttonPrimary} disabled>
+							Ver detalles del canje
+						</Button>
 					</div>
 				</div>
 			</section>

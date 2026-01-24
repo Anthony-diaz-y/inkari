@@ -14,7 +14,7 @@ const schema = z.object({
 });
 
 export function StepInfo() {
-	const { setStep, updateFormData, formData } = useCheckoutStore();
+	const { setStep, updateFormData, formData, resetCheckout } = useCheckoutStore();
 	const { user, isAuthenticated, checkAuth, isLoading } = useAuthStore();
 
 	const {
@@ -27,12 +27,12 @@ export function StepInfo() {
 		defaultValues: formData,
 	});
 
-	// 1. Asegurar que tenemos la info del usuario al montar
+	// Asegurar que tenemos la info del usuario al montar
 	useEffect(() => {
 		checkAuth();
 	}, [checkAuth]);
 
-	// 2. Sincronizar datos del usuario con el formulario
+	// Sincronizar datos del usuario con el formulario
 	useEffect(() => {
 		if (isAuthenticated && user) {
 			reset({
@@ -42,6 +42,25 @@ export function StepInfo() {
 			});
 		}
 	}, [isAuthenticated, user, reset, formData.phone]);
+
+	useEffect(() => {
+		// Si el usuario se desloguea, limpiamos los campos del formulario de React Hook Form
+		if (!isLoading && !isAuthenticated) {
+			reset({
+				name: '',
+				email: '',
+				phone: '',
+			});
+		}
+	}, [isAuthenticated, isLoading, reset]);
+
+	useEffect(() => {
+		// Si el usuario se desloga, limpiar el formulario
+		if (!isLoading && !isAuthenticated && formData.email !== '') {
+			resetCheckout();
+			reset({ email: '', phone: '', name: '' });
+		}
+	}, [isAuthenticated, isLoading, resetCheckout, reset]);
 
 	const onSubmit = (data: any) => {
 		updateFormData(data);

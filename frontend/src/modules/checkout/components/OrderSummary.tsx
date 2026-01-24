@@ -70,8 +70,6 @@ export function OrderSummary() {
 		setAppliedDiscount(0);
 	};
 
-	const finalTotal = subtotal - appliedDiscount;
-
 	if (!mounted) return null;
 
 	return (

@@ -63,6 +63,7 @@ export function StepPayment() {
 					...(token && { Authorization: `Bearer ${token}` }),
 				},
 				body: JSON.stringify(checkoutBody),
+				credentials: 'include',
 			});
 
 			const data = await response.json();
