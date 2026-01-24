@@ -125,7 +125,7 @@ static getActiveProductCustomizations = async (req: Request, res: Response) => {
   // ===== CATEGORÍAS DE PERSONALIZACIÓN =====
 
   /**
-   * Obtener todas las categorías de personalización
+   * Obtener todas las categorías de personalización (ADMIN - incluye activas e inactivas)
    * GET /api/admin/customizations/categories
    */
   static getAllCustomizationCategories = async (req: Request, res: Response) => {
@@ -135,24 +135,27 @@ static getActiveProductCustomizations = async (req: Request, res: Response) => {
           {
             model: CustomizationOption,
             as: 'options',
-            where: { isActive: true },
             required: false,
           },
         ],
         order: [
+          ['isActive', 'DESC'], // Activas primero
           ['sortOrder', 'ASC'],
           ['createdAt', 'DESC'],
           [{ model: CustomizationOption, as: 'options' }, 'sortOrder', 'ASC'],
         ],
       });
 
-      // Agregar conteo de opciones activas
+      // Agregar conteo de opciones activas e inactivas
       const categoriesWithStats = categories.map((cat) => {
         const json = cat.toJSON() as any;
+        const activeCount = json.options?.filter((opt: any) => opt.isActive).length || 0;
+        const inactiveCount = (json.options?.length || 0) - activeCount;
         return {
           ...json,
           optionsCount: json.options?.length || 0,
-          activeOptionsCount: json.options?.filter((opt: any) => opt.isActive).length || 0,
+          activeOptionsCount: activeCount,
+          inactiveOptionsCount: inactiveCount,
         };
       });
 
@@ -313,7 +316,7 @@ static getActiveProductCustomizations = async (req: Request, res: Response) => {
   };
 
   /**
-   * Eliminar categoría de personalización (soft delete)
+   * Eliminar categoría de personalización (soft delete - solo desactiva)
    * DELETE /api/admin/customizations/categories/:id
    */
   static deleteCustomizationCategory = async (req: Request, res: Response) => {
@@ -338,32 +341,74 @@ static getActiveProductCustomizations = async (req: Request, res: Response) => {
       const productCount = category.productCustomizations?.length || 0;
       if (productCount > 0) {
         res.status(400).json({
-          error: `No se puede eliminar. Esta categoría está siendo usada por ${productCount} producto(s)`,
+          error: `No se puede eliminar. Esta categoría está siendo usada por ${productCount} producto(s). Desvincula primero.`,
+          productCount,
         });
         return;
       }
 
-      // Soft delete
+      // Soft delete - desactivar
       category.isActive = false;
       await category.save();
 
-      // await logActivity(
-      //   'CATEGORIA_PERSONALIZACIÓN_ELIMINADA',
-      //   `Categoría desactivada: ${category.name}`,
-      //   req.user?.id
-      // );
-
-      res.json({ message: 'Categoría desactivada' });
+      res.json({ message: 'Categoría desactivada', category });
     } catch (error) {
       console.error('Error en deleteCustomizationCategory:', error);
       res.status(500).json({ error: 'Error al eliminar categoría' });
     }
   };
 
+  /**
+   * Desactivar/Reactivar categoría de personalización
+   * PATCH /api/admin/customizations/categories/:id/toggle-status
+   */
+  static toggleCustomizationCategoryStatus = async (req: Request, res: Response) => {
+    const { id } = req.params;
+
+    try {
+      const category = await CustomizationCategory.findByPk(id, {
+        include: [
+          {
+            model: ProductCustomization,
+            as: 'productCustomizations',
+          },
+        ],
+      });
+
+      if (!category) {
+        res.status(404).json({ error: 'Categoría no encontrada' });
+        return;
+      }
+
+      // Si está activa y queremos desactivarla, verificar que no esté siendo usada
+      if (category.isActive) {
+        const productCount = category.productCustomizations?.length || 0;
+        if (productCount > 0) {
+          res.status(400).json({
+            error: `No se puede desactivar. Esta categoría está siendo usada por ${productCount} producto(s).`,
+            productCount,
+          });
+          return;
+        }
+      }
+
+      category.isActive = !category.isActive;
+      await category.save();
+
+      res.json({
+        message: `Categoría ${category.isActive ? 'activada' : 'desactivada'}`,
+        category,
+      });
+    } catch (error) {
+      console.error('Error en toggleCustomizationCategoryStatus:', error);
+      res.status(500).json({ error: 'Error al cambiar estado de categoría' });
+    }
+  };
+
   // ===== OPCIONES DE PERSONALIZACIÓN =====
 
   /**
-   * Obtener opciones de una categoría
+   * Obtener opciones de una categoría (ADMIN - activas e inactivas)
    * GET /api/admin/customizations/categories/:categoryId/options
    */
   static getOptionsByCategory = async (req: Request, res: Response) => {
@@ -374,7 +419,10 @@ static getActiveProductCustomizations = async (req: Request, res: Response) => {
         where: {
           categoryId: categoryId,
         },
-        order: [['sortOrder', 'ASC']],
+        order: [
+          ['isActive', 'DESC'], // Activas primero
+          ['sortOrder', 'ASC'],
+        ],
       });
 
       // Agregar información de si es "Incluido"
@@ -507,7 +555,7 @@ static getActiveProductCustomizations = async (req: Request, res: Response) => {
   };
 
   /**
-   * Eliminar opción de personalización (soft delete)
+   * Eliminar opción de personalización (soft delete - solo desactiva)
    * DELETE /api/admin/customizations/options/:id
    */
   static deleteCustomizationOption = async (req: Request, res: Response) => {
@@ -521,20 +569,52 @@ static getActiveProductCustomizations = async (req: Request, res: Response) => {
         return;
       }
 
-      // Soft delete
+      // Soft delete - desactivar
       option.isActive = false;
       await option.save();
 
-      // await logActivity(
-      //   'OPCION_PERSONALIZACIÓN_ELIMINADA',
-      //   `Opción desactivada: ${option.name}`,
-      //   req.user?.id
-      // );
-
-      res.json({ message: 'Opción desactivada' });
+      res.json({ message: 'Opción desactivada', option });
     } catch (error) {
       console.error('Error en deleteCustomizationOption:', error);
       res.status(500).json({ error: 'Error al eliminar opción' });
+    }
+  };
+
+  /**
+   * Desactivar/Reactivar opción de personalización
+   * PATCH /api/admin/customizations/options/:id/toggle-status
+   */
+  static toggleCustomizationOptionStatus = async (req: Request, res: Response) => {
+    const { id } = req.params;
+
+    try {
+      const option = await CustomizationOption.findByPk(id);
+
+      if (!option) {
+        res.status(404).json({ error: 'Opción no encontrada' });
+        return;
+      }
+
+      option.isActive = !option.isActive;
+      await option.save();
+
+      const json = option.toJSON() as any;
+      const response = {
+        message: `Opción ${option.isActive ? 'activada' : 'desactivada'}`,
+        option: {
+          ...json,
+          isIncluded: Number(option.priceModifier) === 0,
+          displayPrice:
+            Number(option.priceModifier) === 0
+              ? 'Incluido'
+              : `+S/ ${Number(option.priceModifier).toFixed(2)}`,
+        },
+      };
+
+      res.json(response);
+    } catch (error) {
+      console.error('Error en toggleCustomizationOptionStatus:', error);
+      res.status(500).json({ error: 'Error al cambiar estado de opción' });
     }
   };
 

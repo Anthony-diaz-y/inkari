@@ -4,10 +4,10 @@ const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api';
 export const menuService = {
   /**
    * Obtiene todas las categorías activas desde el backend
-   * Endpoint: GET /api/client/categories
+   * Endpoint: GET /api/public/categories
    */
   getCategories: async () => {
-    const response = await fetch(`${API_URL}/client/categories`, {
+    const response = await fetch(`${API_URL}/public/categories`, {
       credentials: 'include',
     });
     
@@ -20,13 +20,13 @@ export const menuService = {
 
   /**
    * Obtiene productos activos, opcionalmente filtrados por categoría
-   * Endpoint: GET /api/client/products?categoryId={id}
+   * Endpoint: GET /api/public/products?categoryId={id}
    * @param categoryId - ID de la categoría (opcional)
    */
   getProducts: async (categoryId?: number | string) => {
     const url = categoryId 
-      ? `${API_URL}/client/products?categoryId=${categoryId}`
-      : `${API_URL}/client/products`;
+      ? `${API_URL}/public/products?categoryId=${categoryId}`
+      : `${API_URL}/public/products`;
     
     const response = await fetch(url, {
       credentials: 'include',
@@ -41,11 +41,11 @@ export const menuService = {
 
   /**
    * Obtiene el detalle completo de un producto incluyendo personalizaciones
-   * Endpoint: GET /api/client/products/:id
+   * Endpoint: GET /api/public/products/:id
    * @param productId - ID del producto
    */
   getProductById: async (productId: number | string) => {
-    const response = await fetch(`${API_URL}/client/products/${productId}`, {
+    const response = await fetch(`${API_URL}/public/products/${productId}`, {
       credentials: 'include',
     });
     
@@ -58,10 +58,10 @@ export const menuService = {
 
   /**
    * Obtiene los productos más vendidos
-   * Endpoint: GET /api/client/products/popular
+   * Endpoint: GET /api/public/products/popular
    */
   getPopularProducts: async () => {
-    const response = await fetch(`${API_URL}/client/products/popular`, {
+    const response = await fetch(`${API_URL}/public/products/popular`, {
       credentials: 'include',
     });
     
