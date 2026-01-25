@@ -6,6 +6,7 @@ import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { useCheckoutStore } from '../store/checkoutStore';
+import { InkariLoading } from '@/shared/ui/InkariLoading';
 
 const schema = z.object({
 	email: z.string().email('Email inválido'),
@@ -68,7 +69,11 @@ export function StepInfo() {
 	};
 
 	if (isLoading)
-		return <div className="p-10 text-center font-poppins text-primary animate-pulse">Cargando tus datos de Inkari...</div>;
+		return (
+			<div className="min-h-[60vh] flex items-center justify-center">
+				<InkariLoading />
+			</div>
+		);
 
 	return (
 		<form

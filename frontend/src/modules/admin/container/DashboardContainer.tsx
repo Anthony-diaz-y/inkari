@@ -16,6 +16,7 @@ import { useDashboardStats } from '../hooks/Dashboard/useDashboardStats';
 import { useReportDownload } from '../hooks/Dashboard/useReportDownload';
 import { DashboardSkeleton } from '../components/Skeletons/DashboardSkeleton';
 import { TopBarProgress } from '../components/Dashboard/TopBarProgress';
+import { InkariLoading } from '@/shared/ui/InkariLoading';
 
 const containerVariants = {
 	hidden: { opacity: 0 },
@@ -112,7 +113,11 @@ export const DashboardContainer = () => {
 				</motion.div>
 
 				<div className="flex items-center gap-4">
-					{isLoading && <Loader2 className="animate-spin text-[#B76B39] h-5 w-5" />}
+					{isLoading && (
+						<div className="min-h-[60vh] flex items-center justify-center">
+							<InkariLoading />
+						</div>
+					)}
 
 					<motion.button
 						variants={itemVariants}

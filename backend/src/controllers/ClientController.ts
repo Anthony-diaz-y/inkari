@@ -8,23 +8,20 @@ const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!);
 export class ClientController {
 	// 1. OBTENER PERFIL (GET)
 	static getProfile = async (req: Request, res: Response) => {
-		// req.user ya viene del middleware authenticate
 		const { id } = req.user;
 
 		try {
 			const user = await User.findByPk(id, {
-				attributes: ['name', 'email', 'dni', 'phone', 'address'], // Solo lo que quieres mostrar
+				attributes: ['name', 'email', 'dni', 'phone', 'address', 'karis', 'isPrime', 'primeValidUntil', 'subscriptionStatus'],
 			});
 
 			if (!user) {
-				res.status(404).json({ error: 'Usuario no encontrado' });
-				return;
+				return res.status(404).json({ error: 'Usuario no encontrado' });
 			}
 
 			res.json(user);
 		} catch (error) {
-			console.error(error);
-			res.status(500).json({ error: 'Hubo un error al obtener el perfil' });
+			res.status(500).json({ error: 'Error al obtener el perfil' });
 		}
 	};
 

@@ -1,22 +1,23 @@
 'use client';
 
-import { toast } from 'react-toastify';
-import { authenticate } from '../actions/authenticate-user-action';
 import { Button } from '@/components/ui/button';
 import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field';
-import { Controller, useForm } from 'react-hook-form';
 import { Input } from '@/components/ui/input';
-import { LoginSchema } from '../schemas';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useRouter } from 'next/navigation';
+import { Coffee, Loader2, Lock, Mail } from 'lucide-react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
-import { Loader2, Mail, Lock, Coffee } from 'lucide-react';
+import { Controller, useForm } from 'react-hook-form';
+import { toast } from 'react-toastify';
 import z from 'zod';
-import Link from 'next/link';
+import { authenticate } from '../actions/authenticate-user-action';
+import { LoginSchema } from '../schemas';
 
 export default function LoginForm() {
 	const [isLoading, setIsLoading] = useState(false);
 	const router = useRouter();
+	const searchParams = useSearchParams();
+	const callbackUrl = searchParams.get('callbackUrl') || '/';
 
 	const form = useForm<z.infer<typeof LoginSchema>>({
 		resolver: zodResolver(LoginSchema),
@@ -35,7 +36,7 @@ export default function LoginForm() {
 				toast.success('Autenticación exitosa', { icon: Coffee });
 				// Mas adelante redirigir a la pagina que el usuario intento acceder antes de loguearse
 				// o al home
-				router.push('/');
+				router.push(callbackUrl);
 			} else {
 				toast.error('Credenciales inválidas');
 			}

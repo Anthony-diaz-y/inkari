@@ -12,7 +12,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { logoutUser } from '@/modules/auth/actions/logout-user-action';
 import { User } from '@/modules/auth/schemas';
-import { LayoutDashboard, LogOut, Package, Settings } from 'lucide-react';
+import { LayoutDashboard, LogOut, Package, User as UserIcon } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 
 interface UserMenuProps {
@@ -59,6 +59,16 @@ export const UserMenu = ({ user }: UserMenuProps) => {
 				<DropdownMenuSeparator className="bg-[#e1ceb2]/50" />
 
 				<DropdownMenuItem
+					onClick={() => router.push('/client/profile')}
+					className="cursor-pointer focus:bg-[#F2EDE3] focus:text-[#5B3C29] py-2.5"
+				>
+					<UserIcon className="h-4 w-4 mr-2" />
+					<span className="text-xs font-semibold">Mi Perfil</span>
+				</DropdownMenuItem>
+
+				<DropdownMenuSeparator className="bg-[#e1ceb2]/50" />
+
+				<DropdownMenuItem
 					onClick={() => router.push('/client/orders')}
 					className="cursor-pointer focus:bg-[#F2EDE3] focus:text-[#5B3C29] py-2.5"
 				>
@@ -76,11 +86,6 @@ export const UserMenu = ({ user }: UserMenuProps) => {
 						<span className="text-xs font-bold">Panel de Control</span>
 					</DropdownMenuItem>
 				)}
-
-				<DropdownMenuItem className="cursor-pointer focus:bg-[#F2EDE3] focus:text-[#5B3C29] py-2.5">
-					<Settings className="h-4 w-4 mr-2" />
-					<span className="text-xs font-semibold">Ajustes de Perfil</span>
-				</DropdownMenuItem>
 
 				<DropdownMenuSeparator className="bg-[#e1ceb2]/50" />
 

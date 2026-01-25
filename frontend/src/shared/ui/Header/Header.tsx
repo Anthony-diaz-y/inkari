@@ -3,7 +3,7 @@
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { VisuallyHidden } from '@radix-ui/react-visually-hidden';
-import { Menu, Search, ShoppingBasket } from 'lucide-react';
+import { LayoutDashboard, Menu, Package, Search, User as UserIcon, ShoppingBasket, LogOut } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -35,6 +35,7 @@ import { logoutUser } from '@/modules/auth/actions/logout-user-action';
 import { useEffect, useState } from 'react';
 import { useCartStore } from '@/modules/cart/store/cartStore';
 import { UserMenu } from './components/UserMenu';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 
 interface Props {
 	user: User | null;
@@ -42,13 +43,23 @@ interface Props {
 
 const Header = ({ user }: Props) => {
 	const router = useRouter();
-
 	const totalItems = useCartStore((state) => state.getTotalItems());
-
 	const [mounted, setMounted] = useState(false);
+
 	useEffect(() => {
 		setMounted(true);
 	}, []);
+
+	const hasAdminAccess = user?.role === 'admin' || user?.role === 'encargado';
+
+	const initials = user?.name
+		? user.name
+				.split(' ')
+				.map((n) => n[0])
+				.join('')
+				.toUpperCase()
+				.slice(0, 2)
+		: '';
 
 	return (
 		<header className={HEADER_CONTAINER}>
@@ -80,11 +91,8 @@ const Header = ({ user }: Props) => {
 							<span className={LOCATION_LABEL}>Encuentra tu tienda</span>
 						</a>
 
-						{/* Link al Carrito - Desktop */}
 						<Link href={HEADER_CONFIG.PATHS.CART} className="p-2 hover:bg-black/5 rounded-full transition-colors relative group">
 							<ShoppingBasket className="h-6 w-6 text-gray-700 group-hover:text-primary transition-colors" />
-
-							{/* Badge Dinámico */}
 							{mounted && totalItems > 0 && (
 								<span className="absolute top-0 right-0 bg-reno text-white text-[10px] font-black h-5 w-5 flex items-center justify-center rounded-full border-2 border-background animate-in zoom-in duration-300">
 									{totalItems}
@@ -113,7 +121,6 @@ const Header = ({ user }: Props) => {
 						<SheetTrigger asChild>
 							<Button size="icon" variant="ghost" className={`${MOBILE_TRIGGER} relative`}>
 								<Menu className="h-6 w-6" />
-								{/* Badge en el menú hamburguesa si hay items */}
 								{mounted && totalItems > 0 && (
 									<span className="absolute top-1 right-1 bg-reno w-2.5 h-2.5 rounded-full border border-background shadow-sm" />
 								)}
@@ -125,23 +132,36 @@ const Header = ({ user }: Props) => {
 							</VisuallyHidden>
 
 							<div className={SHEET_BODY}>
+								{user && (
+									<div className="flex items-center gap-3 mb-6 p-4 bg-[#F2EDE3] rounded-2xl">
+										<Avatar className="h-12 w-12 border-2 border-white">
+											<AvatarFallback className="bg-[#5B3C29] text-white font-bold">{initials}</AvatarFallback>
+										</Avatar>
+										<div className="flex flex-col">
+											<span className="text-sm font-bold text-[#342419] line-clamp-1">{user.name}</span>
+											<span className="text-[10px] text-[#857162] font-black uppercase tracking-widest">
+												{user.role === 'admin' ? 'Administrador' : user.role === 'encargado' ? 'Encargado' : 'Cliente Inkari'}
+											</span>
+										</div>
+									</div>
+								)}
+
 								<Link href={HEADER_CONFIG.PATHS.MENU} className={SHEET_LINK}>
 									MENÚ
+								</Link>
+								<Link href="/prime" className={SHEET_LINK}>
+									PRIME
 								</Link>
 								<Link href={HEADER_CONFIG.PATHS.STORE} className={SHEET_LINK}>
 									TIENDAS
 								</Link>
 
-								{/* Link al Carrito - Mobile */}
-								<Link href={HEADER_CONFIG.PATHS.CART} className={SHEET_LINK + ' flex items-center justify-between group'}>
+								<Link href={HEADER_CONFIG.PATHS.CART} className={SHEET_LINK + ' flex items-center justify-between'}>
 									<div className="flex items-center gap-2">
-										<ShoppingBasket className="h-5 w-5" />
-										CARRITO
+										<ShoppingBasket className="h-5 w-5" /> CARRITO
 									</div>
 									{mounted && totalItems > 0 && (
-										<span className="bg-reno text-white text-xs font-black px-2.5 py-0.5 rounded-full shadow-lg shadow-reno/20">
-											{totalItems} items
-										</span>
+										<span className="bg-reno text-white text-xs font-black px-2.5 py-0.5 rounded-full">{totalItems} items</span>
 									)}
 								</Link>
 
@@ -153,10 +173,27 @@ const Header = ({ user }: Props) => {
 								</div>
 
 								{user ? (
-									<div className="flex flex-col gap-3 mt-4 justify-center">
-										<span className={`${NAV_ITEM} text-center`}>Hola, {user.name}</span>
-										<Button variant="outline" className={LOGIN_BUTTON} onClick={() => logoutUser()}>
-											Cerrar sesión
+									<div className="flex flex-col gap-1 mt-2">
+										<Link href="/client/profile" className={SHEET_LINK + ' flex items-center gap-2'}>
+											<UserIcon className="h-5 w-5" /> MI PERFIL
+										</Link>
+
+										<Link href="/client/orders" className={SHEET_LINK + ' flex items-center gap-2'}>
+											<Package className="h-5 w-5" /> MIS PEDIDOS
+										</Link>
+
+										{hasAdminAccess && (
+											<Link href="/admin/dashboard" className={SHEET_LINK + ' flex items-center gap-2 text-[#B76B39]'}>
+												<LayoutDashboard className="h-5 w-5" /> PANEL DE CONTROL
+											</Link>
+										)}
+
+										<Button
+											variant="ghost"
+											className="mt-4 justify-start text-red-600 font-bold gap-2 p-0"
+											onClick={() => logoutUser()}
+										>
+											<LogOut className="h-5 w-5" /> CERRAR SESIÓN
 										</Button>
 									</div>
 								) : (
@@ -166,7 +203,9 @@ const Header = ({ user }: Props) => {
 												Iniciar sesión
 											</Button>
 										</Link>
-										<Button className={SHEET_REGISTER_BUTTON}>Regístrate</Button>
+										<Button className={SHEET_REGISTER_BUTTON} onClick={() => router.push(HEADER_CONFIG.PATHS.REGISTER)}>
+											Regístrate
+										</Button>
 									</div>
 								)}
 							</div>
