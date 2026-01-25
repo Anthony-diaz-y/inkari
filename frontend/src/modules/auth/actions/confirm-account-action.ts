@@ -15,8 +15,6 @@ export async function confirmAccount(
 	// pero lo dejamos por si usas useFormState.
 	prevState: ActionStateType,
 ) {
-	console.log('desde confirm action');
-
 	// 1. Validación de Zod
 	const confirmToken = TokenSchema.safeParse(token);
 	if (!confirmToken.success) {

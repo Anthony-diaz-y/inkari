@@ -1,63 +1,14 @@
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { Coffee, CupSoda, Star, Truck } from 'lucide-react';
+import { Coffee, CupSoda, Truck } from 'lucide-react';
+import Footer from '../components/Footer';
+import { HeroSection } from '../components/HeroSection';
 import PopularProductsSection from '../components/PopularProducts';
 import ServiceStep from '../components/ServiceStep';
-import Footer from '../components/Footer';
 
 export const HomeContainer = () => {
 	return (
 		<div className="min-h-screen bg-white">
 			{/* Hero Section */}
-			<section className="bg-about relative overflow-hidden">
-				<div className="container mx-auto px-6 py-12 md:py-20">
-					<div className="grid md:grid-cols-2 gap-12 items-center relative">
-						{/* Texto principal */}
-						<div className="relative z-10 text-center md:text-left">
-							<h1 className="text-3xl md:text-6xl font-bold text-foreground mb-6 leading-tight">
-								Disfruta tu <span className="text-[#5B3C29]">café</span>
-								<br />
-								antes de comenzar el día
-							</h1>
-							<p className="text-muted-foreground mb-8 text-base md:text-lg text-justify max-w-xl mx-auto md:mx-0">
-								Eleva tu energía, mejora tu ánimo y conecta con tus raíces cada mañana con una taza de café Inkari.
-							</p>
-							<div className="flex flex-col sm:flex-row gap-4 justify-center md:justify-start">
-								<Button className="w-full sm:w-auto border-2 border-[#5B3C29] bg-[#5B3C29] hover:bg-white text-white hover:text-black  h-13 px-8 text-base rounded-full shadow-lg  hover:scale-105 hover:shadow-xl transition-all duration-300 cursor-pointer">
-									Ordenar ahora
-								</Button>
-								<Button
-									variant="outline"
-									className="w-full sm:w-auto border-2 border-[#5B3C29] hover:bg-[#5B3C29] h-13 px-8 text-base rounded-full hover:scale-105 transition-all duration-300 cursor-pointer"
-								>
-									Ver menú
-								</Button>
-							</div>
-						</div>
-
-						{/* Imagen decorativa */}
-						<div className="relative flex items-center justify-center z-10">
-							<div className="relative w-[420px] h-[420px] group">
-								<div className="absolute inset-0 bg-accent/20 rounded-full blur-3xl opacity-50 group-hover:opacity-70 transition-opacity duration-500" />
-								<img
-									src="/hero-coffee.jpg"
-									alt="Taza de café con arte latte"
-									className="relative w-full h-full object-cover rounded-full shadow-2xl ring-8 ring-white/50 group-hover:scale-105 transition-transform duration-500"
-								/>
-								<Badge className="absolute -top-3 left-1/2 -translate-x-1/2 bg-white text-foreground border-0 px-8 py-3 shadow-xl text-lg font-bold rounded-full hover:scale-110 transition-transform duration-300 cursor-pointer">
-									Cappuccino
-								</Badge>
-								<Badge className="absolute top-1/4 -right-6 bg-gradient-to-br from-yellow-400 to-yellow-500 text-coffee-dark border-0 px-5 py-3 shadow-xl font-bold flex items-center gap-2 rounded-full hover:scale-110 transition-transform duration-300 text-xl cursor-pointer">
-									4.8 <Star className="h-5 w-5 fill-white text-white" />
-								</Badge>
-								<Badge className="absolute bottom-16 -left-6 bg-gradient-to-br from-accent to-orange-600 text-white border-0 px-8 py-3 shadow-xl text-xl font-bold rounded-full hover:scale-110 transition-transform duration-300 cursor-pointer">
-									18K
-								</Badge>
-							</div>
-						</div>
-					</div>
-				</div>
-			</section>
+			<HeroSection />
 
 			{/* Popular Products Section */}
 			<PopularProductsSection />

@@ -27,10 +27,10 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
 	useEffect(() => {
 		if (isReady && !isLoading && !isAuthenticated) {
 			// Capturamos a dónde quería ir el usuario
-			const callbackUrl = encodeURIComponent(pathname);
+			const redirect = encodeURIComponent(pathname);
 
 			// Lo mandamos al login con la ruta de retorno
-			router.replace(`/auth/login?callbackUrl=${callbackUrl}`);
+			router.replace(`/auth/login?redirect=${redirect}`);
 		}
 	}, [isReady, isLoading, isAuthenticated, router, pathname]);
 

@@ -5,11 +5,11 @@ import { ArrowRight, Coffee, Sparkles, RefreshCcw, AlertCircle } from 'lucide-re
 import { usePopularProducts } from '../hooks/useProducts';
 import { ProductCard } from './ProductCard';
 import { Button } from '@/components/ui/button';
+import { useRouter } from 'next/navigation';
 
 export default function PopularProductsSection() {
 	const { data: products, isLoading, isError, refetch } = usePopularProducts();
-
-	console.log({ products });
+	const router = useRouter();
 
 	return (
 		<section id="menu" className="bg-white py-24 relative overflow-hidden">
@@ -107,7 +107,10 @@ export default function PopularProductsSection() {
 				{/* Footer de la sección - Solo se muestra si NO hay error */}
 				{!isError && !isLoading && (
 					<motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} className="mt-20 text-center">
-						<button className="group relative inline-flex items-center gap-3 text-lg font-bold text-primary transition-all hover:text-secondary">
+						<button
+							onClick={() => router.push(`/ecommerce/menu`)}
+							className="group relative inline-flex items-center gap-3 text-lg font-bold text-primary transition-all hover:text-secondary"
+						>
 							<span>Explorar menú completo</span>
 							<div className="p-2 bg-primary group-hover:bg-secondary text-white rounded-full group-hover:translate-x-2 transition-all shadow-lg">
 								<ArrowRight size={20} />

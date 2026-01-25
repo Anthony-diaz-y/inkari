@@ -39,22 +39,19 @@ export const PrimeContainer = () => {
 	};
 
 	const handlePrimeClick = () => {
-		// 1. Validar si hay sesión
-		console.log({ user, token, isAuthenticated });
-
 		if (!token || !user) {
 			toast.info('Para ser Prime, primero debes ser parte de la familia Inkari o loguearte.');
 			// router.push('/auth/login?redirect=/prime'); // Redirigimos al registro
 			return;
 		}
 
-		// 2. Validar si ya es Prime (Opcional pero recomendado)
+		// Validar si ya es Prime
 		if (user.isPrime) {
 			toast.success('¡Ya eres un miembro Prime! Disfruta tus beneficios.');
 			return;
 		}
 
-		// 3. Si está logueado y no es prime, abrimos el modal de pago
+		// Si está logueado y no es prime, abrimos el modal de pago
 		setIsPayModalOpen(true);
 	};
 
@@ -72,8 +69,6 @@ export const PrimeContainer = () => {
 
 	const buttonPrimary =
 		'bg-[#5B3C29] text-white border-2 border-[#5B3C29] rounded-full h-14 px-10 text-lg font-bold shadow-lg hover:bg-white hover:text-black transition-all duration-300 cursor-pointer';
-	const buttonOutline =
-		'bg-transparent text-[#5B3C29] border-2 border-[#5B3C29] rounded-full h-14 px-10 text-lg font-bold hover:bg-[#5B3C29] hover:text-white transition-all duration-300 cursor-pointer';
 
 	return (
 		<div className="bg-[#F9F5F1] min-h-screen font-sans selection:bg-[#5B3C29] selection:text-white pb-20 overflow-hidden">

@@ -42,7 +42,6 @@ export default function CheckoutContainer() {
 			if (!isAuthenticated) {
 				// Si NO hay sesión, limpiamos basura y regresamos al paso 1
 				if (formData.email !== '' || step > 1) {
-					console.log('Limpiando checkout por falta de sesión...');
 					resetCheckout();
 					setStep(1);
 				}

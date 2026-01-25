@@ -17,7 +17,7 @@ export default function LoginForm() {
 	const [isLoading, setIsLoading] = useState(false);
 	const router = useRouter();
 	const searchParams = useSearchParams();
-	const callbackUrl = searchParams.get('callbackUrl') || '/';
+	const redirect = searchParams.get('redirect') || '/';
 
 	const form = useForm<z.infer<typeof LoginSchema>>({
 		resolver: zodResolver(LoginSchema),
@@ -36,7 +36,7 @@ export default function LoginForm() {
 				toast.success('Autenticación exitosa', { icon: Coffee });
 				// Mas adelante redirigir a la pagina que el usuario intento acceder antes de loguearse
 				// o al home
-				router.push(callbackUrl);
+				router.push(redirect);
 			} else {
 				toast.error('Credenciales inválidas');
 			}
