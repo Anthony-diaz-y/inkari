@@ -41,7 +41,7 @@ export const PrimeContainer = () => {
 	const handlePrimeClick = () => {
 		if (!token || !user) {
 			toast.info('Para ser Prime, primero debes ser parte de la familia Inkari o loguearte.');
-			// router.push('/auth/login?redirect=/prime'); // Redirigimos al registro
+			
 			return;
 		}
 
@@ -95,8 +95,8 @@ export const PrimeContainer = () => {
 				</div>
 
 				<div className="mx-auto relative z-10">
-					<h2 className="text-5xl font-bold mb-3 leading-[1] tracking-tighter">
-						Descubre la experiencia <span className="text-accent">Inkari Prime</span>
+					<h2 className="text-5xl md:text-6xl font-black text-primary mb-6 tracking-tight">
+						Descubre la experiencia <span className="text-secondary italic">Inkari Prime</span>
 					</h2>
 
 					<p className="text-lg max-w-3xl mx-auto md:text-2xl mb-8">

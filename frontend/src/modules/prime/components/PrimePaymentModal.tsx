@@ -60,7 +60,7 @@ export const PrimePaymentModal = ({ isOpen, onClose }: Props) => {
 					</div>
 				</div>
 
-				{/* Tu componente de pago inyectado aquí */}
+				
 				<div className="p-1">
 					{clientSecret ? (
 						// ENVOLVEMOS AQUÍ CON EL SECRETO YA LISTO

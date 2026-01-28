@@ -14,11 +14,25 @@ export interface Store {
 }
 
 export const stores: Store[] = [
-  {
+   {
     id: 1,
+    name: "CAFÉ INKARI CENTRO",
+    address: "Jirón de la Unión 498, Lima 15001",
+    image: "/inkari-centro.jpg", 
+    mapUrl: "https://maps.app.goo.gl/DuDDPp3CfNEDGoew8",
+    schedule: [
+      { day: "Lunes - Sábado", hours: "7:30 am – 10:00 pm" },
+      { day: "Domingo", hours: "8:00 am – 10:00 pm" },
+    ],
+    coordinates: { lat: -12.046909002226878, lng: -77.0319108182273 },
+    
+  },
+
+  {
+    id: 2,
     name: "CAFÉ INKARI SAN ISIDRO",
     address: "C. Las Orquídeas 535, San Isidro 15046",
-    image: "/inkari-san-isidro.jpg",
+    image: "/inkari-sanisidro.jpg",
     mapUrl: "https://maps.app.goo.gl/HPpxchP9zGPLyFvt8",
     schedule: [
       { day: "Lunes - Sábado", hours: "07:00 am – 10:30 pm" },
@@ -28,7 +42,7 @@ export const stores: Store[] = [
      
   },
   {
-    id: 2,
+    id: 3,
     name: "CAFÉ INKARI MIRAFLORES",
     address: "Calle Gral. Justiniano Borgoño 647, Miraflores 15074",
     image: "/inkari-miraflores.jpg",
@@ -41,7 +55,7 @@ export const stores: Store[] = [
      
   },
   {
-    id: 3,
+    id: 4,
     name: "CAFÉ INKARI BARRANCO",
     address: "Av. Pedro de Osma 102, Barranco 15063",
     image: "/inkari-barranco.jpg", 
@@ -55,7 +69,7 @@ export const stores: Store[] = [
   },
   
   {
-    id: 4,
+    id: 5,
     name: "CAFÉ INKARI SJL",
     address: "Av. Lurigancho Cdra. 9, San Juan de Lurigancho 15427",
     image: "/inkari-sjl.jpg", 
@@ -67,7 +81,7 @@ export const stores: Store[] = [
     
   },
   {
-    id: 5,
+    id: 6,
     name: "CAFÉ INKARI COMAS",
     address: "Av. Los Ángeles 528, Comas 15314",
     image: "/inkari-comas.jpg", 
@@ -79,7 +93,7 @@ export const stores: Store[] = [
     
   },
   {
-    id: 6,
+    id: 7,
     name: "CAFÉ INKARI CALLAO",
     address: "Av. Colonial 3866, Callao 07001",
     image: "/inkari-callao.jpg", 
@@ -91,7 +105,7 @@ export const stores: Store[] = [
     
   },
   {
-    id: 7,
+    id: 8,
     name: "CAFÉ INKARI CHORRILLOS",
     address: "Prolongación, Chorrillos 15064",
     image: "/inkari-chorrillos.jpg", 
@@ -103,4 +117,5 @@ export const stores: Store[] = [
     coordinates: { lat: -12.179373262255913, lng: -77.00961031276242 },
     
   },
+ 
 ];
