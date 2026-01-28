@@ -2,7 +2,7 @@ import React from "react";
 
 /**
  * Tarjeta de Beneficio Individual de Inkari Prime
- * Diseñada para transmitir una experiencia premium con bordes suaves y sombras elegantes.
+ 
  */
 export function BenefitCard({ title, description, icon }: { title: string, description: string, icon: React.ReactNode }) {
   return (
@@ -20,7 +20,7 @@ export function BenefitCard({ title, description, icon }: { title: string, descr
 
 /**
  * Paso del proceso (1, 2, 3)
- * Mantiene la jerarquía visual y la tipografía robusta de la marca.
+
  */
 export function PrimeStep({ number, title, desc }: { number: string, title: string, desc: string }) {
   return (
@@ -36,7 +36,3 @@ export function PrimeStep({ number, title, desc }: { number: string, title: stri
   );
 }
 
-/**
- * Icono de Grano de Café Premium (Opcional)
- * Estilizado para representar la esencia de los KARIS.
- */
