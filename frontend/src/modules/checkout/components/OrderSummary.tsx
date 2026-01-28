@@ -18,8 +18,6 @@ export function OrderSummary() {
 	const [mounted, setMounted] = useState(false);
 	useEffect(() => setMounted(true), []);
 
-	const selectedStore = stores.find((s) => s.id === formData.storeId);
-
 	// Valores calculados
 	const subtotal = mounted ? getSubtotal() : 0;
 	// Usamos directamente el valor del store global para evitar inconsistencias
@@ -45,7 +43,7 @@ export function OrderSummary() {
 			if (data.valid) {
 				updateFormData({
 					couponCode: data.code,
-					couponDiscount: data.discount, // Aquí se guarda el monto del descuento
+					couponDiscount: data.discount,
 				});
 				toast.success(`Cupón aplicado correctamente`);
 			} else {
@@ -76,7 +74,7 @@ export function OrderSummary() {
 				Tu Pedido
 			</h2>
 
-			{/* Lista de Productos (Se mantiene igual) */}
+			{/* Lista de Productos */}
 			<div className="max-h-72 overflow-y-auto custom-scrollbar space-y-4 pr-2">
 				{cartItems.length > 0 ? (
 					cartItems.map((item) => (
