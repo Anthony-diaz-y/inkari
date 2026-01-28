@@ -137,7 +137,7 @@ export default function RegisterForm() {
 					control={form.control}
 					render={({ field, fieldState }) => (
 						<Field>
-							<FieldLabel>Confirmar</FieldLabel>
+							<FieldLabel>Confirmar Contraseña</FieldLabel>
 							<div className="relative">
 								<Lock className="absolute left-3 top-3 size-4 text-muted-foreground" />
 								<Input
