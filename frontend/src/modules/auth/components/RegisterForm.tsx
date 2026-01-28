@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Loader2, User, CreditCard, Phone, Mail, Lock } from 'lucide-react';
+import { Loader2, User, CreditCard, Phone, Mail, Lock, EyeOff, Eye } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field';
@@ -13,6 +13,8 @@ import { useRouter } from 'next/navigation';
 
 export default function RegisterForm() {
 	const [isLoading, setIsLoading] = useState(false);
+	const [showPassword, setShowPassword] = useState(false);
+	const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 	const form = useForm({
 		resolver: zodResolver(RegisterSchema),
 		defaultValues: { name: '', dni: '', phone: '', email: '', password: '', password_confirmation: '' },
@@ -117,7 +119,14 @@ export default function RegisterForm() {
 							<FieldLabel>Contraseña</FieldLabel>
 							<div className="relative">
 								<Lock className="absolute left-3 top-3 size-4 text-muted-foreground" />
-								<Input {...field} type="password" title="password" className="pl-10 h-11" placeholder="••••••••" />
+								<Input {...field} type={showPassword ? 'text' : 'password'} className="pl-10 pr-10 h-11" placeholder="••••••••" />
+								<button
+									type="button"
+									onClick={() => setShowPassword(!showPassword)}
+									className="absolute right-3 top-3 text-muted-foreground hover:text-primary transition-colors"
+								>
+									{showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+								</button>
 							</div>
 						</Field>
 					)}
@@ -131,7 +140,19 @@ export default function RegisterForm() {
 							<FieldLabel>Confirmar</FieldLabel>
 							<div className="relative">
 								<Lock className="absolute left-3 top-3 size-4 text-muted-foreground" />
-								<Input {...field} type="password" title="confirm" className="pl-10 h-11" placeholder="••••••••" />
+								<Input
+									{...field}
+									type={showConfirmPassword ? 'text' : 'password'}
+									className="pl-10 pr-10 h-11"
+									placeholder="••••••••"
+								/>
+								<button
+									type="button"
+									onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+									className="absolute right-3 top-3 text-muted-foreground hover:text-primary transition-colors"
+								>
+									{showConfirmPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+								</button>
 							</div>
 						</Field>
 					)}

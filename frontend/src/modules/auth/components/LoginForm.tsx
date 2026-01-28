@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Coffee, Loader2, Lock, Mail } from 'lucide-react';
+import { Coffee, Eye, EyeOff, Loader2, Lock, Mail } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
@@ -15,6 +15,8 @@ import { LoginSchema } from '../schemas';
 
 export default function LoginForm() {
 	const [isLoading, setIsLoading] = useState(false);
+	const [showPassword, setShowPassword] = useState(false);
+	const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 	const router = useRouter();
 	const searchParams = useSearchParams();
 	const redirect = searchParams.get('redirect') || '/';
@@ -76,22 +78,23 @@ export default function LoginForm() {
 					control={form.control}
 					render={({ field, fieldState }) => (
 						<Field>
-							<div className="flex justify-between items-center">
-								<FieldLabel className="text-xs font-semibold uppercase tracking-wider text-primary/70">Contraseña</FieldLabel>
-								{/* <Link href="#" className="text-xs text-secondary hover:underline">
-									¿Olvidaste tu clave?
-								</Link> */}
-							</div>
-							<div className="relative group">
-								<Lock className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground group-focus-within:text-secondary transition-colors" />
+							<FieldLabel>Confirmar</FieldLabel>
+							<div className="relative">
+								<Lock className="absolute left-3 top-3 size-4 text-muted-foreground" />
 								<Input
 									{...field}
-									type="password"
+									type={showConfirmPassword ? 'text' : 'password'}
+									className="pl-10 pr-10 h-11"
 									placeholder="••••••••"
-									className="pl-10 bg-background/50 border-border/50 focus:border-secondary transition-all h-12"
 								/>
+								<button
+									type="button"
+									onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+									className="absolute right-3 top-3 text-muted-foreground hover:text-primary transition-colors"
+								>
+									{showConfirmPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+								</button>
 							</div>
-							{fieldState.invalid && <FieldError errors={[fieldState.error]} />}
 						</Field>
 					)}
 				/>
