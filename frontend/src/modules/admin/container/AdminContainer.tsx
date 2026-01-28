@@ -70,7 +70,7 @@ export const AdminContainer = () => {
 					'flex-1 flex flex-col min-w-0',
 					// Only animate when not skipping due to navigation or initial sync
 					!skipNavTransition && !skipTransition && 'transition-all duration-300 ease-in-out',
-					isCollapsed ? 'ml-20' : 'ml-56',
+					isCollapsed ? 'ml-20' : 'ml-64',
 				)}
 			>
 				{/* Header */}
