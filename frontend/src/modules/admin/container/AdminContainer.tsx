@@ -13,6 +13,7 @@ import { DashboardContainer } from './DashboardContainer';
 import { ProfileViewPage } from '../pages/ProfileViewPage';
 import { ProfileEditPage } from '../pages/ProfileEditPage';
 import { ManageSizesWrapper } from './ManageSizesWrapper';
+import { SizesContainer } from './SizesContainer';
 import { CouponContainer } from './CouponContainer';
 import { OrdersAdminContainer } from './OrdersAdminContainer';
 import { CustomizationCategoriesContainer } from './CustomizationCategoriesContainer';
@@ -46,7 +47,7 @@ export const AdminContainer = () => {
 			case '/admin/opcionespersonalizados':
 				return <CustomizationCategoriesContainer />;
 			case '/admin/tamanos':
-				return <ManageSizesWrapper />;
+				return <SizesContainer />;
 			case '/admin/dashboard':
 				return <DashboardContainer />;
 			case '/admin/perfil':
