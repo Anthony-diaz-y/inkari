@@ -10,26 +10,24 @@ import { useCartStore } from '@/modules/cart/store/cartStore';
 
 export function OrderSummary() {
 	const { formData, updateFormData } = useCheckoutStore();
-
-	// Conexión al Carrito Global
 	const { items: cartItems, getSubtotal } = useCartStore();
 
 	const [couponInput, setCouponInput] = useState(formData.couponCode || '');
 	const [isApplying, setIsApplying] = useState(false);
-	const [appliedDiscount, setAppliedDiscount] = useState<number>(0);
 
-	// Evitar errores de hidratación
 	const [mounted, setMounted] = useState(false);
 	useEffect(() => setMounted(true), []);
 
 	const selectedStore = stores.find((s) => s.id === formData.storeId);
 
+	// Valores calculados
 	const subtotal = mounted ? getSubtotal() : 0;
-	const discount = formData.couponDiscount || 0;
-	const amountToPay = Math.max(0, subtotal - discount);
+	// Usamos directamente el valor del store global para evitar inconsistencias
+	const couponDiscount = formData.couponDiscount || 0;
+	const amountToPay = Math.max(0, subtotal - couponDiscount);
 
 	const handleApplyCoupon = async () => {
-		if (!couponInput) return;
+		if (!couponInput || subtotal === 0) return;
 		setIsApplying(true);
 
 		try {
@@ -47,7 +45,7 @@ export function OrderSummary() {
 			if (data.valid) {
 				updateFormData({
 					couponCode: data.code,
-					couponDiscount: data.discount,
+					couponDiscount: data.discount, // Aquí se guarda el monto del descuento
 				});
 				toast.success(`Cupón aplicado correctamente`);
 			} else {
@@ -67,7 +65,6 @@ export function OrderSummary() {
 			couponDiscount: 0,
 		});
 		setCouponInput('');
-		setAppliedDiscount(0);
 	};
 
 	if (!mounted) return null;
@@ -79,41 +76,25 @@ export function OrderSummary() {
 				Tu Pedido
 			</h2>
 
-			{/* Lista de Productos Dinámica */}
+			{/* Lista de Productos (Se mantiene igual) */}
 			<div className="max-h-72 overflow-y-auto custom-scrollbar space-y-4 pr-2">
 				{cartItems.length > 0 ? (
 					cartItems.map((item) => (
 						<div key={item.id} className="flex gap-3 animate-in fade-in slide-in-from-right-2 duration-500">
 							<div className="relative h-16 w-16 rounded-2xl bg-muted shrink-0 overflow-hidden border border-border">
-								<Image
-									src={item.image}
-									alt={item.name}
-									fill
-									className="object-cover group-hover:scale-110 transition-transform"
-								/>
+								<Image src={item.image} alt={item.name} fill className="object-cover" />
 							</div>
 							<div className="flex-1 min-w-0">
 								<h4 className="text-sm font-black text-foreground truncate capitalize">{item.name}</h4>
 								<p className="text-[10px] text-muted-foreground font-medium">
 									{item.quantity}x {item.sizeName}
-									{item.customizations.length > 0 && ` • +${item.customizations.length} extras`}
 								</p>
-								{/* Visualización pequeña de extras */}
-								<div className="flex flex-wrap gap-1 mt-1">
-									{item.customizations.map((c) => (
-										<span key={c.id} className="text-[8px] bg-spanish/30 text-beaver px-1 rounded-sm">
-											{c.name}
-										</span>
-									))}
-								</div>
 								<p className="text-sm font-bold text-reno mt-1">S/ {(item.price * item.quantity).toFixed(2)}</p>
 							</div>
 						</div>
 					))
 				) : (
-					<div className="py-10 text-center">
-						<p className="text-xs text-muted-foreground italic">Tu carrito está vacío.</p>
-					</div>
+					<div className="py-10 text-center text-xs text-muted-foreground italic">Carrito vacío</div>
 				)}
 			</div>
 
@@ -124,13 +105,13 @@ export function OrderSummary() {
 				{formData.couponCode ? (
 					<div className="flex items-center justify-between bg-emerald-50 border border-emerald-200 p-3 rounded-xl animate-in zoom-in-95">
 						<div className="flex items-center gap-2">
-							<div className="bg-emerald-500 p-1 rounded-full">
-								<Check className="w-3 h-3 text-white" />
+							<div className="bg-emerald-500 p-1 rounded-full text-white">
+								<Check className="w-3 h-3" />
 							</div>
 							<span className="text-sm font-black text-emerald-700">{formData.couponCode}</span>
 						</div>
-						<button onClick={removeCoupon} className="p-1.5 hover:bg-emerald-100 rounded-full transition-colors">
-							<X className="w-4 h-4 text-emerald-600" />
+						<button onClick={removeCoupon} className="p-1.5 hover:bg-emerald-100 rounded-full transition-colors text-emerald-600">
+							<X className="w-4 h-4" />
 						</button>
 					</div>
 				) : (
@@ -156,22 +137,6 @@ export function OrderSummary() {
 				)}
 			</div>
 
-			{/* Información de Tienda */}
-			{selectedStore && cartItems.length > 0 && (
-				<div className="bg-spanish/10 p-4 rounded-2xl border border-border/50">
-					<p className="text-[9px] font-black text-beaver uppercase mb-2 tracking-widest">Tienda Seleccionada</p>
-					<div className="flex items-center gap-3">
-						<div className="relative h-10 w-10 rounded-xl overflow-hidden shrink-0 border border-border shadow-sm">
-							<Image src={selectedStore.image} alt={selectedStore.name} fill className="object-cover" />
-						</div>
-						<div className="min-w-0">
-							<p className="text-[11px] font-bold text-irish leading-tight truncate">{selectedStore.name}</p>
-							<p className="text-[10px] text-muted-foreground truncate">{selectedStore.address}</p>
-						</div>
-					</div>
-				</div>
-			)}
-
 			{/* Totales */}
 			<div className="space-y-3 pt-4 border-t border-border">
 				<div className="flex justify-between text-xs text-beaver font-bold">
@@ -179,10 +144,11 @@ export function OrderSummary() {
 					<span>S/ {subtotal.toFixed(2)}</span>
 				</div>
 
-				{appliedDiscount > 0 && (
+				{/* CORRECCIÓN: Usamos couponDiscount que viene de formData */}
+				{couponDiscount > 0 && (
 					<div className="flex justify-between text-xs text-emerald-600 font-bold animate-in slide-in-from-left">
-						<span className="uppercase tracking-tighter">Descuento</span>
-						<span>- S/ {appliedDiscount.toFixed(2)}</span>
+						<span className="uppercase tracking-tighter">Descuento ({formData.couponCode})</span>
+						<span>- S/ {couponDiscount.toFixed(2)}</span>
 					</div>
 				)}
 
