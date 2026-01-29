@@ -4,7 +4,7 @@ import { motion } from 'framer-motion';
 import { ArrowRight, CheckCircle2, Coffee, Ticket } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useCheckoutStore } from '../store/checkoutStore';
 import { toast } from 'sonner';
 
@@ -12,9 +12,12 @@ export default function CheckoutSuccessPage() {
 	const { orderResult, resetCheckout, formData } = useCheckoutStore();
 	const router = useRouter();
 
+	// 1. Este Ref actuará como un interruptor de seguridad
+	const isManuallyExiting = useRef(false);
+
 	useEffect(() => {
-		// Si no hay orden, al carrito
-		if (!orderResult) {
+		// 2. Solo redirigimos si NO hay orden Y NO estamos saliendo manualmente
+		if (!orderResult && !isManuallyExiting.current) {
 			router.push('/ecommerce/cart');
 		}
 	}, [orderResult, router]);
@@ -22,11 +25,13 @@ export default function CheckoutSuccessPage() {
 	if (!orderResult) return null;
 
 	const handleExit = (path: string) => {
+		// 3. Activamos el escudo antes de limpiar nada
+		isManuallyExiting.current = true;
+
+		// 4. Ahora sí, limpiamos y navegamos con total seguridad
 		resetCheckout();
 		router.push(path);
 	};
-
-	if (!orderResult) return null;
 
 	return (
 		<div className="min-h-screen bg-background flex flex-col items-center justify-center p-6">
@@ -95,7 +100,7 @@ export default function CheckoutSuccessPage() {
 				{/* Botones */}
 				<div className="space-y-3">
 					<button
-						onClick={() => handleExit('/profile/orders')}
+						onClick={() => handleExit('/client/orders')}
 						className="w-full cursor-pointer bg-primary text-white py-4 rounded-full font-bold shadow-lg flex items-center justify-center gap-2 hover:bg-primary/90 transition-all active:scale-95"
 					>
 						Ver mis pedidos
