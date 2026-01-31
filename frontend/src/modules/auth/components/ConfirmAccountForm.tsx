@@ -1,15 +1,18 @@
 'use client';
-import { useTransition } from 'react';
+import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import VerificationInput from 'react-verification-input';
 import { confirmAccount } from '../actions/confirm-account-action';
 import { Loader2, MailCheck } from 'lucide-react';
-import { motion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
+import { resendToken } from '../actions/resend-token-action';
+import ResendTokenModal from './ResendTokenModal';
 
 export default function ConfirmAccountForm() {
 	const router = useRouter();
 	const [isPending, startTransition] = useTransition();
+	const [showModal, setShowModal] = useState(false);
 
 	const handleComplete = (value: string) => {
 		startTransition(async () => {
@@ -49,25 +52,35 @@ export default function ConfirmAccountForm() {
 			/>
 
 			<div className="flex flex-col items-center gap-6 min-h-[40px]">
-				{isPending ? (
-					<motion.div
-						initial={{ opacity: 0 }}
-						animate={{ opacity: 1 }}
-						className="flex items-center gap-2 text-primary font-semibold"
-					>
-						<Loader2 className="animate-spin size-5" />
-						Verificando aroma...
-					</motion.div>
-				) : (
-					<button
-						type="button"
-						onClick={() => toast.info('Enviando nuevo código...')}
-						className="text-sm font-bold text-secondary hover:text-primary transition-all hover:scale-105 active:scale-95 underline underline-offset-8 cursor-pointer"
-					>
-						¿No recibiste el código? Reenviar
-					</button>
-				)}
+				<AnimatePresence mode="wait">
+					{isPending ? (
+						<motion.div
+							key="loader"
+							initial={{ opacity: 0, y: 10 }}
+							animate={{ opacity: 1, y: 0 }}
+							exit={{ opacity: 0, y: -10 }}
+							className="flex items-center gap-2 text-primary font-semibold"
+						>
+							<Loader2 className="animate-spin size-5" />
+							Verificando aroma...
+						</motion.div>
+					) : (
+						<motion.button
+							key="resend-button"
+							initial={{ opacity: 0, y: 10 }}
+							animate={{ opacity: 1, y: 0 }}
+							exit={{ opacity: 0, y: -10 }}
+							type="button"
+							onClick={() => setShowModal(true)}
+							className="text-sm font-bold text-secondary hover:text-primary transition-all hover:scale-105 active:scale-95 underline underline-offset-8 cursor-pointer"
+						>
+							¿No recibiste el código? Reenviar
+						</motion.button>
+					)}
+				</AnimatePresence>
 			</div>
+			{/* MODAL */}
+			<ResendTokenModal open={showModal} onOpenChange={setShowModal} />
 		</div>
 	);
 }

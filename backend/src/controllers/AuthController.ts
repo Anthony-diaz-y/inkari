@@ -10,39 +10,38 @@ export class AuthController {
 	static createAccount = async (req: Request, res: Response) => {
 		const { name, email, password, phone, dni } = req.body;
 
-		if (!phone) {
-			res.status(422).json({ error: 'Phone es obligatorio' });
-			return;
-		}
-		if (!dni) {
-			res.status(422).json({ error: 'DNI es obligatorio' });
-			return;
-		}
-
-		const userExists = await User.findOne({
-			where: { email },
-		});
-
-		if (userExists) {
-			res.status(409).json({ error: 'Email ya registrado' });
-			return;
-		}
-
-		const phoneExists = await User.findOne({
-			where: { phone },
-		});
-
-		if (phoneExists) {
-			res.status(409).json({ error: 'Phone ya registrado' });
-			return;
-		}
+		// Validaciones
+		if (!phone) return res.status(422).json({ error: 'El número de teléfono es obligatorio' });
+		if (!dni) return res.status(422).json({ error: 'El DNI es obligatorio' });
+		if (!email) return res.status(422).json({ error: 'El correo electrónico es obligatorio' });
 
 		try {
-			const user = new User({ name, email, phone, dni });
+			// Verificaciones
+			const [emailExists, phoneExists, dniExists] = await Promise.all([
+				User.findOne({ where: { email } }),
+				User.findOne({ where: { phone } }),
+				User.findOne({ where: { dni } }),
+			]);
+
+			if (emailExists) return res.status(409).json({ error: 'Este correo electrónico ya está registrado' });
+			if (phoneExists) return res.status(409).json({ error: 'Este número de teléfono ya está registrado' });
+			if (dniExists) return res.status(409).json({ error: 'El DNI ingresado ya pertenece a una cuenta' });
+
+			// Creación del usuario con bono de bienvenida
+			const user = new User({
+				name,
+				email,
+				phone,
+				dni,
+				karis: 10, // 10 karis de bienvenida
+			});
+
 			user.password = await hashPassword(password);
 			user.token = generateToken();
+
 			await user.save();
 
+			// Envio de email
 			try {
 				await AuthEmail.sendConfirmationEmail({
 					name: user.name,
@@ -50,14 +49,18 @@ export class AuthController {
 					token: user.token,
 				});
 			} catch (mailErr) {
-				console.error('Error enviando email:', mailErr);
-				// No cancelamos la creación; avisamos al front
+				// Logeamos el error pero el usuario ya fue creado exitosamente
+				console.error('Error enviando email de confirmación:', mailErr);
 			}
 
-			res.json('Cuenta creada');
+			// Respuesta exitosa detallada
+			res.status(201).json({
+				message: 'Cuenta creada con éxito. ¡Has recibido 10 Karis de bienvenida!',
+				userId: user.id,
+			});
 		} catch (error) {
-			console.log(error);
-			res.status(500).json({ error: 'Hubo un error' });
+			console.error('Error en createAccount:', error);
+			res.status(500).json({ error: 'Hubo un error al procesar tu registro. Inténtalo más tarde.' });
 		}
 	};
 
@@ -209,13 +212,16 @@ export class AuthController {
 
 			// Buscar usuario existente
 			let user = await User.findOne({ where: { email } });
+			let isNewUser = false;
 
 			// Si no existe, crear nuevo usuario
 			if (!user) {
+				isNewUser = true;
 				user = new User({
 					email,
 					name: name || 'Usuario Google',
 					confirmed: true,
+					karis: 10, // Bono de bienvenida
 					password: await hashPassword(Math.random().toString(36).slice(-16)),
 				});
 				await user.save();
@@ -244,7 +250,10 @@ export class AuthController {
 				...(cookieDomain && { domain: cookieDomain }),
 			});
 
-			res.json(tokenJWT);
+			res.json({
+				token: tokenJWT,
+				message: isNewUser ? '¡Bienvenido a Inkari! Has recibido 10 Karis de regalo.' : 'Sesión iniciada correctamente',
+			});
 		} catch (error) {
 			console.error('Error en googleLogin:', error);
 			const errorMessage = error instanceof Error ? error.message : 'Error desconocido';
@@ -373,6 +382,42 @@ export class AuthController {
 
 		await user.save();
 		res.json('Perfil actualizado');
+	};
+
+	static resendToken = async (req: Request, res: Response) => {
+		const { email } = req.body;
+
+		if (!email) {
+			return res.status(422).json({ error: 'El email es obligatorio' });
+		}
+
+		try {
+			const user = await User.findOne({ where: { email } });
+
+			if (!user) {
+				return res.status(404).json({ error: 'El usuario no existe' });
+			}
+
+			if (user.confirmed) {
+				return res.status(403).json({ error: 'Esta cuenta ya ha sido confirmada' });
+			}
+
+			// Generar nuevo token y actualizar
+			user.token = generateToken();
+			await user.save();
+
+			// Reenviar el email
+			await AuthEmail.sendConfirmationEmail({
+				name: user.name,
+				email: user.email,
+				token: user.token,
+			});
+
+			res.json({ message: 'Se ha enviado un nuevo código a tu email' });
+		} catch (error) {
+			console.error('Error en resendToken:', error);
+			res.status(500).json({ error: 'Hubo un error al reenviar el código' });
+		}
 	};
 
 	static logout = async (req: Request, res: Response) => {

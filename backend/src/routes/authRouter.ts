@@ -88,6 +88,8 @@ router.put(
 	AuthController.updateProfile,
 );
 
+router.post('/resend-token', AuthController.resendToken);
+
 router.post('/logout', AuthController.logout);
 
 export default router;

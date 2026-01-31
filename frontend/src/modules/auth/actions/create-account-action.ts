@@ -2,70 +2,46 @@
 
 import { RegisterSchema } from '../schemas';
 
-type ActionStateType = {
-	errors: string[];
-	success: string;
-};
-
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api';
 
 export async function register(formData: FormData) {
-	const registerData = {
-		email: formData.get('email'),
-		name: formData.get('name'),
-		dni: formData.get('dni'),
-		phone: formData.get('phone'),
-		password: formData.get('password'),
-		password_confirmation: formData.get('password_confirmation'),
-	};
+	const registerData = Object.fromEntries(formData);
 
 	// 1. Validar formato con Zod
 	const registerParsed = RegisterSchema.safeParse(registerData);
 
 	if (!registerParsed.success) {
-		const errors = registerParsed.error.issues.map((issue) => issue.message);
 		return {
-			errors,
+			errors: registerParsed.error.issues.map((issue) => issue.message),
 			success: '',
 		};
 	}
 
-	// 2. Enviar al Backend (Con Try/Catch y validación estricta)
 	try {
 		const url = `${API_BASE_URL}/auth/create-account`;
 		const req = await fetch(url, {
 			method: 'POST',
-			headers: {
-				'Content-Type': 'application/json',
-			},
-			body: JSON.stringify({
-				name: registerParsed.data.name,
-				dni: registerParsed.data.dni,
-				phone: registerParsed.data.phone,
-				password: registerParsed.data.password,
-				email: registerParsed.data.email,
-			}),
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify(registerParsed.data),
 		});
 
 		const json = await req.json();
 
-		//Usamos !req.ok para atrapar errores 400, 401, 409, 500
 		if (!req.ok) {
-			const error = json.message || 'Error al crear la cuenta';
+			// IMPORTANTE: Tu backend envía { error: "..." }, no { message: "..." }
+			const errorMsg = json.error || 'Error al crear la cuenta';
 			return {
-				errors: [error],
+				errors: [errorMsg],
 				success: '',
 			};
 		}
 
-		// Si llegamos aquí, es un 200 OK
-		const success = 'Cuenta creada correctamente, por favor confirma tu email.';
+		// Si el backend devuelve un mensaje de éxito (con los 10 Karis), lo usamos
 		return {
 			errors: [],
-			success,
+			success: json.message || 'Cuenta creada correctamente, por favor confirma tu email.',
 		};
 	} catch (error) {
-		console.log(error);
 		return {
 			errors: ['Error de conexión con el servidor'],
 			success: '',

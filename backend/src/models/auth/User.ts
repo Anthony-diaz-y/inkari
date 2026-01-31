@@ -22,7 +22,7 @@ class User extends Model {
 	})
 	declare email: string;
 
-	@Unique(true)
+	@Unique({ name: 'dni', msg: 'El DNI ya se encuentra registrado' })
 	@Column({
 		type: DataType.STRING(20),
 		allowNull: true,
