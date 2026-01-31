@@ -8,6 +8,7 @@ import { Loader2, MailCheck } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { resendToken } from '../actions/resend-token-action';
 import ResendTokenModal from './ResendTokenModal';
+import VerifyTokenInput from './ui/VerifyTokenInput';
 
 export default function ConfirmAccountForm() {
 	const router = useRouter();
@@ -35,21 +36,7 @@ export default function ConfirmAccountForm() {
 				<MailCheck className="size-8 text-secondary" />
 			</div>
 
-			<VerificationInput
-				onComplete={handleComplete}
-				length={6}
-				validChars="0-9"
-				autoFocus
-				placeholder=""
-				classNames={{
-					container: 'flex gap-2 sm:gap-3 h-14 sm:h-16 w-full max-w-md',
-					character:
-						'flex items-center justify-center text-2xl font-bold rounded-xl border-2 border-border bg-white text-primary transition-all duration-300 shadow-sm',
-					characterInactive: 'bg-muted/20 opacity-50',
-					characterSelected: 'border-secondary ring-4 ring-secondary/10 scale-110 shadow-lg',
-					characterFilled: 'border-primary/40 bg-primary/5',
-				}}
-			/>
+			<VerifyTokenInput onComplete={handleComplete} />
 
 			<div className="flex flex-col items-center gap-6 min-h-[40px]">
 				<AnimatePresence mode="wait">

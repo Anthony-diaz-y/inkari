@@ -314,6 +314,8 @@ export class AuthController {
 			},
 		});
 
+		console.log({ token, user });
+
 		if (!user) {
 			res.status(404).json({ error: 'Token no valido' });
 			return;

@@ -44,6 +44,14 @@ export default function LoginContainer() {
 							<span className="text-secondary font-bold underline-offset-4 hover:underline">Regístrate gratis</span>
 						</Link>
 					</p>
+					<p className="text-center text-sm">
+						<Link
+							href="/auth/forgot-password"
+							className="text-sm text-muted-foreground hover:text-primary transition-colors font-medium"
+						>
+							¿Olvidaste tu contraseña?
+						</Link>
+					</p>
 				</div>
 			</motion.div>
 		</GoogleOAuthProvider>

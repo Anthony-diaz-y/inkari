@@ -25,8 +25,18 @@ export const TokenSchema = z
 	.max(6, { message: 'Token no valido' });
 
 export const ForgotPasswordSchema = z.object({
-	email: z.string().min(1, { message: 'El Email es Obligatorio' }).email({ message: 'Email no válido' }),
+	email: z.string().min(1, 'El email es obligatorio').email('Email no válido'),
 });
+
+export const ResetPasswordSchema = z
+	.object({
+		password: z.string().min(6, 'Mínimo 6 caracteres'),
+		password_confirmation: z.string(),
+	})
+	.refine((data) => data.password === data.password_confirmation, {
+		message: 'Las contraseñas no coinciden',
+		path: ['password_confirmation'],
+	});
 
 export const OrderSchema = z.object({
 	id: z.number(),
