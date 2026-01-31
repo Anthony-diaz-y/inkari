@@ -74,7 +74,7 @@ export default function NewPasswordStep({ onSubmit, isLoading }: { onSubmit: (pa
 
 				<Button
 					disabled={isLoading}
-					className="w-full h-14 bg-secondary text-white font-bold text-lg rounded-2xl hover:scale-[1.02] shadow-xl shadow-secondary/20"
+					className="w-full h-14 bg-primary hover:bg-irish text-white font-bold text-lg rounded-2xl hover:scale-[1.02] shadow-xl shadow-secondary/20 cursor-pointer"
 				>
 					{isLoading ? <Loader2 className="animate-spin" /> : 'Actualizar Contraseña'}
 				</Button>

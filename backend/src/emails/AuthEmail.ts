@@ -32,7 +32,7 @@ export class AuthEmail {
           </div>
           
           <p style="color: #999; font-size: 13px; text-align: center; margin-top: 25px;">
-            Si el botón no funciona, copia y paste este enlace: <br>
+            Si el botón no funciona, copia y pega este enlace: <br>
             <span style="color: #5d4037;">${buttonUrl}</span>
           </p>
         </div>
@@ -69,10 +69,9 @@ export class AuthEmail {
 				'¿Olvidaste tu contraseña?',
 				`Hola ${user.name}, recibimos una solicitud para restablecer tu contraseña. Ingresa el siguiente código en la página de recuperación.`,
 				'Restablecer contraseña',
-				`${FRONTEND_URL}/auth/new-password`,
+				`${FRONTEND_URL}/auth/forgot-password?token=${user.token}`,
 				user.token,
 			),
 		);
 	};
 }
-

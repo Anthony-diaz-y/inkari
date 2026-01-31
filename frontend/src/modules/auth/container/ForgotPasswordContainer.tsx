@@ -2,7 +2,7 @@
 import { useState, useEffect } from 'react';
 import { AnimatePresence } from 'framer-motion';
 import { toast } from 'sonner';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 
 import { forgotPasswordAction, resetPasswordAction } from '../actions/forgot-password-actions';
 import RequestResetStep from '../components/forgot-password/RequestResetStep';
@@ -12,15 +12,23 @@ import NewPasswordStep from '../components/forgot-password/NewPasswordStep';
 export default function ForgotPasswordContainer() {
 	const [mounted, setMounted] = useState(false);
 	const [step, setStep] = useState(1);
-	const [email, setEmail] = useState('');
 	const [token, setToken] = useState('');
 	const [isLoading, setIsLoading] = useState(false);
 	const router = useRouter();
 
+	const searchParams = useSearchParams();
+
 	// Solución para errores de hidratación
 	useEffect(() => {
 		setMounted(true);
-	}, []);
+		const tokenParam = searchParams.get('token');
+		if (tokenParam) {
+			setToken(tokenParam);
+			// Saltamos directamente al paso 3
+			setStep(3);
+			toast.success('Token detectado. Procede a cambiar tu contraseña.');
+		}
+	}, [searchParams]);
 
 	const handleRequestEmail = async (userEmail: string) => {
 		setIsLoading(true);
@@ -30,8 +38,7 @@ export default function ForgotPasswordContainer() {
 		if (res.error) {
 			toast.error(res.error);
 		} else {
-			setEmail(userEmail);
-			toast.success('Instrucciones enviadas a tu correo electrónico.');
+			toast.success(`Instrucciones enviadas al correo ingresado.`);
 			setStep(2);
 		}
 	};
