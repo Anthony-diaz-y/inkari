@@ -170,7 +170,8 @@ export default function StoreMap({ stores, selectedStoreId, onStoreSelect }: Sto
 						<Popup closeButton={false}>
 							<div className="flex flex-col items-center p-1">
 								<span className="font-bold text-primary text-sm">{store.name}</span>
-								<span className="text-[10px] text-secondary font-bold uppercase">Café Inkari</span>
+								
+								{/* <span className="text-[10px] text-secondary font-bold uppercase">Café Inkari</span> */}
 							</div>
 						</Popup>
 					</Marker>
