@@ -1,10 +1,21 @@
 import { Request, Response } from 'express';
 import sequelize from '../config/db';
-import { User, Order, OrderItem, Product, ProductSize, Size, CustomizationOption, OrderItemCustomization, Coupon } from '../models';
+import {
+	User,
+	Order,
+	OrderItem,
+	Product,
+	ProductSize,
+	Size,
+	CustomizationOption,
+	OrderItemCustomization,
+	Coupon,
+} from '../models';
 import { hashPassword } from '../utils/auth';
 import Stripe from 'stripe';
 import { logActivity } from '../utils/logger';
-import { col, fn } from 'sequelize';
+import { col, fn, Op } from 'sequelize';
+import colors from 'colors';
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!);
 
 export class OrderController {
@@ -72,22 +83,22 @@ export class OrderController {
 				// Incluir el modelo Size en la consulta
 				if (item.sizeId) {
 					const productSize = await ProductSize.findOne({
-					where: { 
-						id: item.sizeId,
-						productId: item.productId // Asegurar que el tamaño pertenece a este producto
-					},
-					include: [
-						{
-						model: Size,
-						as: 'size',
-						attributes: ['name', 'volume'],
+						where: {
+							id: item.sizeId,
+							productId: item.productId, // Asegurar que el tamaño pertenece a este producto
 						},
-					],
+						include: [
+							{
+								model: Size,
+								as: 'size',
+								attributes: ['name', 'volume'],
+							},
+						],
 					});
 
 					if (productSize && productSize.size) {
-					unitPrice += Number(productSize.priceModifier);
-					sizeName = productSize.size.name;
+						unitPrice += Number(productSize.priceModifier);
+						sizeName = productSize.size.name;
 					}
 				}
 
@@ -174,6 +185,31 @@ export class OrderController {
 			// const subtotalWithDiscount = Math.max(0, totalOrder - discountAmount);
 			// const finalTotal = subtotalWithDiscount + shippingCost;
 			const finalTotal = Math.max(0, totalOrder - discountAmount);
+
+			const existingOrder = await Order.findOne({
+				where: {
+					userId,
+					total: finalTotal,
+					status: 'pendiente',
+					createdAt: {
+						[Op.gte]: new Date(Date.now() - 5 * 60 * 1000), // Hace menos de 5 min
+					},
+				},
+				order: [['createdAt', 'DESC']],
+				transaction: t,
+			});
+			if (existingOrder) {
+				// Si existe, cancelamos la transacción actual y devolvemos la orden vieja
+				await t.rollback();
+				console.log(colors.yellow(`[Idempotencia] Reutilizando orden #${existingOrder.orderNumber}`));
+
+				return res.status(200).json({
+					paymentIntentId: existingOrder.paymentIntentId, // O el stripeClientId
+					orderNumber: existingOrder.orderNumber,
+					isNewUser: false,
+					tempPassword: null,
+				});
+			}
 
 			// 3. CREAR ORDEN (PENDIENTE)
 			const order = await Order.create(
