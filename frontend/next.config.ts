@@ -15,6 +15,20 @@ const nextConfig = {
       },
     ],
   },
+  async headers() {
+    return [
+      {
+        source: '/(.*)',
+        headers: [
+          {
+            key: 'Cross-Origin-Opener-Policy',
+            // 'same-origin-allow-popups' permite que el SDK de Google funcione
+            value: 'same-origin-allow-popups', 
+          },
+        ],
+      },
+    ];
+  },
 };
 
 export default nextConfig;
