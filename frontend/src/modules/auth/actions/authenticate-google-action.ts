@@ -39,7 +39,7 @@ export async function authenticateWithGoogle(token: string) {
 
 		(await cookies()).set({
 			name: 'INKARI_TOKEN',
-			value: jwtToken,
+			value: jwtToken.token,
 			httpOnly: true,
 			secure: true,
 			sameSite: 'lax',
