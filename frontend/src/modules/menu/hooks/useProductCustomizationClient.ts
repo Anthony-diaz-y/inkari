@@ -1,10 +1,10 @@
 'use client';
 
 import { useState, useMemo, useCallback } from 'react';
-import type { ProductWithCustomization } from '@/modules/admin/types/product-customization.types';
+import { ProductDetail } from '../types/menu';
 
 interface UseProductCustomizationClientProps {
-	product: ProductWithCustomization | null;
+	product: ProductDetail | null;
 }
 
 export const useProductCustomizationClient = ({ product }: UseProductCustomizationClientProps) => {
@@ -12,76 +12,72 @@ export const useProductCustomizationClient = ({ product }: UseProductCustomizati
 	const [selectedOptions, setSelectedOptions] = useState<Record<number, number[]>>({});
 	const [quantity, setQuantity] = useState(1);
 
-	// Calcular precio total en tiempo real
+	// 1. CÁLCULO DE PRECIO TOTAL
 	const calculatedPrice = useMemo(() => {
 		if (!product) return 0;
 
 		let total = Number(product.basePrice) || 0;
 
-		// Agregar precio del tamaño seleccionado
-		if (selectedSizeId) {
-			const size = product.sizes.find((s) => s.id === selectedSizeId);
-			if (size) {
-				total += Number(size.priceModifier) || 0;
+		// Sumar modificador de tamaño
+		if (selectedSizeId && product.sizes) {
+			const sizeRelation = product.sizes.find((s) => s.id === selectedSizeId);
+			if (sizeRelation) {
+				total += Number(sizeRelation.priceModifier) || 0;
 			}
 		}
 
-		// Agregar precios de opciones seleccionadas
-		Object.values(selectedOptions)
-			.flat()
-			.forEach((optionId) => {
-				product.customizations.forEach((cust) => {
-					const option = cust.options.find((opt) => opt.id === optionId);
+		// Sumar modificadores de personalización (extras)
+		Object.entries(selectedOptions).forEach(([custId, optionIds]) => {
+			const customization = product.customizations?.find((c) => c.id === Number(custId));
+			if (customization) {
+				optionIds.forEach((optId) => {
+					const option = customization.customizationCategory.options.find((o) => o.id === optId);
 					if (option) {
 						total += Number(option.priceModifier) || 0;
 					}
 				});
-			});
+			}
+		});
 
 		return total * quantity;
 	}, [product, selectedSizeId, selectedOptions, quantity]);
 
-	// Toggle opción (para checkboxes/multiple o radio/single)
-	const toggleOption = useCallback((customizationId: number, optionId: number, selectionType: string, maxSelections?: number) => {
-		setSelectedOptions((prev) => {
-			const current = prev[customizationId] || [];
+	// 2. SELECCIÓN DE OPCIONES
+	const toggleOption = useCallback(
+		(customizationId: number, optionId: number, selectionType: 'single' | 'multiple', maxSelections?: number) => {
+			setSelectedOptions((prev) => {
+				const current = prev[customizationId] || [];
 
-			if (selectionType === 'single') {
-				// Radio: solo una opción
-				return { ...prev, [customizationId]: [optionId] };
-			} else {
-				// Checkbox: múltiples opciones
-				if (current.includes(optionId)) {
-					// Deseleccionar
-					return { ...prev, [customizationId]: current.filter((id) => id !== optionId) };
+				if (selectionType === 'single') {
+					return { ...prev, [customizationId]: [optionId] };
 				} else {
-					// Verificar límite máximo
-					if (maxSelections && current.length >= maxSelections) {
-						return prev; // Ya llegó al máximo, no agregar más
+					if (current.includes(optionId)) {
+						return { ...prev, [customizationId]: current.filter((id) => id !== optionId) };
+					} else {
+						if (maxSelections && current.length >= maxSelections) return prev;
+						return { ...prev, [customizationId]: [...current, optionId] };
 					}
-					// Agregar
-					return { ...prev, [customizationId]: [...current, optionId] };
 				}
-			}
-		});
-	}, []);
+			});
+		},
+		[],
+	);
 
-	// Validar si se puede agregar al carrito
+	// 3. VALIDACIÓN PARA HABILITAR BOTÓN
 	const canAddToCart = useMemo(() => {
 		if (!product) return false;
 
-		// Si tiene tamaños, debe seleccionar uno
-		if (product.sizes.length > 0 && !selectedSizeId) {
+		// Obligatorio elegir tamaño si el producto tiene opciones de tamaño
+		if (product.sizes && product.sizes.length > 0 && !selectedSizeId) {
 			return false;
 		}
 
-		// Validar categorías requeridas
-		for (const cust of product.customizations) {
-			if (cust.category.isRequired) {
-				const selected = selectedOptions[cust.id] || [];
-				const minSelections = cust.category.minSelections || 1;
-				if (selected.length < minSelections) {
-					return false;
+		// Validar categorías obligatorias
+		if (product.customizations) {
+			for (const cust of product.customizations) {
+				if (cust.customizationCategory.isRequired) {
+					const selected = selectedOptions[cust.id] || [];
+					if (selected.length === 0) return false;
 				}
 			}
 		}
@@ -89,35 +85,27 @@ export const useProductCustomizationClient = ({ product }: UseProductCustomizati
 		return quantity > 0;
 	}, [product, selectedSizeId, selectedOptions, quantity]);
 
-	// Incrementar cantidad
-	const incrementQuantity = useCallback(() => {
-		setQuantity((prev) => prev + 1);
-	}, []);
-
-	// Decrementar cantidad
-	const decrementQuantity = useCallback(() => {
-		setQuantity((prev) => (prev > 1 ? prev - 1 : 1));
-	}, []);
-
-	// Reset (al cerrar modal)
+	const incrementQuantity = useCallback(() => setQuantity((prev) => prev + 1), []);
+	const decrementQuantity = useCallback(() => setQuantity((prev) => (prev > 1 ? prev - 1 : 1)), []);
 	const reset = useCallback(() => {
 		setSelectedSizeId(null);
 		setSelectedOptions({});
 		setQuantity(1);
 	}, []);
 
-	// Obtener resumen de selecciones (para mostrar en el carrito)
+	// 4. PREPARACIÓN DE DATA PARA EL CARRITO (CORREGIDO)
 	const getCartItemData = useCallback(() => {
 		if (!product) return null;
 
-		const selectedSize = selectedSizeId ? product.sizes.find((s) => s.id === selectedSizeId) : undefined;
+		// IMPORTANTE: Buscamos en la relación para obtener el nombre real
+		const selectedSizeRelation = product.sizes?.find((s) => s.id === selectedSizeId);
 
-		const customizations = product.customizations
+		const customizations = (product.customizations || [])
 			.map((cust) => {
 				const selectedOptionIds = selectedOptions[cust.id] || [];
 				const options = selectedOptionIds
 					.map((optId) => {
-						const opt = cust.options.find((o) => o.id === optId);
+						const opt = cust.customizationCategory.options.find((o) => o.id === optId);
 						return opt
 							? {
 									optionId: opt.id,
@@ -126,17 +114,17 @@ export const useProductCustomizationClient = ({ product }: UseProductCustomizati
 								}
 							: null;
 					})
-					.filter(Boolean) as { optionId: number; optionName: string; priceModifier: number }[];
+					.filter((opt): opt is { optionId: number; optionName: string; priceModifier: string | number } => opt !== null);
 
 				return options.length > 0
 					? {
-							categoryId: cust.category.id,
-							categoryName: cust.category.name,
+							categoryId: cust.id,
+							categoryName: cust.customizationCategory.name,
 							options,
 						}
 					: null;
 			})
-			.filter(Boolean) as any[];
+			.filter(Boolean);
 
 		return {
 			productId: product.id,
@@ -144,15 +132,15 @@ export const useProductCustomizationClient = ({ product }: UseProductCustomizati
 			basePrice: product.basePrice,
 			quantity,
 			image: product.image,
-			selectedSize: selectedSize
+			selectedSize: selectedSizeRelation
 				? {
-						sizeId: selectedSize.id,
-						sizeName: selectedSize.name,
-						priceModifier: selectedSize.priceModifier,
+						sizeId: selectedSizeRelation.id, // ID de la tabla product_sizes
+						sizeName: selectedSizeRelation.size.name, // EXTRAÍDO DEL OBJETO ANIDADO
+						priceModifier: selectedSizeRelation.priceModifier,
 					}
 				: undefined,
 			customizations,
-			totalPrice: calculatedPrice / quantity, // Precio unitario con modificadores
+			totalPrice: calculatedPrice / quantity, // Precio unitario con extras
 		};
 	}, [product, selectedSizeId, selectedOptions, quantity, calculatedPrice]);
 

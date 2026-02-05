@@ -63,3 +63,12 @@ export function useMenuData() {
 		getProductsByCategory,
 	};
 }
+
+export function useProductDetail(productId: number | null) {
+	return useQuery<ProductDetail>({
+		queryKey: ['menu', 'product', productId],
+		queryFn: () => menuService.getProductById(productId!),
+		enabled: !!productId, // Solo se ejecuta si hay un ID (cuando se abre el modal)
+		staleTime: 1000 * 60 * 5, // 5 minutos de cache
+	});
+}

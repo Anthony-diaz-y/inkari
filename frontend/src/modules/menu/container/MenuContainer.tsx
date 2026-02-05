@@ -50,11 +50,13 @@ export default function MenuContainer() {
 
 	// Generar ID único basado en la combinación de producto + tamaño + opciones
 	const generateCartItemId = (cartItemData: any) => {
-		const sizePart = cartItemData.selectedSize?.productSizeId || 'default';
+		const sizePart = cartItemData.selectedSize?.sizeId || 'default';
+
 		const optionsStr = cartItemData.customizations
 			?.flatMap((c: any) => c.options.map((o: any) => o.optionId))
 			.sort()
 			.join('-');
+
 		return `${cartItemData.productId}-${sizePart}-${optionsStr || 'none'}`;
 	};
 
