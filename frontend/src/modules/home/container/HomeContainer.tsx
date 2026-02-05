@@ -39,7 +39,7 @@ export const HomeContainer = () => {
 			</section>
 
 			{/* About Us Section */}
-			<section id="about" className="bg-about py-16">
+			<section id="about" className="bg-about py-16 mb-30">
 				<div className="container mx-auto px-6">
 					<div className="grid md:grid-cols-2 gap-12 items-center">
 						<div className="relative">
