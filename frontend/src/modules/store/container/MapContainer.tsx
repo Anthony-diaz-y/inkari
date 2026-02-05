@@ -71,7 +71,7 @@ export const MapContainer = () => {
 
       <aside className="h-full flex flex-col border-r border-border bg-card shadow-2xl z-30 min-h-0">
         <div className="p-6 bg-primary text-primary-foreground shadow-lg shrink-0">
-          <div className="flex items-center gap-2 mb-4">
+          <div className="flex items-center gap-2 mb-4 mt-2">
             <div className="p-2 bg-secondary rounded-lg"><MapPin className="size-5 text-white" /></div>
             <h2 className="text-xl font-bold tracking-tight text-white">Explora Inkari</h2>
           </div>
@@ -138,7 +138,7 @@ export const MapContainer = () => {
                   </div>
                 </div></div>
               </div>
-              <Link href="/menu" className="w-full">
+              <Link href="/ecommerce/menu" className="w-full">
                 <Button className="w-full bg-secondary hover:bg-[#8e532d] text-white rounded-2xl h-16 font-black shadow-xl shadow-secondary/20 flex gap-3 group">
                   VER EL MENÚ <Coffee className="size-5 group-hover:rotate-12 transition-transform" />
                 </Button>

@@ -3,7 +3,7 @@ export const HEADER_CONTAINER =
   "w-full bg-white shadow-sm border-b border-gray-100 sticky top-0 z-50";
 
 //Wrapper interno del header
-export const HEADER_INNER = "max-w-7xl mx-auto px-6 py-3";
+export const HEADER_INNER = "max-w-7xl mx-auto px-4 py-3"; 
 
 //Fila principal con distribución
 export const HEADER_ROW = "flex items-center justify-between gap-10";

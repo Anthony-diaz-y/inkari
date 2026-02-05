@@ -14,11 +14,12 @@ export const HeroSection = () => {
 			<div className="container mx-auto px-6 py-12 md:py-20">
 				<div className="grid md:grid-cols-2 gap-12 items-center relative">
 					<div className="relative z-10 text-center md:text-left order-2 md:order-1">
-						<h1 className="text-3xl md:text-6xl font-bold text-foreground mb-6 leading-tight">
-							Disfruta tu <span className="text-[#5B3C29]">café</span>
-							<br />
-							antes de comenzar el día
-						</h1>
+						<h2 className="text-5xl md:text-6xl font-black text-primary mb-6 tracking-tight">
+						Disfruta tu <span className="text-secondary italic">café</span>
+						<br />
+						antes de comenzar el día
+						</h2>
+						
 						<p className="text-muted-foreground mb-8 text-base md:text-lg text-justify md:text-left max-w-xl mx-auto md:mx-0">
 							Eleva tu energía, mejora tu ánimo y conecta con tus raíces cada mañana con una taza de café Inkari.
 						</p>
