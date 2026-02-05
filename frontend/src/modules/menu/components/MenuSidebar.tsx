@@ -10,18 +10,14 @@ interface MenuSidebarProps {
 	onSelectCategory: (categoryId: number | null) => void;
 }
 
-/**
- * Sidebar con filtros de categorías, inspirado en el diseño de Starbucks
- */
 export default function MenuSidebar({ categories, selectedCategory, onSelectCategory }: MenuSidebarProps) {
 	const queryClient = useQueryClient();
 
-	// Función de Prefetching
 	const handlePrefetchProducts = (categoryId: number | null) => {
 		queryClient.prefetchQuery({
 			queryKey: ['menu', 'products', categoryId],
 			queryFn: () => menuService.getProducts(categoryId || undefined),
-			staleTime: 1000 * 60 * 5, // Considerar data fresca por 5 min
+			staleTime: 1000 * 60 * 5, // 5 minutos
 		});
 	};
 
@@ -35,7 +31,6 @@ export default function MenuSidebar({ categories, selectedCategory, onSelectCate
 
 			{/* Filtros */}
 			<div className="space-y-1">
-				{/* Opción "Todos" */}
 				<button
 					onClick={() => onSelectCategory(null)}
 					className={`
@@ -64,7 +59,7 @@ export default function MenuSidebar({ categories, selectedCategory, onSelectCate
 				))}
 			</div>
 
-			{/* Info adicional (opcional) */}
+			{/* Info adicional */}
 			<div className="mt-8 p-4 bg-white rounded-lg border border-gray-200">
 				<p className="text-xs text-gray-600 leading-relaxed">
 					Todos nuestros productos están preparados con ingredientes de primera calidad.

@@ -7,14 +7,13 @@ import { menuService } from '../services/menuService';
 
 interface ProductCardProps {
 	product: ProductDetail;
-	onClick: () => void; // ← Agregar prop
 }
 
 const formatPrice = (price: number | string) => {
 	const numPrice = typeof price === 'string' ? parseFloat(price) : price;
 	return `S/ ${numPrice.toFixed(2)}`;
 };
-export default function ProductCard({ product, onClick }: ProductCardProps) {
+export default function ProductCard({ product }: ProductCardProps) {
 	const queryClient = useQueryClient();
 
 	// Función de Prefetching para el detalle del producto
@@ -28,7 +27,6 @@ export default function ProductCard({ product, onClick }: ProductCardProps) {
 
 	return (
 		<div
-			onClick={onClick} // ← Agregar onClick
 			onMouseEnter={handlePrefetchDetail}
 			className="group bg-white rounded-2xl shadow-md hover:shadow-2xl transition-all duration-300 overflow-hidden cursor-pointer border border-gray-100" // ← Agregar cursor-pointer
 		>

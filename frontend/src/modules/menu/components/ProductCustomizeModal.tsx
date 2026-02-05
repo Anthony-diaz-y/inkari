@@ -2,8 +2,9 @@
 
 import { useEffect } from 'react';
 import Image from 'next/image';
-import { X, Minus, Plus, ShoppingCart, Coffee, Loader2 } from 'lucide-react';
+import { X, Minus, Plus, ShoppingCart, Coffee, Loader2, ChevronRight, ChevronLeft } from 'lucide-react';
 import { toast } from 'sonner';
+import { motion, AnimatePresence } from 'framer-motion';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -54,186 +55,217 @@ export const ProductCustomizeModal = ({ productId, open, onOpenChange, onAddToCa
 
 	return (
 		<Dialog open={open} onOpenChange={onOpenChange}>
-			<DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto p-0 bg-[#F5F3EF]">
+			{/* max-w-none y h-screen para ocupar todo el espacio */}
+			<DialogContent className="max-w-none w-screen h-screen p-0 border-none bg-background overflow-hidden flex flex-col md:flex-row">
 				<VisuallyHidden>
-					<DialogTitle>{product?.name || 'Personalizar producto'}</DialogTitle>
-					<DialogDescription>Personaliza tu producto seleccionando tamaño y opciones</DialogDescription>
+					<DialogTitle>{product?.name || 'Detalles del Producto'}</DialogTitle>
 				</VisuallyHidden>
 
 				{isLoading ? (
-					<div className="flex flex-col items-center justify-center py-24 gap-4">
-						<Loader2 className="w-10 h-10 animate-spin text-[#5D4032]" />
-						<p className="text-[#5D4032] font-medium">Preparando detalles...</p>
+					<div className="flex-1 flex flex-col items-center justify-center bg-background gap-4">
+						<Loader2 className="w-12 h-12 animate-spin text-primary" />
+						<p className="font-bold tracking-widest text-primary uppercase">Cargando experiencia...</p>
 					</div>
 				) : isError || !product ? (
-					<div className="text-center py-20">
-						<Coffee className="w-12 h-12 text-gray-300 mx-auto mb-4" />
-						<p className="text-gray-500 font-medium">No pudimos cargar el producto</p>
-						<Button variant="link" onClick={() => onOpenChange(false)}>
-							Cerrar
+					<div className="flex-1 flex flex-col items-center justify-center">
+						<Coffee className="w-20 h-20 text-muted mb-4 opacity-20" />
+						<p className="text-xl font-medium text-foreground/50">Esta delicia no está disponible.</p>
+						<Button onClick={() => onOpenChange(false)} variant="link" className="mt-4">
+							Regresar al menú
 						</Button>
 					</div>
 				) : (
 					<>
-						{/* Header con imagen */}
-						<div className="relative h-64 bg-gradient-to-br from-[#5D4032] to-[#8B6F47]">
+						{/* --- COLUMNA IZQUIERDA: HERO VISUAL (50% Desktop) --- */}
+						<div className="relative w-full md:w-1/2 h-[40vh] md:h-full bg-irish overflow-hidden">
+							<motion.div
+								initial={{ scale: 1.2, opacity: 0 }}
+								animate={{ scale: 1, opacity: 1 }}
+								transition={{ duration: 0.8, ease: 'easeOut' }}
+								className="relative w-full h-full"
+							>
+								<Image
+									src={product.image}
+									alt={product.name}
+									fill
+									className="object-cover md:object-center opacity-90"
+									priority
+								/>
+								<div className="absolute inset-0 bg-gradient-to-t from-irish/80 via-transparent to-black/20 md:bg-gradient-to-r md:from-transparent md:to-background/10" />
+							</motion.div>
+
+							{/* Botón Volver Starbucks Style */}
 							<Button
 								variant="ghost"
-								size="icon"
 								onClick={() => onOpenChange(false)}
-								className="absolute top-4 right-4 z-10 h-8 w-8 rounded-full bg-white/90 hover:bg-white flex items-center justify-center shadow-md"
+								className="absolute top-6 left-6 z-30 text-white bg-black/20 backdrop-blur-md hover:bg-white hover:text-primary rounded-full pr-6 transition-all"
 							>
-								<X className="h-4 w-4" />
+								<ChevronLeft className="w-5 h-5 mr-2" />
+								VOLVER
 							</Button>
 
-							{product.image ? (
-								<Image src={product.image} alt={product.name} fill className="object-cover" priority />
-							) : (
-								<div className="absolute inset-0 flex items-center justify-center">
-									<Coffee className="w-20 h-20 text-white/50" />
-								</div>
-							)}
-
-							{product.category && (
-								<Badge className="absolute bottom-4 left-4 bg-white text-[#5D4032] border-none shadow-sm">
+							<div className="absolute bottom-12 left-10 z-20 hidden md:block">
+								<Badge className="bg-secondary text-white mb-4 px-4 py-1.5 text-sm uppercase tracking-widest border-none">
 									{product.category.name}
 								</Badge>
-							)}
+								<h1 className="text-7xl font-black text-white leading-none drop-shadow-2xl">
+									{product.name.split(' ').map((word, i) => (
+										<span key={i} className="block">
+											{word}
+										</span>
+									))}
+								</h1>
+							</div>
 						</div>
 
-						<div className="p-6 space-y-8">
-							<section>
-								<h2 className="text-2xl font-bold text-gray-900 leading-tight">{product.name}</h2>
-								{product.description && <p className="text-sm text-gray-600 mt-2 leading-relaxed">{product.description}</p>}
-							</section>
+						{/* --- COLUMNA DERECHA: PERSONALIZACIÓN (50% Desktop) --- */}
+						<div className="w-full md:w-1/2 h-full flex flex-col bg-background relative">
+							<div className="flex-1 overflow-y-auto custom-scrollbar p-6 md:p-16">
+								<div className="max-w-xl mx-auto space-y-12 pb-40">
+									{/* Título en Mobile (Oculto en Desktop porque ya está en el Hero) */}
+									<div className="md:hidden space-y-2">
+										<Badge className="bg-beaver text-white border-none">{product.category.name}</Badge>
+										<h2 className="text-4xl font-black text-primary leading-tight">{product.name}</h2>
+									</div>
 
-							{/* TAMAÑOS CORREGIDOS */}
-							{product.sizes && product.sizes.length > 0 && (
-								<section className="space-y-4">
-									<h3 className="text-base font-bold text-gray-900 uppercase tracking-wider flex items-center gap-2">
-										1. Selecciona tu tamaño
-									</h3>
-									<RadioGroup
-										value={selectedSizeId?.toString() || ''}
-										onValueChange={(val) => setSelectedSizeId(Number(val))}
-										className="grid grid-cols-1 gap-2"
-									>
-										{product.sizes.map((ps) => (
-											<div
-												key={ps.id}
-												className={`group flex items-center justify-between p-4 rounded-xl border-2 transition-all cursor-pointer ${
-													selectedSizeId === ps.id
-														? 'border-[#5D4032] bg-[#5D4032]/5 shadow-sm'
-														: 'border-gray-100 bg-white hover:border-gray-200'
-												}`}
-												onClick={() => setSelectedSizeId(ps.id)}
-											>
-												<div className="flex items-center gap-3">
-													<RadioGroupItem value={ps.id.toString()} id={`size-${ps.id}`} className="text-[#5D4032]" />
-													<Label htmlFor={`size-${ps.id}`} className="cursor-pointer">
-														{/* ACCESO CORRECTO AL NOMBRE ANIDADO */}
-														<p className="font-bold text-gray-800">{ps.size.name}</p>
-														<p className="text-xs text-gray-500">{ps.size.volume}</p>
-													</Label>
-												</div>
-												{/* USAMOS EL CAMPO DISPLAYPRICE DE TU API */}
-												<span className="font-bold text-[#5D4032]">{ps.displayPrice}</span>
+									<section className="space-y-4">
+										<p className="text-lg text-foreground/70 leading-relaxed font-light border-l-4 border-reno pl-6 italic">
+											{product.description}
+										</p>
+									</section>
+
+									{/* TAMAÑOS PRO */}
+									{product.sizes?.length > 0 && (
+										<section className="space-y-6">
+											<div className="flex items-center justify-between border-b border-border pb-4">
+												<h3 className="text-2xl font-black text-foreground tracking-tight">1. Elige el Tamaño</h3>
+												<span className="text-xs font-bold text-muted-foreground uppercase tracking-widest">Requerido</span>
 											</div>
-										))}
-									</RadioGroup>
-								</section>
-							)}
 
-							{/* CUSTOMIZATIONS CORREGIDAS */}
-							{product.customizations && product.customizations.length > 0 && (
-								<section className="space-y-6">
-									<h3 className="text-base font-bold text-gray-900 uppercase tracking-wider">2. Personaliza tu bebida</h3>
-									{product.customizations.map((cust) => (
-										<div key={cust.id} className="space-y-4">
-											<div className="flex justify-between items-end">
-												<Label className="text-sm font-bold text-gray-800">{cust.customizationCategory.name}</Label>
+											<RadioGroup
+												value={selectedSizeId?.toString() || ''}
+												onValueChange={(val) => setSelectedSizeId(Number(val))}
+												className="grid grid-cols-1 sm:grid-cols-2 gap-4"
+											>
+												{product.sizes.map((ps: any) => (
+													<div
+														key={ps.id}
+														onClick={() => setSelectedSizeId(ps.id)}
+														className={`group relative flex items-center justify-between p-6 rounded-2xl border-2 transition-all duration-300 cursor-pointer ${
+															selectedSizeId === ps.id
+																? 'border-primary bg-primary/5 shadow-xl ring-1 ring-primary/20'
+																: 'border-border hover:border-beaver/50 bg-card'
+														}`}
+													>
+														<RadioGroupItem value={ps.id.toString()} id={`size-${ps.id}`} className="sr-only" />
+														<div className="space-y-1">
+															<p
+																className={`font-black text-lg ${selectedSizeId === ps.id ? 'text-primary' : 'text-foreground'}`}
+															>
+																{ps.size.name}
+															</p>
+															<p className="text-xs text-muted-foreground font-bold tracking-tighter uppercase">
+																{ps.size.volume}
+															</p>
+														</div>
+														<div className="text-right font-black text-primary">{ps.displayPrice}</div>
+													</div>
+												))}
+											</RadioGroup>
+										</section>
+									)}
+
+									{/* PERSONALIZACIONES (EXTRAS) */}
+									{product.customizations?.map((cust: any) => (
+										<section key={cust.id} className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
+											<div className="flex items-center justify-between border-b border-border pb-4">
+												<h3 className="text-2xl font-black text-foreground tracking-tight">{cust.customizationCategory.name}</h3>
 												{cust.customizationCategory.isRequired && (
-													<span className="text-[10px] bg-red-100 text-red-600 px-2 py-0.5 rounded-full font-bold">
-														OBLIGATORIO
-													</span>
+													<Badge className="bg-mojo/10 text-mojo border-none font-black text-[10px]">OBLIGATORIO</Badge>
 												)}
 											</div>
 
-											<div className="grid grid-cols-1 gap-2">
-												{cust.customizationCategory.options.map((option) => {
+											<div className="grid grid-cols-1 gap-3">
+												{cust.customizationCategory.options.map((option: any) => {
 													const isSelected = (selectedOptions[cust.id] || []).includes(option.id);
 													return (
-														<div
+														<motion.div
+															whileHover={{ x: 4 }}
+															whileTap={{ scale: 0.99 }}
 															key={option.id}
-															className={`flex items-center justify-between p-3 rounded-lg border transition-all cursor-pointer ${
-																isSelected ? 'border-[#5D4032] bg-[#5D4032]/5' : 'border-gray-200 bg-white hover:bg-gray-50'
-															}`}
 															onClick={() => toggleOption(cust.id, option.id, cust.customizationCategory.selectionType)}
+															className={`flex items-center justify-between p-5 rounded-2xl border transition-all cursor-pointer ${
+																isSelected ? 'border-primary bg-primary/5 shadow-md' : 'border-border hover:bg-muted/20'
+															}`}
 														>
-															<div className="flex items-center gap-3">
-																{cust.customizationCategory.selectionType === 'multiple' ? (
-																	<Checkbox checked={isSelected} className="rounded-md" />
-																) : (
-																	<div
-																		className={`w-4 h-4 rounded-full border flex items-center justify-center ${isSelected ? 'border-[#5D4032]' : 'border-gray-300'}`}
-																	>
-																		{isSelected && <div className="w-2 h-2 rounded-full bg-[#5D4032]" />}
-																	</div>
-																)}
-																<span className="text-sm font-medium text-gray-700">{option.name}</span>
+															<div className="flex items-center gap-4">
+																<div
+																	className={`w-6 h-6 rounded-md border-2 flex items-center justify-center transition-colors ${isSelected ? 'bg-primary border-primary text-white' : 'border-border'}`}
+																>
+																	{isSelected &&
+																		(cust.customizationCategory.selectionType === 'multiple' ? (
+																			<Plus className="w-4 h-4" />
+																		) : (
+																			<div className="w-2 h-2 rounded-full bg-white" />
+																		))}
+																</div>
+																<span className={`font-bold ${isSelected ? 'text-primary' : 'text-foreground/80'}`}>
+																	{option.name}
+																</span>
 															</div>
-															{/* USAMOS EL CAMPO DISPLAYPRICE DE TU API */}
-															<span className="text-xs font-bold text-gray-500">{option.displayPrice}</span>
-														</div>
+															<span className="text-sm font-black text-muted-foreground">{option.displayPrice}</span>
+														</motion.div>
 													);
 												})}
 											</div>
-										</div>
+										</section>
 									))}
-								</section>
-							)}
-
-							{/* MENSAJE PARA PRODUCTOS SIMPLES (Ej: Fresa Frappe) */}
-							{!product.sizes?.length && !product.customizations?.length && (
-								<div className="bg-white p-8 rounded-2xl border-2 border-dashed border-gray-200 text-center">
-									<Coffee className="w-10 h-10 text-gray-300 mx-auto mb-2" />
-									<p className="text-gray-500 text-sm">Este producto se sirve en su receta original.</p>
-								</div>
-							)}
-						</div>
-
-						<footer className="sticky bottom-0 bg-white/95 backdrop-blur-sm border-t p-6 shadow-lg">
-							<div className="flex items-center justify-between mb-6">
-								<div className="flex items-center bg-gray-100 rounded-full p-1">
-									<Button
-										variant="ghost"
-										size="icon"
-										className="h-8 w-8 rounded-full"
-										onClick={decrementQuantity}
-										disabled={quantity <= 1}
-									>
-										<Minus className="h-3 w-3" />
-									</Button>
-									<span className="w-8 text-center font-bold">{quantity}</span>
-									<Button variant="ghost" size="icon" className="h-8 w-8 rounded-full" onClick={incrementQuantity}>
-										<Plus className="h-3 w-3" />
-									</Button>
-								</div>
-								<div className="text-right">
-									<p className="text-xs text-gray-400 font-bold uppercase">Total</p>
-									<p className="text-3xl font-black text-[#5D4032]">S/ {calculatedPrice.toFixed(2)}</p>
 								</div>
 							</div>
 
-							<Button
-								onClick={handleAddToCart}
-								disabled={!canAddToCart}
-								className="w-full h-14 bg-[#5D4032] hover:bg-[#4a3328] text-white text-lg font-bold rounded-2xl shadow-md transition-transform active:scale-95"
-							>
-								<ShoppingCart className="w-5 h-5 mr-3" />
-								Añadir al Pedido
-							</Button>
-						</footer>
+							{/* FOOTER PERSISTENTE: EL "CHECKOUT BAR" */}
+							<footer className="w-full bg-white border-t border-border p-8 md:px-16 shadow-[0_-10px_40px_rgba(0,0,0,0.05)] z-40">
+								<div className="max-w-xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-8">
+									{/* Selector de cantidad Pro */}
+									<div className="flex items-center bg-muted rounded-full p-1.5 border border-border shadow-inner">
+										<Button
+											variant="ghost"
+											size="icon"
+											className="h-12 w-12 rounded-full hover:bg-background"
+											onClick={decrementQuantity}
+											disabled={quantity <= 1}
+										>
+											<Minus className="h-5 w-5" />
+										</Button>
+										<span className="w-14 text-center font-black text-2xl text-primary">{quantity}</span>
+										<Button
+											variant="ghost"
+											size="icon"
+											className="h-12 w-12 rounded-full hover:bg-background"
+											onClick={incrementQuantity}
+										>
+											<Plus className="h-5 w-5" />
+										</Button>
+									</div>
+
+									<div className="flex-1 flex flex-col sm:items-end">
+										<p className="text-xs font-black text-muted-foreground uppercase tracking-[0.2em] mb-1">Tu Subtotal</p>
+										<div className="flex items-baseline gap-2">
+											<span className="text-4xl font-black text-primary leading-none">S/ {calculatedPrice.toFixed(2)}</span>
+										</div>
+									</div>
+
+									<Button
+										onClick={handleAddToCart}
+										disabled={!canAddToCart}
+										className="w-full sm:w-auto h-16 px-10 bg-primary hover:bg-irish text-white text-lg font-black rounded-full shadow-2xl transition-all active:scale-95 group"
+									>
+										<ShoppingCart className="w-6 h-6 mr-3 group-hover:animate-bounce" />
+										AÑADIR AL PEDIDO
+									</Button>
+								</div>
+							</footer>
+						</div>
 					</>
 				)}
 			</DialogContent>
