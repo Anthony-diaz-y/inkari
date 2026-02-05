@@ -772,6 +772,7 @@ static getActiveProductCustomizations = async (req: Request, res: Response) => {
       res.status(500).json({ error: 'Error al desvincular personalización' });
     }
   };
+  
   /**
  * Vincular personalizaciones a MÚLTIPLES productos
  * POST /api/admin/customizations/bulk-assign
@@ -883,6 +884,122 @@ static bulkAssignCustomizations = async (req: Request, res: Response) => {
 };
 
 /**
+ * Obtener producto por ID con sus opciones de personalización (para clientes)
+ * GET /api/products/:productId/customize
+ */
+static getProductWithCustomizationOptions = async (req: Request, res: Response) => {
+  const { productId } = req.params;
+
+  try {
+    const product = await Product.findOne({
+      where: { id: productId, isActive: true },
+      attributes: ['id', 'name', 'description', 'basePrice', 'image'],
+      include: [
+        {
+          model: Category,
+          as: 'category',
+          attributes: ['id', 'name'],
+        },
+        // Tamaños disponibles
+        {
+          model: ProductSize,
+          as: 'sizes',
+          where: { isActive: true },
+          required: false,
+          include: [
+            {
+              model: Size,
+              as: 'size',
+              attributes: ['id', 'name', 'volume'],
+            },
+          ],
+        },
+        // Categorías de personalización con sus opciones
+        {
+          model: ProductCustomization,
+          as: 'customizations',
+          required: false,
+          include: [
+            {
+              model: CustomizationCategory,
+              as: 'customizationCategory',
+              where: { isActive: true },
+              required: true,
+              attributes: ['id', 'name', 'description', 'selectionType', 'maxSelections', 'minSelections', 'isRequired'],
+              include: [
+                {
+                  model: CustomizationOption,
+                  as: 'options',
+                  where: { isActive: true },
+                  required: false,
+                  attributes: ['id', 'name', 'description', 'priceModifier'],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    });
+
+    if (!product) {
+      res.status(404).json({ error: 'Producto no encontrado' });
+      return;
+    }
+
+    const json = product.toJSON() as any;
+
+    // Formatear para el cliente
+    const response = {
+      ...json,
+      price: json.basePrice,
+      isCustomizable: (json.sizes?.length > 0 || json.customizations?.length > 0),
+      
+      // Tamaños con precio display
+      sizes: json.sizes?.map((ps: any) => ({
+        id: ps.id,
+        sizeId: ps.size?.id,
+        name: ps.size?.name,
+        volume: ps.size?.volume,
+        priceModifier: Number(ps.priceModifier || 0),
+        displayPrice: Number(ps.priceModifier || 0) === 0 
+          ? 'Incluido' 
+          : `+S/ ${Number(ps.priceModifier).toFixed(2)}`,
+      })) || [],
+
+      // Categorías de personalización con opciones formateadas
+      customizations: json.customizations?.map((pc: any) => ({
+        id: pc.id,
+        category: {
+          id: pc.customizationCategory?.id,
+          name: pc.customizationCategory?.name,
+          description: pc.customizationCategory?.description,
+          selectionType: pc.customizationCategory?.selectionType,
+          maxSelections: pc.customizationCategory?.maxSelections,
+          minSelections: pc.customizationCategory?.minSelections,
+          isRequired: pc.customizationCategory?.isRequired,
+        },
+        options: pc.customizationCategory?.options?.map((opt: any) => ({
+          id: opt.id,
+          name: opt.name,
+          description: opt.description,
+          priceModifier: Number(opt.priceModifier || 0),
+          isIncluded: Number(opt.priceModifier || 0) === 0,
+          displayPrice: Number(opt.priceModifier || 0) === 0 
+            ? 'Incluido' 
+            : `+S/ ${Number(opt.priceModifier).toFixed(2)}`,
+        })) || [],
+      })) || [],
+    };
+
+    res.json(response);
+  } catch (error) {
+    console.error('Error en getProductWithCustomizationOptions:', error);
+    res.status(500).json({ error: 'Error al obtener producto' });
+  }
+};
+
+
+/**
  * Obtener productos personalizables con sus configuraciones
  * GET /api/admin/customizations/products
  */
@@ -891,15 +1008,16 @@ static getCustomizableProducts = async (req: Request, res: Response) => {
 
   try {
     const where: any = {};
-    
+
     if (search) {
       where.name = {
-        [Op.iLike]: `%${search}%`, 
+        [Op.iLike]: `%${search}%`,
       };
     }
 
     const products = await Product.findAll({
       where,
+      attributes: ['id', 'name', 'basePrice', 'image', 'isActive'], // ← Agregar basePrice aquí
       include: [
         {
           model: Category,
@@ -939,6 +1057,7 @@ static getCustomizableProducts = async (req: Request, res: Response) => {
       const json = product.toJSON() as any;
       return {
         ...json,
+        price: json.basePrice || json.price || 0, // ← Mapear basePrice a price
         sizesCount: json.sizes?.length || 0,
         customizationsCount: json.customizations?.length || 0,
       };
@@ -950,5 +1069,40 @@ static getCustomizableProducts = async (req: Request, res: Response) => {
     res.status(500).json({ error: 'Error al obtener productos' });
   }
 };
-  
+
+// Eliminar TODA la configuración de personalización de un producto
+// DELETE /api/admin/products/:productId/remove-all-customizations
+static async removeAllCustomizationsFromProduct(req: Request, res: Response) {
+  const { productId } = req.params;
+
+  try {
+    const product = await Product.findByPk(productId);
+    
+    if (!product) {
+      res.status(404).json({ error: "Producto no encontrado" });
+      return;
+    }
+
+    // Eliminar TODOS los tamaños vinculados
+    const deletedSizes = await ProductSize.destroy({
+      where: { productId: productId },
+    });
+
+    // Eliminar TODAS las categorías de personalización vinculadas
+    const deletedCustomizations = await ProductCustomization.destroy({
+      where: { productId: productId },
+    });
+
+    res.json({ 
+      success: true,
+      message: "Personalización eliminada completamente del producto",
+      deletedSizes,
+      deletedCustomizations
+    });
+  } catch (error) {
+    console.error("Error en removeAllCustomizationsFromProduct:", error);
+    res.status(500).json({ error: "Error al eliminar personalización" });
+  }
+}
+
 }
