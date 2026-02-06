@@ -25,7 +25,7 @@ export const handleStripeWebhook = async (req: Request, res: Response) => {
 		case 'payment_intent.succeeded': {
 			const intent = event.data.object as any;
 			const paymentIntent = event.data.object as Stripe.PaymentIntent;
-			const { orderId, tempPassword, karisToEarn } = paymentIntent.metadata;
+			const { orderId, tempPassword, karisToEarn, deliveryAddress } = paymentIntent.metadata;
 
 			if (!orderId) break;
 
@@ -85,6 +85,7 @@ export const handleStripeWebhook = async (req: Request, res: Response) => {
 					orderNumber: order.orderNumber,
 					total: Number(order.total),
 					tempPassword: tempPassword || undefined,
+					address: deliveryAddress,
 				});
 			} catch (error) {
 				if (t) await t.rollback();

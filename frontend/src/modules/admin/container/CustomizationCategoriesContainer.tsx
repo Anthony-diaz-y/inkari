@@ -10,8 +10,11 @@ import { CustomizationOptionDialog } from "../components/Customization/Customiza
 import { CustomizationSkeleton } from "../components/Skeletons/CustomizationSkeleton";
 
 import { CustomizationCategory, CustomizationOption } from "../types/customization.types";
+
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { Select, SelectTrigger, SelectContent, SelectItem, SelectValue } from "@/components/ui/select";
 
 export const CustomizationCategoriesContainer = () => {
   const [mounted, setMounted] = useState(false);
@@ -26,11 +29,26 @@ export const CustomizationCategoriesContainer = () => {
   const [editingOption, setEditingOption] = useState<CustomizationOption | null>(null);
   const [selectedCategoryId, setSelectedCategoryId] = useState<number | null>(null);
 
+
+  // Filtros de búsqueda y estado
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState<"all" | "active" | "inactive">("all");
+
   // Calcular estadísticas (antes de cualquier condicional)
   const totalCategories = categories.length;
   const totalOptions = categories.reduce((sum, cat) => sum + (cat.options?.length || 0), 0);
   const activeOptions = categories.reduce((sum, cat) => sum + (cat.options?.filter(opt => opt.isActive !== false).length || 0), 0);
   const requiredCategories = categories.filter(cat => cat.isRequired).length;
+
+  // Filtrar categorías según búsqueda y estado
+  const filteredCategories = categories.filter(cat => {
+    const matchesName = cat.name.toLowerCase().includes(search.toLowerCase());
+    const matchesStatus =
+      statusFilter === "all" ||
+      (statusFilter === "active" && cat.isActive !== false) ||
+      (statusFilter === "inactive" && cat.isActive === false);
+    return matchesName && matchesStatus;
+  });
 
   useEffect(() => {
     setMounted(true);
@@ -61,6 +79,26 @@ export const CustomizationCategoriesContainer = () => {
         </Button>
       </div>
 
+      {/* Filtros de búsqueda y estado */}
+      <div className="flex flex-col md:flex-row md:items-center gap-3">
+        <Input
+          placeholder="Buscar categoría..."
+          value={search}
+          onChange={e => setSearch(e.target.value)}
+          className="max-w-xs"
+        />
+        <Select value={statusFilter} onValueChange={v => setStatusFilter(v as any)}>
+          <SelectTrigger className="w-40">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Todas</SelectItem>
+            <SelectItem value="active">Solo activas</SelectItem>
+            <SelectItem value="inactive">Solo inactivas</SelectItem>
+          </SelectContent>
+        </Select>
+      </div>
+
       {/* Estadísticas */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
         <div className="bg-white border border-gray-200 rounded-lg p-4">
@@ -82,14 +120,14 @@ export const CustomizationCategoriesContainer = () => {
       </div>
 
       {/* Categorías */}
-      {categories.length === 0 ? (
+      {filteredCategories.length === 0 ? (
         <div className="text-center py-12">
           <Settings className="w-12 h-12 mx-auto text-muted-foreground/50 mb-4" />
-          <p className="text-muted-foreground">No hay categorías creadas aún.</p>
+          <p className="text-muted-foreground">No hay categorías que coincidan.</p>
         </div>
       ) : (
         <div className="space-y-4">
-          {categories.map((cat) => (
+          {filteredCategories.map((cat) => (
             <div 
               key={cat.id} 
               className={`bg-white border border-gray-200 rounded-lg overflow-hidden hover:shadow-md transition-shadow ${

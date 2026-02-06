@@ -9,7 +9,7 @@ export interface CartItem {
 	image: string;
 	price: number; // Precio final calculado (base + size + extras)
 	quantity: number;
-	sizeId: number;
+	sizeId: number | null;
 	sizeName: string;
 	customizations: Array<{
 		id: number;

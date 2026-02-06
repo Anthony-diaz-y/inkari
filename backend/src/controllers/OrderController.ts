@@ -1,6 +1,16 @@
 import { Request, Response } from 'express';
 import sequelize from '../config/db';
-import { User, Order, OrderItem, Product, ProductSize, Size, CustomizationOption, OrderItemCustomization, Coupon } from '../models';
+import {
+	User,
+	Order,
+	OrderItem,
+	Product,
+	ProductSize,
+	Size,
+	CustomizationOption,
+	OrderItemCustomization,
+	Coupon,
+} from '../models';
 import { hashPassword } from '../utils/auth';
 import Stripe from 'stripe';
 import { logActivity } from '../utils/logger';
@@ -11,36 +21,33 @@ export class OrderController {
 	static createPaymentIntent = async (req: Request, res: Response) => {
 		const t = await sequelize.transaction();
 		try {
-			const { customer, items, notes, couponCode } = req.body; // items: [{ productId, sizeId, quantity, customizations: [] }]
+			const { customer, items, notes, couponCode } = req.body;
 
 			let userId = null;
 			let isNewUser = false;
 			let tempPassword = '';
 			let userInstance = null;
 
-			// 1. GESTIÓN DE USUARIO (Invitado vs Logueado)
+			// 1. GESTIÓN DE USUARIO
 			if (req.user) {
 				userId = req.user.id;
-				userInstance = await User.findByPk(userId);
+				userInstance = await User.findByPk(userId, { transaction: t });
 			} else {
-				// Caso Invitado: Validar Email y Teléfono por separado
-				const existingEmail = await User.findOne({ where: { email: customer.email } });
+				const existingEmail = await User.findOne({ where: { email: customer.email }, transaction: t });
 				if (existingEmail) {
 					await t.rollback();
-					res.status(409).json({ error: 'El correo ya está registrado. Por favor inicia sesión.' });
-					return;
+					return res.status(409).json({ error: 'El correo ya está registrado. Por favor inicia sesión.' });
 				}
 
-				const existingPhone = await User.findOne({ where: { phone: customer.phone } });
+				const existingPhone = await User.findOne({ where: { phone: customer.phone }, transaction: t });
 				if (existingPhone) {
 					await t.rollback();
-					res.status(409).json({ error: 'El teléfono ya está registrado por otro usuario.' });
-					return;
+					return res.status(409).json({ error: 'El teléfono ya está registrado por otro usuario.' });
 				}
 
 				tempPassword = `Inkari${Math.floor(1000 + Math.random() * 9000)}!`;
 				const hashedPassword = await hashPassword(tempPassword);
-				const newUser = await User.create(
+				userInstance = await User.create(
 					{
 						name: customer.name,
 						email: customer.email,
@@ -53,129 +60,100 @@ export class OrderController {
 					{ transaction: t },
 				);
 
-				userId = newUser.id;
-				userInstance = newUser;
+				userId = userInstance.id;
 				isNewUser = true;
 			}
 
-			// 2. CALCULAR TOTALES REALES
+			// 2. CALCULAR TOTALES Y PREPARAR DATA
 			let totalOrder = 0;
 			const orderItemsData = [];
 
 			for (const item of items) {
-				const product = await Product.findByPk(item.productId);
+				const product = await Product.findByPk(item.productId, { transaction: t });
 				if (!product) throw new Error(`Producto ${item.productId} no encontrado`);
 
 				let unitPrice = Number(product.basePrice);
 				let sizeName = 'Estándar';
+				let productSizeId = null;
 
-				// Incluir el modelo Size en la consulta
+				// VALIDACIÓN DE TAMAÑO
 				if (item.sizeId) {
 					const productSize = await ProductSize.findOne({
-					where: { 
-						id: item.sizeId,
-						productId: item.productId // Asegurar que el tamaño pertenece a este producto
-					},
-					include: [
-						{
-						model: Size,
-						as: 'size',
-						attributes: ['name', 'volume'],
-						},
-					],
+						where: { id: item.sizeId, productId: item.productId },
+						include: [{ model: Size, as: 'size', attributes: ['name'] }],
+						transaction: t,
 					});
 
-					if (productSize && productSize.size) {
+					if (!productSize) {
+						throw new Error(`La combinación de producto ${product.name} y tamaño ID ${item.sizeId} no es válida.`);
+					}
+
 					unitPrice += Number(productSize.priceModifier);
 					sizeName = productSize.size.name;
-					}
+					productSizeId = productSize.id;
 				}
 
-				let custPrice = 0;
+				// PERSONALIZACIONES (EXTRAS)
+				let custPriceTotalForItem = 0;
 				const custDetails = [];
+
 				if (item.customizations?.length > 0) {
 					for (const optId of item.customizations) {
-						const opt = await CustomizationOption.findByPk(optId);
+						const opt = await CustomizationOption.findByPk(optId, { transaction: t });
 						if (opt) {
-							custPrice += Number(opt.priceModifier);
-							custDetails.push({
-								id: opt.id,
-								name: opt.name,
-								price: Number(opt.priceModifier),
-							});
+							const price = Number(opt.priceModifier);
+							custPriceTotalForItem += price;
+							custDetails.push({ id: opt.id, name: opt.name, price });
 						}
 					}
 				}
 
-				const lineTotal = (unitPrice + custPrice) * item.quantity;
+				// PRECIO UNITARIO FINAL = Base + Tamaño + Extras
+				const unitPriceFull = unitPrice + custPriceTotalForItem;
+				const lineTotal = unitPriceFull * item.quantity;
+
 				totalOrder += lineTotal;
 
 				orderItemsData.push({
 					productId: product.id,
 					productName: product.name,
 					quantity: item.quantity,
-					unitPrice,
-					sizeId: item.sizeId,
+					unitPrice: unitPriceFull,
+					sizeId: productSizeId,
 					sizeName,
 					totalPrice: lineTotal,
 					customizations: custDetails,
 				});
 			}
 
-			// --- LÓGICA DE ENVÍO PRIME (DELIVERY) ---
-			// const baseShippingPrice = 10.00;
-			// const shippingCost = userInstance?.isPrime ? 0 : baseShippingPrice;
-
-			// --- LOGICA DE CUPON ---
+			// 3. LOGICA DE CUPON
 			let discountAmount = 0;
-			let appliedCoupon = null;
-
 			if (couponCode) {
-				appliedCoupon = await Coupon.findOne({
+				const appliedCoupon = await Coupon.findOne({
 					where: { code: couponCode, isActive: true },
+					transaction: t,
 				});
 
 				if (appliedCoupon) {
-					// OBTENER TIEMPOS EN MILISEGUNDOS (UTC)
 					const nowUtc = Date.now();
-
-					// Creamos la fecha de expiración y la forzamos al final del día UTC
 					const expirationDate = new Date(appliedCoupon.expirationDate);
 					expirationDate.setUTCHours(23, 59, 59, 999);
-					const expirationUtc = expirationDate.getTime();
 
-					// VERIFICAR SI ESTÁ EXPIRADO O AGOTADO
-					const isExpired = appliedCoupon.expirationDate && nowUtc > expirationUtc;
-					const isAgotado = appliedCoupon.usageLimit !== null && appliedCoupon.usedCount >= appliedCoupon.usageLimit;
-
-					if (isExpired || isAgotado) {
-						await t.rollback();
-						res.status(400).json({
-							error: isAgotado ? 'Lo sentimos, este cupón acaba de agotarse.' : 'El cupón ha expirado.',
-						});
-						return;
+					if (
+						nowUtc <= expirationDate.getTime() &&
+						(!appliedCoupon.usageLimit || appliedCoupon.usedCount < appliedCoupon.usageLimit)
+					) {
+						discountAmount =
+							appliedCoupon.type === 'percentage'
+								? totalOrder * (Number(appliedCoupon.value) / 100)
+								: Number(appliedCoupon.value);
 					}
-
-					// Si todo está OK, calculamos el descuento
-					if (appliedCoupon.type === 'percentage') {
-						discountAmount = totalOrder * (Number(appliedCoupon.value) / 100);
-					} else {
-						discountAmount = Number(appliedCoupon.value);
-					}
-				} else {
-					// Si el usuario envió un código pero no existe o no está activo
-					await t.rollback();
-					res.status(400).json({ error: 'El cupón ingresado ya no es válido.' });
-					return;
 				}
 			}
 
-			// Cálculo del Total Final incluyendo envío
-			// const subtotalWithDiscount = Math.max(0, totalOrder - discountAmount);
-			// const finalTotal = subtotalWithDiscount + shippingCost;
 			const finalTotal = Math.max(0, totalOrder - discountAmount);
 
-			// 3. CREAR ORDEN (PENDIENTE)
+			// 4. CREAR ORDEN
 			const order = await Order.create(
 				{
 					userId,
@@ -192,27 +170,25 @@ export class OrderController {
 				},
 				{ transaction: t },
 			);
-			await logActivity('NUEVA_ORDEN', `Se generó la orden #${order.orderNumber} por S/ ${order.total}`, userId);
-			console.log('ORDEN CREADA EN MEMORIA:', order.toJSON());
 
-			// 4. INSERTAR ITEMS DE LA ORDEN
-			for (const item of orderItemsData) {
+			// 5. INSERTAR ITEMS
+			for (const itemData of orderItemsData) {
 				const createdItem = await OrderItem.create(
 					{
 						orderId: order.id,
-						productId: item.productId,
-						productName: item.productName,
-						quantity: item.quantity,
-						unitPrice: item.unitPrice,
-						subtotal: item.totalPrice,
-						sizeId: item.sizeId,
-						sizeName: item.sizeName,
+						productId: itemData.productId,
+						productName: itemData.productName,
+						quantity: itemData.quantity,
+						unitPrice: itemData.unitPrice,
+						subtotal: itemData.totalPrice,
+						sizeId: itemData.sizeId,
+						sizeName: itemData.sizeName,
 					},
 					{ transaction: t },
 				);
 
-				if (item.customizations.length > 0) {
-					const custs = item.customizations.map((c) => ({
+				if (itemData.customizations.length > 0) {
+					const custs = itemData.customizations.map((c) => ({
 						orderItemId: createdItem.id,
 						customizationOptionId: c.id,
 						optionName: c.name,
@@ -222,22 +198,20 @@ export class OrderController {
 				}
 			}
 
-			// 5. STRIPE PAYMENT INTENT
+			// 6. STRIPE INTEGRATION
 			let stripeCustomerId = userInstance?.stripeCustomerId;
-
 			if (!stripeCustomerId) {
-				// Si no tiene ID de Stripe, lo creamos ahora
 				const customerStripe = await stripe.customers.create({
-					email: userInstance?.email,
-					name: userInstance?.name,
+					email: userInstance.email,
+					name: userInstance.name,
 					metadata: { userId: userId.toString() },
 				});
 				stripeCustomerId = customerStripe.id;
-				await userInstance?.update({ stripeCustomerId }, { transaction: t });
+				await userInstance.update({ stripeCustomerId }, { transaction: t });
 			}
 
 			const paymentIntent = await stripe.paymentIntents.create({
-				amount: Math.round(finalTotal * 100), // PEN en centavos
+				amount: Math.round(finalTotal * 100),
 				currency: 'pen',
 				customer: stripeCustomerId,
 				metadata: {
@@ -248,36 +222,24 @@ export class OrderController {
 					totalOrder: finalTotal.toString(),
 					isPrimeOrder: userInstance?.isPrime ? 'true' : 'false',
 					karisToEarn: Math.floor(finalTotal * (userInstance?.isPrime ? 2 : 1)).toString(),
+					deliveryAddress: customer.address || 'Recojo en tienda',
 				},
 			});
 
 			await order.update({ paymentIntentId: paymentIntent.id }, { transaction: t });
-
 			await t.commit();
 
-			res.status(200).json({
+			return res.status(200).json({
 				clientSecret: paymentIntent.client_secret,
 				orderNumber: order.orderNumber,
 				isNewUser,
 				tempPassword: isNewUser ? tempPassword : null,
-				isPrime: userInstance?.isPrime,
 			});
 		} catch (error: any) {
-			await t.rollback();
-
-			// Si es un error de validación de Sequelize (Unique, NotNull, etc.)
-			if (error.name === 'SequelizeValidationError' || error.name === 'SequelizeUniqueConstraintError') {
-				res.status(400).json({
-					errors: error.errors.map((err: any) => ({
-						field: err.path,
-						message: err.message,
-					})),
-				});
-				return;
-			}
-
-			console.error('Error crítico:', error);
-			res.status(500).json({ error: 'Hubo un error al procesar la orden' });
+			if (t) await t.rollback();
+			console.error('Error crítico en Order:', error.message);
+			const statusCode = error.message.includes('encontrado') || error.message.includes('válida') ? 400 : 500;
+			return res.status(statusCode).json({ error: error.message || 'Error interno del servidor' });
 		}
 	};
 

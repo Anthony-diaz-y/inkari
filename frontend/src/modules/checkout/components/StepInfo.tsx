@@ -1,142 +1,119 @@
 'use client';
 
-import { useAuthStore } from '@/modules/auth/store/authStore';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
-import { z } from 'zod';
+import { useAuthStore } from '@/modules/auth/store/authStore';
 import { useCheckoutStore } from '../store/checkoutStore';
+import { Button } from '@/components/ui/button';
 import { InkariLoading } from '@/shared/ui/InkariLoading';
-
-const schema = z.object({
-	email: z.string().email('Email inválido'),
-	phone: z.string().min(9, 'Teléfono inválido'),
-	name: z.string().min(2, 'Nombre requerido'),
-});
+import { toast } from 'sonner';
+import { authService } from '../services/authService';
+import { authenticate } from '@/modules/auth/actions/authenticate-user-action';
+import { identifySchema } from '../schemas/auth';
+import { Eye, EyeOff } from 'lucide-react';
 
 export function StepInfo() {
-	const { setStep, updateFormData, formData, resetCheckout } = useCheckoutStore();
-	const { user, isAuthenticated, checkAuth, isLoading } = useAuthStore();
+	const { setStep, updateFormData, formData } = useCheckoutStore();
+	const { isAuthenticated, isLoading, checkAuth } = useAuthStore();
+	const [showPassword, setShowPassword] = useState(false);
+	const [isLoggingIn, setIsLoggingIn] = useState(false);
+	const [isChecking, setIsChecking] = useState(false);
+	const [showLogin, setShowLogin] = useState(false);
 
-	const {
-		register,
-		handleSubmit,
-		reset, // Usamos reset para cargar datos de golpe
-		formState: { errors },
-	} = useForm({
-		resolver: zodResolver(schema),
-		defaultValues: formData,
+	const { register, getValues, setValue } = useForm({
+		defaultValues: { email: formData.email || '', password: '' },
 	});
 
-	// Asegurar que tenemos la info del usuario al montar
+	// Si ya está logueado, lo mandamos directo al paso de entrega (Paso 3 ahora)
 	useEffect(() => {
-		checkAuth();
-	}, [checkAuth]);
+		if (isAuthenticated) setStep(3);
+	}, [isAuthenticated, setStep]);
 
-	// Sincronizar datos del usuario con el formulario
-	useEffect(() => {
-		if (isAuthenticated && user) {
-			reset({
-				name: user.name || '',
-				email: user.email || '',
-				phone: user.phone || formData.phone || '',
-			});
+	const handleNext = async () => {
+		const email = getValues('email');
+		const result = identifySchema.safeParse({ email });
+		if (!result.success) return toast.error(result.error.issues[0].message);
+
+		setIsChecking(true);
+		try {
+			const { exists } = await authService.checkEmailExists(email);
+			updateFormData({ email });
+
+			if (exists) {
+				setShowLogin(true);
+			} else {
+				setStep(2);
+			}
+		} catch (e) {
+			toast.error('Error de conexión');
+		} finally {
+			setIsChecking(false);
 		}
-	}, [isAuthenticated, user, reset, formData.phone]);
-
-	useEffect(() => {
-		// Si el usuario se desloguea, limpiamos los campos del formulario de React Hook Form
-		if (!isLoading && !isAuthenticated) {
-			reset({
-				name: '',
-				email: '',
-				phone: '',
-			});
-		}
-	}, [isAuthenticated, isLoading, reset]);
-
-	useEffect(() => {
-		// Si el usuario se desloga, limpiar el formulario
-		if (!isLoading && !isAuthenticated && formData.email !== '') {
-			resetCheckout();
-			reset({ email: '', phone: '', name: '' });
-		}
-	}, [isAuthenticated, isLoading, resetCheckout, reset]);
-
-	const onSubmit = (data: any) => {
-		updateFormData(data);
-		setStep(2);
 	};
 
-	if (isLoading)
-		return (
-			<div className="min-h-[60vh] flex items-center justify-center">
-				<InkariLoading />
-			</div>
-		);
+	const handleLogin = async () => {
+		const { email, password } = getValues();
+		setIsLoggingIn(true);
+		const loginData = new FormData();
+		loginData.append('email', email);
+		loginData.append('password', password);
+
+		try {
+			const res = await authenticate(loginData);
+			if (res.success) {
+				await checkAuth();
+				toast.success('Bienvenido');
+				setStep(3);
+			} else {
+				toast.error(res.errors[0]);
+			}
+		} finally {
+			setIsLoggingIn(false);
+		}
+	};
+
+	if (isLoading) return <InkariLoading />;
 
 	return (
-		<form
-			onSubmit={handleSubmit(onSubmit)}
-			className="bg-card p-6 rounded-xl border border-border animate-in slide-in-from-right duration-300"
-		>
-			<div className="mb-6">
-				<h3 className="text-xl font-bold text-primary font-poppins">Tu Información</h3>
-				{isAuthenticated ? (
-					<p className="text-xs text-secondary font-medium mt-1">
-						Sesión iniciada como: <span className="font-bold">{user?.name}</span>
-					</p>
-				) : (
-					<p className="text-xs text-muted-foreground mt-1 italic">Comprando como invitado</p>
-				)}
-			</div>
+		<div className="bg-card p-6 rounded-xl border border-border space-y-6">
+			<h3 className="text-xl font-bold text-primary font-poppins">Tu Información</h3>
 
-			<div className="space-y-4">
-				{/* Usamos readOnly en lugar de disabled para que react-hook-form capture el valor */}
-				<div>
-					<label className="text-sm font-medium mb-1 block text-foreground">Nombre Completo</label>
-					<input
-						{...register('name')}
-						readOnly={isAuthenticated}
-						placeholder="Juan Pérez"
-						className={`w-full p-3 rounded-lg border outline-none transition-all ${
-							errors.name ? 'border-destructive' : 'border-border focus:ring-2 focus:ring-secondary'
-						} ${isAuthenticated ? 'bg-muted/30 cursor-default opacity-80' : ''}`}
-					/>
-					{errors.name && <p className="text-destructive text-xs mt-1">{errors.name.message as string}</p>}
+			{!showLogin ? (
+				<div className="space-y-4">
+					<input {...register('email')} placeholder="tu@email.com" className="w-full p-3 rounded-lg border bg-background" />
+					<Button onClick={handleNext} disabled={isChecking} className="w-full py-6 rounded-full font-bold cursor-pointer">
+						{isChecking ? 'Verificando...' : 'Continuar'}
+					</Button>
 				</div>
-
-				<div>
-					<label className="text-sm font-medium mb-1 block text-foreground">Correo Electrónico</label>
-					<input
-						{...register('email')}
-						readOnly={isAuthenticated}
-						className={`w-full p-3 rounded-lg border outline-none transition-all ${
-							errors.email ? 'border-destructive' : 'border-border focus:ring-2 focus:ring-secondary'
-						} ${isAuthenticated ? 'bg-muted/30 cursor-default opacity-80' : ''}`}
-					/>
-					{errors.email && <p className="text-destructive text-xs mt-1">{errors.email.message as string}</p>}
+			) : (
+				<div className="space-y-4 animate-in slide-in-from-bottom-2">
+					<p className="text-sm font-medium italic text-secondary">Vuelve a casa, ingresa tu clave:</p>
+					<div className="relative">
+						<input
+							{...register('password')}
+							type={showPassword ? 'text' : 'password'}
+							placeholder="••••••••"
+							className="w-full p-3 rounded-lg border bg-background"
+						/>
+						<button
+							type="button"
+							onClick={() => setShowPassword(!showPassword)}
+							className="absolute right-3 top-4 text-muted-foreground hover:text-primary transition-colors"
+						>
+							{showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+						</button>
+					</div>
+					<Button onClick={handleLogin} disabled={isLoggingIn} className="w-full py-6 rounded-full font-bold cursor-pointer">
+						Ingresar y Continuar
+					</Button>
+					<button
+						onClick={() => setShowLogin(false)}
+						className="text-xs text-muted-foreground w-full text-center hover:underline cursor-pointer"
+					>
+						Usar otro correo
+					</button>
 				</div>
-
-				<div>
-					<label className="text-sm font-medium mb-1 block text-foreground">Teléfono / WhatsApp</label>
-					<input
-						{...register('phone')}
-						placeholder="987 654 321"
-						className={`w-full p-3 rounded-lg border outline-none transition-all ${
-							errors.phone ? 'border-destructive' : 'border-border focus:ring-2 focus:ring-secondary'
-						}`}
-					/>
-					{errors.phone && <p className="text-destructive text-xs mt-1">{errors.phone.message as string}</p>}
-				</div>
-
-				<button
-					type="submit"
-					className="w-full bg-primary hover:bg-primary/90 text-white py-4 rounded-full font-bold shadow-lg active:scale-95 transition-all mt-4"
-				>
-					Continuar a la entrega
-				</button>
-			</div>
-		</form>
+			)}
+		</div>
 	);
 }

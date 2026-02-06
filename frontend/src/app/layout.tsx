@@ -13,6 +13,20 @@ const poppins = Poppins({
 export const metadata: Metadata = {
 	title: 'Inkari - Tu Cafetería en Línea',
 	description: 'Bienvenido a Inkari, tu cafetería en línea donde puedes explorar y ordenar tus bebidas favoritas con facilidad.',
+	icons: {
+		icon: [
+			{
+				url: '/logo-inkari.png',
+				media: '(prefers-color-scheme: light)',
+			},
+			{
+				url: '/inkari-logo.png',
+				media: '(prefers-color-scheme: dark)',
+			},
+		],
+		// Opcional: Apple touch icon si tienes uno
+		apple: '/apple-touch-icon.png',
+	},
 };
 
 export default async function RootLayout({

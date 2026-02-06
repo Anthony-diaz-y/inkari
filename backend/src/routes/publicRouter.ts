@@ -4,6 +4,7 @@ import { CouponController } from '../controllers/CouponController';
 import { ProductController } from '../controllers/ProductController';
 import { handleInputErrors } from '../middleware/validation';
 import { PublicController } from '../controllers/PublicController';
+import { CustomizationController } from '../controllers/CustomizationController';
 const router = Router();
 
 // RUTA PÚBLICA: Validar cupón
@@ -21,12 +22,12 @@ router.get('/products/popular', PublicController.getPopularProducts);
 //GET /api/categories (todas las categorías activas)
 router.get('/categories', PublicController.getAllCategories);
 
+// Obtener producto con opciones de personalización (para cliente)
+router.get('/products/:productId/customize', CustomizationController.getProductWithCustomizationOptions);
+
+router.post('/check-email', PublicController.checkEmailExists);
+
 // GET /api/products/:id (detalle de producto)
-router.get(
-  '/products/:id',
-  param('id').isInt().withMessage('ID inválido'),
-  handleInputErrors,
-  PublicController.getProductById
-);
+router.get('/products/:id', param('id').isInt().withMessage('ID inválido'), handleInputErrors, PublicController.getProductById);
 
 export default router;

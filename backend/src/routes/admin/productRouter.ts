@@ -101,14 +101,19 @@ router.post(
 	handleInputErrors,
 	CustomizationController.addCustomizationToProduct,
 );
-
-// DELETE /api/admin/products/:productId/customizations/:categoryId
+// DELETE /api/admin/products/:productId/remove-all-customizations
 router.delete(
-	'/:productId/customizations/:categoryId',
-	param('productId').isInt().withMessage('ID de producto inválido'),
-	param('categoryId').isInt().withMessage('ID de categoría inválido'),
-	handleInputErrors,
-	CustomizationController.removeCustomizationFromProduct,
+  '/:productId/remove-all-customizations',
+  param('productId').isInt().withMessage('ID inválido'),
+  handleInputErrors,
+  CustomizationController.removeAllCustomizationsFromProduct
 );
 
+// DELETE /api/admin/products/customizations/:id (desvincular 1 categoría específica)
+router.delete(
+  '/customizations/:id',
+  param('id').isInt().withMessage('ID inválido'),
+  handleInputErrors,
+  CustomizationController.removeCustomizationFromProduct,
+);
 export default router;

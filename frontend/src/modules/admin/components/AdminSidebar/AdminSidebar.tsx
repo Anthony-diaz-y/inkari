@@ -88,13 +88,14 @@ const navItems: NavItem[] = [
 		subItems: [
 			{ label: 'Productos', href: '/admin/productos' },
 			{ label: 'Categorías', href: '/admin/categorias' },
-			{ label: 'Tamaños', href: '/admin/tamanos' },
+			
 		],
 	},
 	{
 		label: 'Personalización',
 		icon: Package,
 		subItems: [
+			{ label: 'Tamaños', href: '/admin/tamanos' },
 			{ label: 'Opciones Per.', href: '/admin/opcionespersonalizados' },
 			{ label: 'Personalizados', href: '/admin/personalizados' },
 		],

@@ -1,103 +1,75 @@
 'use client';
 
-import { Product } from '../types/menu';
-import { formatPrice } from '../utils/formatters';
+import Image from 'next/image';
+import { ProductDetail } from '../types/menu';
+import { useQueryClient } from '@tanstack/react-query';
+import { menuService } from '../services/menuService';
 
 interface ProductCardProps {
-  product: Product;
+	product: ProductDetail;
 }
 
-/**
- * Card de producto con diseño inspirado en Starbucks
- * Muestra imagen circular, nombre, descripción y precio
- */
+const formatPrice = (price: number | string) => {
+	const numPrice = typeof price === 'string' ? parseFloat(price) : price;
+	return `S/ ${numPrice.toFixed(2)}`;
+};
 export default function ProductCard({ product }: ProductCardProps) {
-  const handleClick = () => {
-    console.log('Ver detalle de:', product.id);
-  };
+	const queryClient = useQueryClient();
 
-  return (
-    <article 
-      onClick={handleClick}
-      className="
-        group cursor-pointer
-        bg-white rounded-2xl overflow-hidden
-        border border-gray-200 hover:border-[#6F4E37]
-        hover:shadow-xl transition-all duration-300
-        p-6 flex flex-col items-center text-center
-      "
-    >
-      {/* Imagen circular con hover effect */}
-      <div className="relative mb-4">
-        <div className="
-          w-32 h-32 rounded-full overflow-hidden
-          bg-[#3d2010] p-1
-          group-hover:scale-105 transition-transform duration-300
-        ">
-          <img
-            src={product.image}
-            alt={product.name}
-            className="w-full h-full object-cover rounded-full"
-            onError={(e) => {
-              e.currentTarget.src = '/placeholder-product.jpg';
-            }}
-          />
-        </div>
+	// Función de Prefetching para el detalle del producto
+	const handlePrefetchDetail = () => {
+		queryClient.prefetchQuery({
+			queryKey: ['menu', 'product', product.id],
+			queryFn: () => menuService.getProductById(product.id),
+			staleTime: 1000 * 60 * 5, // Consideramos la data "fresca" por 5 minutos
+		});
+	};
 
-        {/* Badge de stock */}
-        {product.stock < 10 && product.stock > 0 && (
-          <span className="
-            absolute -top-1 -right-1
-            bg-yellow-500 text-white text-xs font-bold
-            px-2 py-1 rounded-full shadow-md
-          ">
-            Últimas
-          </span>
-        )}
-        
-        {product.stock === 0 && (
-          <span className="
-            absolute -top-1 -right-1
-            bg-red-500 text-white text-xs font-bold
-            px-2 py-1 rounded-full shadow-md
-          ">
-            Agotado
-          </span>
-        )}
-      </div>
+	return (
+		<div
+			onMouseEnter={handlePrefetchDetail}
+			className="group bg-white rounded-2xl shadow-md hover:shadow-2xl transition-all duration-300 overflow-hidden cursor-pointer border border-gray-100" // ← Agregar cursor-pointer
+		>
+			<div className="relative aspect-square bg-gradient-to-br from-gray-100 to-gray-50">
+				{/* Imagen circular con hover effect */}
+				<Image
+					src={product.image || '/placeholder-product.jpg'}
+					alt={product.name}
+					fill
+					sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+					className="object-cover p-4 group-hover:scale-105 transition-transform duration-300"
+					onError={(e) => {
+						e.currentTarget.src = '/placeholder-product.jpg';
+					}}
+				/>
 
-      {/* Información del producto */}
-      <div className="flex-1 w-full">
-        <h3 className="
-          font-bold text-lg text-[#1E3932] mb-2
-          group-hover:text-[#6F4E37] transition-colors
-          line-clamp-2
-        ">
-          {product.name}
-        </h3>
-        
-        {product.description && (
-          <p className="text-gray-600 text-sm mb-4 line-clamp-2 min-h-[40px]">
-            {product.description}
-          </p>
-        )}
-      </div>
+				{/* Badge de stock */}
+				{product.stock < 10 && product.stock > 0 && (
+					<span className="absolute top-4 right-4 bg-yellow-500 text-white text-xs font-semibold px-3 py-1 rounded-full shadow-lg">
+						Últimas
+					</span>
+				)}
+				{product.stock === 0 && (
+					<span className="absolute top-4 right-4 bg-red-500 text-white text-xs font-semibold px-3 py-1 rounded-full shadow-lg">
+						Agotado
+					</span>
+				)}
+			</div>
 
-      {/* Footer con precio y badge */}
-      <div className="w-full pt-4 border-t border-gray-100">
-        <div className="flex items-center justify-between">
-          <span className="text-[#6F4E37] font-bold text-lg">
-            {formatPrice(product.basePrice)}
-          </span>
-          
-          <span className="
-            text-xs font-medium text-gray-600 
-            bg-gray-100 px-3 py-1 rounded-full
-          ">
-            {product.category.name}
-          </span>
-        </div>
-      </div>
-    </article>
-  );
+			<div className="p-5 space-y-3">
+				{/* Información del producto */}
+				<h3 className="font-bold text-lg text-gray-900 group-hover:text-[#5D4032] transition-colors line-clamp-2">
+					{product.name}
+				</h3>
+
+				{product.description && <p className="text-sm text-gray-600 line-clamp-2">{product.description}</p>}
+
+				{/* Footer con precio y badge */}
+				<div className="flex items-center justify-between pt-2 border-t border-gray-100">
+					<span className="text-xl font-bold text-[#5D4032]">{formatPrice(product.basePrice)}</span>
+					<span className="text-xs font-medium text-gray-500 bg-gray-100 px-3 py-1 rounded-full">{product.category.name}</span>
+				</div>
+			</div>
+		</div>
+	);
 }
