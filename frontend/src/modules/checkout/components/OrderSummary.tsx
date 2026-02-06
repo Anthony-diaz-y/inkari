@@ -120,7 +120,7 @@ export function OrderSummary() {
 								type="text"
 								value={couponInput}
 								onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
-								placeholder="INGRESAR CÓDIGO"
+								placeholder="INGRESAR CUPON"
 								className="w-full pl-9 pr-3 py-3 bg-background border border-border rounded-xl text-xs font-bold outline-none focus:ring-2 focus:ring-reno/20 focus:border-reno transition-all"
 							/>
 						</div>
@@ -142,7 +142,6 @@ export function OrderSummary() {
 					<span>S/ {subtotal.toFixed(2)}</span>
 				</div>
 
-				{/* CORRECCIÓN: Usamos couponDiscount que viene de formData */}
 				{couponDiscount > 0 && (
 					<div className="flex justify-between text-xs text-emerald-600 font-bold animate-in slide-in-from-left">
 						<span className="uppercase tracking-tighter">Descuento ({formData.couponCode})</span>

@@ -50,7 +50,7 @@ export function StepPayment() {
 					productId: item.productId,
 					quantity: item.quantity,
 					sizeId: item.sizeId,
-					customizations: item.customizations.map((c) => c.id),
+					customizations: item.customizations.map((c: any) => c.optionId),
 				})),
 				couponCode: formData.couponCode,
 				notes: formData.notes || '',
@@ -69,6 +69,9 @@ export function StepPayment() {
 			const data = await response.json();
 
 			if (!response.ok) {
+				if (data.error === 'El correo ya está registrado. Por favor inicia sesión.') {
+					setStep(1);
+				}
 				throw new Error(data.error || 'Error al procesar la orden');
 			}
 

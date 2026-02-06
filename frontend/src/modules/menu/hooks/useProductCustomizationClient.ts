@@ -12,7 +12,7 @@ export const useProductCustomizationClient = ({ product }: UseProductCustomizati
 	const [selectedOptions, setSelectedOptions] = useState<Record<number, number[]>>({});
 	const [quantity, setQuantity] = useState(1);
 
-	// 1. CÁLCULO DE PRECIO TOTAL
+	// CÁLCULO DE PRECIO TOTAL
 	const calculatedPrice = useMemo(() => {
 		if (!product) return 0;
 
@@ -42,7 +42,7 @@ export const useProductCustomizationClient = ({ product }: UseProductCustomizati
 		return total * quantity;
 	}, [product, selectedSizeId, selectedOptions, quantity]);
 
-	// 2. SELECCIÓN DE OPCIONES
+	// SELECCIÓN DE OPCIONES
 	const toggleOption = useCallback(
 		(customizationId: number, optionId: number, selectionType: 'single' | 'multiple', maxSelections?: number) => {
 			setSelectedOptions((prev) => {
@@ -63,7 +63,7 @@ export const useProductCustomizationClient = ({ product }: UseProductCustomizati
 		[],
 	);
 
-	// 3. VALIDACIÓN PARA HABILITAR BOTÓN
+	// VALIDACIÓN PARA HABILITAR BOTÓN
 	const canAddToCart = useMemo(() => {
 		if (!product) return false;
 
@@ -93,11 +93,11 @@ export const useProductCustomizationClient = ({ product }: UseProductCustomizati
 		setQuantity(1);
 	}, []);
 
-	// 4. PREPARACIÓN DE DATA PARA EL CARRITO (CORREGIDO)
+	// PREPARACIÓN DE DATA PARA EL CARRITO
 	const getCartItemData = useCallback(() => {
 		if (!product) return null;
 
-		// IMPORTANTE: Buscamos en la relación para obtener el nombre real
+		// Buscamos en la relación para obtener el nombre real
 		const selectedSizeRelation = product.sizes?.find((s) => s.id === selectedSizeId);
 
 		const customizations = (product.customizations || [])
@@ -135,7 +135,7 @@ export const useProductCustomizationClient = ({ product }: UseProductCustomizati
 			selectedSize: selectedSizeRelation
 				? {
 						sizeId: selectedSizeRelation.id, // ID de la tabla product_sizes
-						sizeName: selectedSizeRelation.size.name, // EXTRAÍDO DEL OBJETO ANIDADO
+						sizeName: selectedSizeRelation.size.name,
 						priceModifier: selectedSizeRelation.priceModifier,
 					}
 				: undefined,

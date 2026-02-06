@@ -25,12 +25,9 @@ router.get('/categories', PublicController.getAllCategories);
 // Obtener producto con opciones de personalización (para cliente)
 router.get('/products/:productId/customize', CustomizationController.getProductWithCustomizationOptions);
 
+router.post('/check-email', PublicController.checkEmailExists);
+
 // GET /api/products/:id (detalle de producto)
-router.get(
-  '/products/:id',
-  param('id').isInt().withMessage('ID inválido'),
-  handleInputErrors,
-  PublicController.getProductById
-);
+router.get('/products/:id', param('id').isInt().withMessage('ID inválido'), handleInputErrors, PublicController.getProductById);
 
 export default router;
