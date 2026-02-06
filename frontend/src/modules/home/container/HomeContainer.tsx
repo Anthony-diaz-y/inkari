@@ -7,6 +7,7 @@ import ServiceStep from '../components/ServiceStep';
 export const HomeContainer = () => {
 	return (
 		<div className="min-h-screen bg-white">
+			<h1 className="sr-only">Inkari - Cafetería de Especialidad en Lima</h1>
 			{/* Hero Section */}
 			<HeroSection />
 
