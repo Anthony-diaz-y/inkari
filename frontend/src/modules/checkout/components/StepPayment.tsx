@@ -4,7 +4,7 @@ import { useAuthStore } from '@/modules/auth/store/authStore';
 import { PaymentElement, useElements, useStripe } from '@stripe/react-stripe-js';
 import { ChevronLeft, Lock, ShieldCheck } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { useCheckoutStore } from '../store/checkoutStore';
 import { useCartStore } from '@/modules/cart/store/cartStore';
@@ -14,9 +14,19 @@ export function StepPayment() {
 	const elements = useElements();
 	const router = useRouter();
 
-	const { token } = useAuthStore();
+	const { token, isAuthenticated, checkAuth } = useAuthStore();
 	const { formData, setStep, setOrderResult, updateFormData } = useCheckoutStore();
 	const { items, getSubtotal, clearCart } = useCartStore();
+
+	useEffect(() => {
+		checkAuth();
+	}, []);
+
+	useEffect(() => {
+		if (!isAuthenticated) {
+			setStep(1);
+		}
+	}, [isAuthenticated, setStep]);
 
 	const [isProcessing, setIsProcessing] = useState(false);
 
@@ -106,7 +116,12 @@ export function StepPayment() {
 					tempPassword: data.tempPassword,
 				});
 
-				updateFormData({ couponCode: undefined, couponDiscount: 0 });
+				updateFormData({
+					phone: '',
+					notes: '',
+					couponCode: null,
+					couponDiscount: 0,
+				});
 				clearCart();
 				router.push('/ecommerce/checkout/success');
 			}
@@ -167,7 +182,7 @@ export function StepPayment() {
 
 					<button
 						type="button"
-						onClick={() => setStep(2)}
+						onClick={() => setStep(3)}
 						className="flex items-center justify-center gap-2 text-beaver hover:text-irish transition-colors text-xs font-black uppercase tracking-widest"
 					>
 						<ChevronLeft size={16} />

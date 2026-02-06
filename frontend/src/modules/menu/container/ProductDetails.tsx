@@ -107,7 +107,7 @@ export default function ProductDetailsContainer({ initialProduct }: { initialPro
 				</div>
 
 				{/* ZONA DE PERSONALIZACIÓN */}
-				<div className="w-full md:w-1/2 p-6 md:p-12 lg:p-20 space-y-12 pb-40">
+				<div className="w-full md:w-1/2 p-6 md:p-12 lg:p-20 space-y-12 mb-20">
 					<header className="space-y-2 border-b border-border pb-6">
 						<h2 className="text-2xl font-black text-foreground uppercase tracking-tight">Personaliza tu bebida</h2>
 						<p className="text-muted-foreground flex items-center gap-2 text-xs font-medium">

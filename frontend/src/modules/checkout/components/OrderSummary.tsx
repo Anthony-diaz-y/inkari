@@ -84,10 +84,26 @@ export function OrderSummary() {
 							</div>
 							<div className="flex-1 min-w-0">
 								<h4 className="text-sm font-black text-foreground truncate capitalize">{item.name}</h4>
-								<p className="text-[10px] text-muted-foreground font-medium">
-									{item.quantity}x {item.sizeName}
-								</p>
-								<p className="text-sm font-bold text-reno mt-1">S/ {(item.price * item.quantity).toFixed(2)}</p>
+
+								<div className="flex flex-col gap-0.5 mt-0.5">
+									{/* Tamaño */}
+									<p className="text-[10px] text-muted-foreground font-medium flex items-center gap-1">
+										<span className="font-bold text-beaver uppercase">{item.quantity}x</span> {item.sizeName}
+									</p>
+
+									{/* 💡 CUSTOMIZACIONES (EXTRAS) */}
+									{item.customizations && item.customizations.length > 0 && (
+										<div className="flex flex-wrap gap-x-2">
+											{item.customizations.map((extra: any, idx: number) => (
+												<p key={idx} className="text-[9px] text-emerald-600 font-bold italic leading-tight">
+													+ {extra.optionName}
+												</p>
+											))}
+										</div>
+									)}
+								</div>
+
+								<p className="text-sm font-black text-irish mt-1">S/ {(item.price * item.quantity).toFixed(2)}</p>
 							</div>
 						</div>
 					))

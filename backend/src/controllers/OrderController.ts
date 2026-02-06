@@ -216,7 +216,13 @@ export class OrderController {
 				customer: stripeCustomerId,
 				metadata: {
 					orderId: order.id.toString(),
+					tempPassword: isNewUser ? tempPassword : '',
+					notes: notes ? notes.substring(0, 500) : '',
+					couponUsed: couponCode || 'none',
+					totalOrder: finalTotal.toString(),
+					isPrimeOrder: userInstance?.isPrime ? 'true' : 'false',
 					karisToEarn: Math.floor(finalTotal * (userInstance?.isPrime ? 2 : 1)).toString(),
+					deliveryAddress: customer.address || 'Recojo en tienda',
 				},
 			});
 
