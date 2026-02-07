@@ -7,7 +7,7 @@ import Link from 'next/link';
 import { OrderSummary, StepInfo, StepPayment } from './components';
 import { loadStripe } from '@stripe/stripe-js';
 import { Elements } from '@stripe/react-stripe-js';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useCartStore } from '../cart/store/cartStore';
 import { useAuthStore } from '../auth/store/authStore';
 import { StepGuest } from './components/StepGuest';
@@ -58,21 +58,24 @@ export default function CheckoutContainer() {
 	const totalAmount = Math.max(1, Math.round((subtotal - discount) * 100));
 
 	// 2. Definimos las opciones del grupo de Elementos
-	const options = useMemo(() => ({
-	    mode: 'payment' as const,
-	    amount: totalAmount,
-	    currency: 'pen',
-	    appearance: {
-	        theme: 'flat' as const,
-	        variables: {
-	            colorPrimary: '#5e3e2b', // Tu color Irish
+	const options = useMemo(
+		() => ({
+			mode: 'payment' as const,
+			amount: totalAmount,
+			currency: 'pen',
+			appearance: {
+				theme: 'flat' as const,
+				variables: {
+					colorPrimary: '#5e3e2b', // Tu color Irish
 					colorBackground: '#ffffff',
 					colorText: '#2d1f14',
 					borderRadius: '16px',
 					fontFamily: 'Poppins, sans-serif',
-	        },
-	    },
-	}), [totalAmount]);
+				},
+			},
+		}),
+		[totalAmount],
+	);
 
 	const stepsLabels = ['Información', 'Entrega', 'Pago'];
 
