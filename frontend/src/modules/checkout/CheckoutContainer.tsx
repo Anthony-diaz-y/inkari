@@ -58,21 +58,21 @@ export default function CheckoutContainer() {
 	const totalAmount = Math.max(1, Math.round((subtotal - discount) * 100));
 
 	// 2. Definimos las opciones del grupo de Elementos
-	const options = {
-		mode: 'payment' as const,
-		amount: totalAmount,
-		currency: 'pen',
-		appearance: {
-			theme: 'flat' as const,
-			variables: {
-				colorPrimary: '#5e3e2b', // Tu color Irish
-				colorBackground: '#ffffff',
-				colorText: '#2d1f14',
-				borderRadius: '16px',
-				fontFamily: 'Poppins, sans-serif',
-			},
-		},
-	};
+	const options = useMemo(() => ({
+	    mode: 'payment' as const,
+	    amount: totalAmount,
+	    currency: 'pen',
+	    appearance: {
+	        theme: 'flat' as const,
+	        variables: {
+	            colorPrimary: '#5e3e2b', // Tu color Irish
+					colorBackground: '#ffffff',
+					colorText: '#2d1f14',
+					borderRadius: '16px',
+					fontFamily: 'Poppins, sans-serif',
+	        },
+	    },
+	}), [totalAmount]);
 
 	const stepsLabels = ['Información', 'Entrega', 'Pago'];
 
