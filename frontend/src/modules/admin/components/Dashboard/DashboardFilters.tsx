@@ -2,7 +2,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Calendar, Clock } from 'lucide-react';
 
 interface FiltersProps {
-	filters: { period: 'weekly' | 'monthly' | 'yearly'; year: number; month: number };
+	filters: { period: 'weekly' | 'monthly' | 'yearly' | 'general'; year: number; month: number };
 	setFilters: (filters: any) => void;
 }
 
@@ -53,6 +53,7 @@ export const DashboardFilters = ({ filters, setFilters }: FiltersProps) => {
 						<SelectValue />
 					</SelectTrigger>
 					<SelectContent>
+						<SelectItem value="general">General</SelectItem>
 						<SelectItem value="weekly">Semanal</SelectItem>
 						<SelectItem value="monthly">Mensual</SelectItem>
 						<SelectItem value="yearly">Anual</SelectItem>
@@ -62,7 +63,7 @@ export const DashboardFilters = ({ filters, setFilters }: FiltersProps) => {
 
 			{/* Selectores Dinámicos */}
 			<div className="flex items-center gap-2 animate-in fade-in slide-in-from-left-2">
-				{filters.period !== 'weekly' && (
+				{filters.period !== 'weekly' && filters.period !== 'general' && (
 					<>
 						<Calendar size={16} className="text-[#B76B39] ml-2" />
 						<Select value={filters.year.toString()} onValueChange={handleYearChange}>

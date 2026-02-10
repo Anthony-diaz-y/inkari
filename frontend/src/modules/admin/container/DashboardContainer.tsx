@@ -36,9 +36,9 @@ const itemVariants = {
 export const DashboardContainer = () => {
 	const [mounted, setMounted] = useState(false);
 	const [filters, setFilters] = useState({
-		period: 'monthly' as 'weekly' | 'monthly' | 'yearly',
-		year: 2026,
-		month: 1,
+		period: 'general' as 'weekly' | 'monthly' | 'yearly' | 'general',
+		year: new Date().getFullYear(),
+		month: new Date().getMonth() + 1,
 	});
 
 	useEffect(() => {
@@ -89,7 +89,7 @@ export const DashboardContainer = () => {
 							className="group relative flex items-center gap-3 px-5 py-2.5 bg-white/50 backdrop-blur-sm border-2 border-[#E1CEB2] rounded-2xl text-[10px] font-black text-[#5B3C29] uppercase tracking-wider transition-all hover:bg-[#5B3C29] hover:text-white hover:border-[#5B3C29] shadow-sm active:scale-95 disabled:opacity-50 overflow-hidden"
 						>
 							{isDownloading ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileText className="h-3.5 w-3.5" />}
-							<span>{isDownloading ? 'Generando Reporte...' : 'Descargar Cierre de Caja'}</span>
+							<span>{isDownloading ? 'Generando Reporte...' : 'Descargar Reporte'}</span>
 						</motion.button>
 						<div className="hidden sm:flex flex-col">
 							<span className="text-[10px] font-bold text-[#B76B39] leading-none">

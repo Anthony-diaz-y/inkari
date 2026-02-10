@@ -3,28 +3,31 @@
 import { Card } from '@/components/ui/card';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { SalesHistory } from '../../types/dashboard.types';
-import { TrendingUp } from 'lucide-react';
+import { HelpCircle, TrendingUp } from 'lucide-react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { useState } from 'react';
 
 export const SalesHistoryChart = ({ data, period }: { data: SalesHistory[]; period: string }) => {
-	const isYearly = period === 'yearly' || period === 'year';
-
+	const [showInfo, setShowInfo] = useState(false);
 	const formattedData = data.map((item) => {
-		const date = new Date(item.label || '');
+		let labelText = item.label || '';
 
-		let labelText = '';
+		if (item.label && (item.label.includes('T') || item.label.length === 10)) {
+			const date = new Date(item.label);
 
-		if (period === 'weekly') {
-			// "LUN 19"
-			const dayName = date.toLocaleString('es-ES', { weekday: 'short', timeZone: 'UTC' });
-			labelText = `${dayName.toUpperCase().replace('.', '')} ${date.getUTCDate()}`;
-		} else if (period === 'yearly' || period === 'year') {
-			// "ENE 26"
-			const monthShort = date.toLocaleString('es-ES', { month: 'short', timeZone: 'UTC' });
-			labelText = `${monthShort.toUpperCase().replace('.', '')} ${date.getUTCFullYear().toString().slice(-2)}`;
+			if (!isNaN(date.getTime())) {
+				// Verificar que la fecha sea válida
+				if (period === 'weekly') {
+					const dayName = date.toLocaleString('es-PE', { weekday: 'short', timeZone: 'UTC' });
+					labelText = `${dayName.toUpperCase().replace('.', '')} ${date.getUTCDate()}`;
+				} else if (period === 'yearly' || period === 'year' || period === 'general') {
+					const monthShort = date.toLocaleString('es-PE', { month: 'short', timeZone: 'UTC' });
+					labelText = `${monthShort.toUpperCase().replace('.', '')} ${date.getUTCFullYear().toString().slice(-2)}`;
+				}
+			}
 		} else {
-			// "ENERO"
-			const monthLong = date.toLocaleString('es-ES', { month: 'long', timeZone: 'UTC' });
-			labelText = monthLong.toUpperCase();
+			// Si el backend ya mandó "01-07 Ene", lo pasamos a Mayúsculas para mantener el estilo
+			labelText = (item.label || '').toUpperCase();
 		}
 
 		return {
@@ -39,13 +42,45 @@ export const SalesHistoryChart = ({ data, period }: { data: SalesHistory[]; peri
 			<div className="mb-6 flex justify-between items-start">
 				<div>
 					<div className="flex items-center gap-2 mb-1">
-						<div className="p-2 bg-blue-100 rounded-lg">
-							<TrendingUp className="h-4 w-4 text-blue-700" />
+						<div className="p-2 bg-orange-100 rounded-lg">
+							<TrendingUp className="h-4 w-4 text-orange-700" />
 						</div>
-						<h3 className="text-lg font-bold text-foreground">Historial de Ventas</h3>
+						<div className="flex items-center gap-1.5">
+							<h3 className="text-lg font-bold text-foreground">Historial de Ventas</h3>
+
+							{/* Tooltip Informativo */}
+							<div className="relative" onMouseEnter={() => setShowInfo(true)} onMouseLeave={() => setShowInfo(false)}>
+								<HelpCircle size={14} className="text-muted-foreground opacity-40 cursor-help" />
+								<AnimatePresence mode="wait">
+									{showInfo && (
+										<motion.div
+											initial={{ opacity: 0, y: 10 }}
+											animate={{ opacity: 1, y: 0 }}
+											exit={{ opacity: 0 }}
+											className="absolute bottom-full left-0 mb-2 w-64 z-50 pointer-events-none"
+										>
+											<div className="bg-[#1A1A1A] text-white text-[10px] p-2.5 rounded-lg shadow-2xl relative leading-tight">
+												<b>Ingresos Brutos:</b> Representa la suma total de las ventas (subtotales) antes de descuentos, basada en
+												órdenes con estado "pagado".
+												<br />
+												<b>Tendencia:</b>{' '}
+												{period === 'monthly'
+													? 'Análisis por bloques semanales.'
+													: 'Evolución temporal según el filtro seleccionado.'}
+												<div className="absolute top-full left-2 border-8 border-transparent border-t-[#1A1A1A]" />
+											</div>
+										</motion.div>
+									)}
+								</AnimatePresence>
+							</div>
+						</div>
 					</div>
 					<p className="text-xs text-muted-foreground italic">
-						{period === 'weekly' ? 'Rendimiento diario de la semana' : 'Evolución de ingresos brutos'}
+						{period === 'weekly'
+							? 'Rendimiento diario de la semana'
+							: period === 'monthly'
+								? 'Evolución por semanas del mes'
+								: 'Evolución de ingresos brutos'}
 					</p>
 				</div>
 			</div>
@@ -66,11 +101,11 @@ export const SalesHistoryChart = ({ data, period }: { data: SalesHistory[]; peri
 							tickLine={false}
 							tick={{
 								fill: '#8B6C5B',
-								fontSize: period === 'weekly' ? 10 : 9,
+								fontSize: period === 'monthly' ? 8 : 10, // Fuente un poco más chica si es rango largo
 								fontWeight: 600,
 							}}
 							dy={10}
-							interval={0}
+							interval={0} // Muestra todos los labels
 						/>
 						<YAxis
 							axisLine={false}
@@ -88,8 +123,8 @@ export const SalesHistoryChart = ({ data, period }: { data: SalesHistory[]; peri
 							}}
 							itemStyle={{ color: '#E1CEB2' }}
 							cursor={{ stroke: '#B76B39', strokeWidth: 2 }}
-							formatter={(value: any) => [`S/ ${Number(value).toLocaleString()}`, 'Ventas']}
-							labelStyle={{ marginBottom: '4px', color: '#8B6C5B', fontWeight: 'bold' }}
+							formatter={(value: any) => [`S/ ${Number(value).toLocaleString('es-PE', { minimumFractionDigits: 2 })}`, 'Ventas']}
+							labelStyle={{ marginBottom: '4px', color: '#E1CEB2', fontWeight: 'bold' }}
 						/>
 						<Area
 							type="monotone"
