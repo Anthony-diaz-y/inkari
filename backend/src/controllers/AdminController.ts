@@ -216,7 +216,7 @@ export default class AdminController {
 		let salesHistory = [];
 
 		if (period === 'general') {
-			// En modo general, lo más profesional es mostrar los últimos 12 meses
+			// En modo general mostrar los últimos 12 meses
 			for (let i = 11; i >= 0; i--) {
 				const d = new Date(Date.UTC(now.getFullYear(), now.getMonth() - i, 1, 12, 0, 0));
 				const found = dbSalesHistory.find((h) => {
@@ -228,8 +228,7 @@ export default class AdminController {
 					sales: found ? found.getDataValue('sales') : '0',
 				});
 			}
-		}
-		if (period === 'yearly' || period === 'year') {
+		} else if (period === 'yearly' || period === 'year') {
 			// 12 MESES DEL AÑO SELECCIONADO (Enero -> Diciembre)
 			for (let m = 0; m < 12; m++) {
 				const d = new Date(Date.UTC(targetYear, m, 1, 12, 0, 0));
@@ -262,27 +261,22 @@ export default class AdminController {
 				});
 			}
 		} else {
-			// 1. Calcular el primer y último día del mes pedido (targetYear, targetMonth)
-			const firstDayOfMonth = new Date(Date.UTC(targetYear, targetMonth, 1));
+			// CASO: 'monthly' o cualquier otro (Semanas del mes)
 			const lastDayOfMonth = new Date(Date.UTC(targetYear, targetMonth + 1, 0));
 			const totalDays = lastDayOfMonth.getUTCDate();
 
-			// 2. Iteramos cada 7 días para armar las semanas del mes
 			for (let i = 1; i <= totalDays; i += 7) {
 				const startW = new Date(Date.UTC(targetYear, targetMonth, i));
 				const endW = new Date(Date.UTC(targetYear, targetMonth, Math.min(i + 6, totalDays)));
 
-				// 3. Filtrar los datos que ya trajimos de la DB (dbDailyHistory)
 				const weeklySales =
 					dbDailyHistory
 						?.filter((h) => {
 							const d = new Date(h.getDataValue('day'));
-							// Comparamos solo la parte de la fecha (YYYY-MM-DD) para evitar líos de horas
 							return d >= startW && d <= endW;
 						})
 						.reduce((sum, h) => sum + parseFloat(h.getDataValue('sales')), 0) || 0;
 
-				// 4. Formato de etiqueta: "01-07 Ene"
 				const monthLabel = new Intl.DateTimeFormat('es-PE', { month: 'short' }).format(startW);
 				salesHistory.push({
 					label: `${startW.getUTCDate().toString().padStart(2, '0')}-${endW.getUTCDate().toString().padStart(2, '0')} ${monthLabel}`,
