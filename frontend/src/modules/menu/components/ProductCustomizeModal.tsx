@@ -193,7 +193,7 @@ export const ProductCustomizeModal = ({ productId, open, onOpenChange, onAddToCa
 															whileHover={{ x: 4 }}
 															whileTap={{ scale: 0.99 }}
 															key={option.id}
-															onClick={() => toggleOption(cust.id, option.id, cust.customizationCategory.selectionType)}
+															onClick={() => toggleOption(cust.id, option.id, cust.customizationCategory.selectionType, cust.customizationCategory.maxSelections)}
 															className={`flex items-center justify-between p-5 rounded-2xl border transition-all cursor-pointer ${
 																isSelected ? 'border-primary bg-primary/5 shadow-md' : 'border-border hover:bg-muted/20'
 															}`}

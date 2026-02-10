@@ -176,6 +176,9 @@ export default function ProductDetailsContainer({ initialProduct }: { initialPro
 									{cust.customizationCategory.isRequired && (
 										<Badge className="bg-mojo/10 text-mojo border-none font-black text-[9px]">OBLIGATORIO</Badge>
 									)}
+									{!cust.customizationCategory.isRequired && (
+										<Badge className="bg-beaver/10 text-beaver border-none font-black text-[9px]">OPCIONAL</Badge>
+									)}
 								</div>
 								<div className="grid grid-cols-1 gap-2">
 									{cust.customizationCategory.options.map((opt: any) => {
@@ -183,7 +186,7 @@ export default function ProductDetailsContainer({ initialProduct }: { initialPro
 										return (
 											<div
 												key={opt.id}
-												onClick={() => toggleOption(cust.id, opt.id, cust.customizationCategory.selectionType)}
+												onClick={() => toggleOption(cust.id, opt.id, cust.customizationCategory.selectionType, cust.customizationCategory.maxSelections)}
 												className={`flex items-center justify-between p-4 rounded-xl border transition-all cursor-pointer ${
 													isSelected ? 'border-primary bg-primary/5 shadow-sm' : 'border-border bg-card hover:bg-muted/30'
 												}`}
