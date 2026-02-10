@@ -1,7 +1,17 @@
 import path from 'path';
 import { Request, Response } from 'express';
 import { Op, fn, col, literal } from 'sequelize';
-import { Order, User, Product, OrderItem, OrderItemCustomization, Category, AISuggestion, SalesReport } from '../models';
+import {
+	Order,
+	User,
+	Product,
+	OrderItem,
+	OrderItemCustomization,
+	Category,
+	AISuggestion,
+	SalesReport,
+	ProductsReport,
+} from '../models';
 import ActivityLog from '../models/admin/ActivityLog';
 import PDFDocument from 'pdfkit';
 import { logActivity } from '../utils/logger';
@@ -10,7 +20,7 @@ import sequelize from '../config/db';
 
 export default class AdminController {
 	private static getInternalStats = async (req: Request) => {
-		const { period = 'monthly', year, month } = req.query;
+		const { period = 'general', year, month } = req.query;
 		const now = new Date();
 
 		const targetYear = year ? parseInt(year as string) : now.getFullYear();
@@ -48,7 +58,7 @@ export default class AdminController {
 			// Año anterior
 			lastPeriodStart = new Date(Date.UTC(targetYear - 1, 0, 1, 0, 0, 0, 0));
 			lastPeriodEnd = new Date(Date.UTC(targetYear - 1, 11, 31, 23, 59, 59, 999));
-		} else {
+		} else if (period === 'monthly') {
 			// Mes actual: 1ero del mes a las 00:00:00 UTC
 			startDate = new Date(Date.UTC(targetYear, targetMonth, 1, 0, 0, 0, 0));
 			// Último día del mes: Día 0 del mes siguiente a las 23:59:59 UTC
@@ -57,7 +67,19 @@ export default class AdminController {
 			// Mes anterior
 			lastPeriodStart = new Date(Date.UTC(targetYear, targetMonth - 1, 1, 0, 0, 0, 0));
 			lastPeriodEnd = new Date(Date.UTC(targetYear, targetMonth, 0, 23, 59, 59, 999));
+		} else {
+			// CASO: 'general'
+			// No definimos fechas para que el filtro de Op.between no aplique o traiga todo
+			startDate = new Date(0); // Desde el inicio de los tiempos (1970)
+			endDate = new Date();
+			endDate.setHours(23, 59, 59, 999);
+
+			// Para el growth en 'general'
+			lastPeriodStart = new Date(0);
+			lastPeriodEnd = new Date(0);
 		}
+
+		const dateFilter = { [Op.between]: [startDate, endDate] };
 
 		const [
 			genSalesGross,
@@ -68,18 +90,18 @@ export default class AdminController {
 			genUsers,
 			genUsersLast,
 			filteredTopProducts,
-			dbSalesHistory, // Cambiamos el nombre para procesarlo luego
-			dbDailyHistory, // Nueva variable para historial diario
+			dbSalesHistory,
+			dbDailyHistory,
 			categoriesData,
 			customizationsData,
 		] = await Promise.all([
-			// KPI ACTUAL: Ahora usa [startDate, endDate] en lugar de fixedStartCurrent
-			Order.sum('subtotal', { where: { status: 'pagado', createdAt: { [Op.between]: [startDate, endDate] } } }),
+			// VALORES GENERALES
+			Order.sum('subtotal', { where: { status: 'pagado', createdAt: dateFilter } }),
 			Order.sum('subtotal', { where: { status: 'pagado', createdAt: { [Op.between]: [lastPeriodStart, lastPeriodEnd] } } }),
-			Order.sum('total', { where: { status: 'pagado', createdAt: { [Op.between]: [startDate, endDate] } } }),
-			Order.count({ where: { status: 'pagado', createdAt: { [Op.between]: [startDate, endDate] } } }),
+			Order.sum('total', { where: { status: 'pagado', createdAt: dateFilter } }),
+			Order.count({ where: { status: 'pagado', createdAt: dateFilter } }),
 			Order.count({ where: { status: 'pagado', createdAt: { [Op.between]: [lastPeriodStart, lastPeriodEnd] } } }),
-			User.count({ where: { role: 'cliente', createdAt: { [Op.between]: [startDate, endDate] } } }),
+			User.count({ where: { role: 'cliente', createdAt: dateFilter } }),
 			User.count({ where: { role: 'cliente', createdAt: { [Op.between]: [lastPeriodStart, lastPeriodEnd] } } }),
 			// TOP PRODUCTOS
 			OrderItem.findAll({
@@ -93,16 +115,19 @@ export default class AdminController {
 						model: Order,
 						as: 'order',
 						attributes: [],
-						where: { status: 'pagado', createdAt: { [Op.between]: [startDate, endDate] } },
+						where: {
+							status: 'pagado',
+							createdAt: dateFilter,
+						},
 					},
 				],
-				group: ['productName', 'OrderItem.productName'],
+				group: ['OrderItem.productName'],
 				order: [[literal('"totalSold"'), 'DESC']],
-				limit: 5,
+				limit: 10,
 			}),
 
-			// HISTORIAL DE VENTAS
-			// HISTORIAL POR MESES ¿¿
+			// HISTORIAL DE VENTAS AGREGADO CON RANGO DINÁMICO
+			// HISTORIAL POR MESES
 			Order.findAll({
 				attributes: [
 					[fn('date_trunc', 'month', col('createdAt')), 'month'],
@@ -122,7 +147,7 @@ export default class AdminController {
 				],
 				where: {
 					status: 'pagado',
-					createdAt: { [Op.between]: [startDate, endDate] },
+					createdAt: dateFilter,
 				},
 				group: ['day'],
 				order: [[literal('day'), 'ASC']],
@@ -149,7 +174,7 @@ export default class AdminController {
 										model: Order,
 										as: 'order',
 										attributes: [],
-										where: { status: 'pagado', createdAt: { [Op.between]: [startDate, endDate] } },
+										where: { status: 'pagado', createdAt: dateFilter },
 									},
 								],
 							},
@@ -157,7 +182,7 @@ export default class AdminController {
 					},
 				],
 				group: ['Category.id', 'Category.name'],
-				order: [[literal('revenue'), 'DESC']],
+				// order: [[literal('"itemsSold"'), 'DESC']],
 			}),
 
 			// PERSONALIZACIONES MÁS POPULARES
@@ -183,13 +208,27 @@ export default class AdminController {
 				],
 				group: ['optionName'],
 				order: [[literal('"timesOrdered"'), 'DESC']],
-				limit: 5,
+				limit: 10,
 			}),
 		]);
 
 		// --- PROCESAMIENTO DINÁMICO DEL HISTORIAL ---
 		let salesHistory = [];
 
+		if (period === 'general') {
+			// En modo general, lo más profesional es mostrar los últimos 12 meses
+			for (let i = 11; i >= 0; i--) {
+				const d = new Date(Date.UTC(now.getFullYear(), now.getMonth() - i, 1, 12, 0, 0));
+				const found = dbSalesHistory.find((h) => {
+					const dbDate = new Date(h.getDataValue('month'));
+					return dbDate.getUTCMonth() === d.getUTCMonth() && dbDate.getUTCFullYear() === d.getUTCFullYear();
+				});
+				salesHistory.push({
+					label: d.toISOString(),
+					sales: found ? found.getDataValue('sales') : '0',
+				});
+			}
+		}
 		if (period === 'yearly' || period === 'year') {
 			// 12 MESES DEL AÑO SELECCIONADO (Enero -> Diciembre)
 			for (let m = 0; m < 12; m++) {
@@ -223,16 +262,31 @@ export default class AdminController {
 				});
 			}
 		} else {
-			// 6 MESES HACIA ATRÁS (Vista Mensual)
-			for (let i = 5; i >= 0; i--) {
-				const d = new Date(Date.UTC(targetYear, targetMonth - i, 1, 12, 0, 0));
-				const found = dbSalesHistory.find((h) => {
-					const dbDate = new Date(h.getDataValue('month'));
-					return dbDate.getUTCMonth() === d.getUTCMonth() && dbDate.getUTCFullYear() === d.getUTCFullYear();
-				});
+			// 1. Calcular el primer y último día del mes pedido (targetYear, targetMonth)
+			const firstDayOfMonth = new Date(Date.UTC(targetYear, targetMonth, 1));
+			const lastDayOfMonth = new Date(Date.UTC(targetYear, targetMonth + 1, 0));
+			const totalDays = lastDayOfMonth.getUTCDate();
+
+			// 2. Iteramos cada 7 días para armar las semanas del mes
+			for (let i = 1; i <= totalDays; i += 7) {
+				const startW = new Date(Date.UTC(targetYear, targetMonth, i));
+				const endW = new Date(Date.UTC(targetYear, targetMonth, Math.min(i + 6, totalDays)));
+
+				// 3. Filtrar los datos que ya trajimos de la DB (dbDailyHistory)
+				const weeklySales =
+					dbDailyHistory
+						?.filter((h) => {
+							const d = new Date(h.getDataValue('day'));
+							// Comparamos solo la parte de la fecha (YYYY-MM-DD) para evitar líos de horas
+							return d >= startW && d <= endW;
+						})
+						.reduce((sum, h) => sum + parseFloat(h.getDataValue('sales')), 0) || 0;
+
+				// 4. Formato de etiqueta: "01-07 Ene"
+				const monthLabel = new Intl.DateTimeFormat('es-PE', { month: 'short' }).format(startW);
 				salesHistory.push({
-					label: d.toISOString(),
-					sales: found ? found.getDataValue('sales') : '0',
+					label: `${startW.getUTCDate().toString().padStart(2, '0')}-${endW.getUTCDate().toString().padStart(2, '0')} ${monthLabel}`,
+					sales: weeklySales.toFixed(2),
 				});
 			}
 		}
@@ -241,6 +295,14 @@ export default class AdminController {
 			if (!last || last === 0) return curr > 0 ? 100 : 0;
 			return parseFloat((((curr - last) / last) * 100).toFixed(2));
 		};
+
+		const categoryAnalysisClean = categoriesData
+			.map((cat: any) => ({
+				name: cat.name,
+				revenue: parseFloat(cat.getDataValue('revenue')) || 0,
+				itemsSold: parseInt(cat.getDataValue('itemsSold')) || 0,
+			}))
+			.sort((a: any, b: any) => b.itemsSold - a.itemsSold);
 
 		return {
 			filterInfo: { periodSelected: period, range: { start: startDate, end: endDate } },
@@ -259,17 +321,17 @@ export default class AdminController {
 				customers: { value: genUsers, growth: calculateGrowth(genUsers, genUsersLast) },
 				avgTicket: { value: genOrders > 0 ? parseFloat(((genSalesGross || 0) / genOrders).toFixed(2)) : 0 },
 			},
-			categoryAnalysis: categoriesData.map((cat: any) => ({
-				name: cat.name,
-				revenue: parseFloat(cat.getDataValue('revenue')) || 0,
-				itemsSold: parseInt(cat.getDataValue('itemsSold')) || 0,
-			})),
+			categoryAnalysis: categoryAnalysisClean,
 			topCustomizations: customizationsData.map((cust: any) => ({
 				name: cust.optionName,
 				count: parseInt(cust.getDataValue('timesOrdered')),
 				revenue: parseFloat(cust.getDataValue('totalRevenue')) || 0,
 			})),
-			topProducts: filteredTopProducts,
+			topProducts: filteredTopProducts.map((p: any) => ({
+				productName: p.getDataValue('productName'),
+				totalSold: parseInt(p.getDataValue('totalSold')),
+				totalRevenue: parseFloat(p.getDataValue('totalRevenue')),
+			})),
 			salesHistory,
 		};
 	};
@@ -507,7 +569,7 @@ export default class AdminController {
 				.fillColor('#FFFFFF')
 				.fontSize(20)
 				.font('Helvetica-Bold')
-				.text('INKARI CAFETERÍA', 110, 45)
+				.text('INKARI', 110, 45)
 				.fontSize(8)
 				.font('Helvetica')
 				.text('SISTEMA DE GESTIÓN DE VENTAS', 110, 70)
@@ -637,6 +699,208 @@ export default class AdminController {
 		} catch (error) {
 			if (t) await t.rollback();
 			res.status(500).json({ error: 'Error PDF' });
+		}
+	};
+
+	static exportProductsPDF = async (req: Request, res: Response) => {
+		try {
+			// CONSULTAS DE DATOS
+			const [allProducts, topSellers, inventoryAgregation] = await Promise.all([
+				Product.findAll({
+					include: [{ model: Category, as: 'category', attributes: ['name'] }],
+					order: [['stock', 'ASC']],
+				}),
+				OrderItem.findAll({
+					attributes: [
+						'productId',
+						'productName',
+						[fn('SUM', col('quantity')), 'totalSold'],
+						[fn('SUM', col('subtotal')), 'totalRevenue'],
+					],
+					group: ['productId', 'productName'],
+					order: [[literal('"totalSold"'), 'DESC']],
+					limit: 5,
+				}),
+				Product.findAll({
+					attributes: [[fn('SUM', literal('"basePrice" * "stock"')), 'totalValue']],
+					raw: true,
+				}),
+			]);
+
+			const totalValue = inventoryAgregation[0] ? Number((inventoryAgregation[0] as any).totalValue) : 0;
+
+			// GENERAR CORRELATIVO Y GUARDAR (RPP-2026-0001)
+			const currentYear = new Date().getFullYear();
+			const lastReport = await ProductsReport.findOne({
+				where: { reportNumber: { [Op.like]: `RPP-${currentYear}-%` } },
+				order: [['id', 'DESC']],
+			});
+
+			let nextId = 1;
+			if (lastReport) {
+				const parts = lastReport.reportNumber.split('-');
+				nextId = parseInt(parts[parts.length - 1]) + 1;
+			}
+			const reportNumber = `RPP-${currentYear}-${nextId.toString().padStart(4, '0')}`;
+
+			await ProductsReport.create({
+				reportNumber,
+				inventoryValue: totalValue,
+				productCount: allProducts.length,
+				userId: (req as any).user.id,
+			});
+
+			// INICIAR PDF
+			const doc = new PDFDocument({ margin: 50, size: 'A4' });
+			const fileName = `Reporte_Inventario_${reportNumber}.pdf`;
+			res.setHeader('Content-Type', 'application/pdf');
+			res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);
+			doc.pipe(res);
+
+			const primaryColor = '#5B3C29';
+			const secondaryColor = '#B76B39';
+			const textColor = '#2D1F14';
+
+			// --- HEADER ---
+			doc.rect(0, 0, 600, 130).fill(primaryColor);
+			try {
+				const logoPath = path.join(process.cwd(), 'public/assets/logo-inkari-white.png');
+				doc.image(logoPath, 50, 35, { width: 50 });
+			} catch (e) {}
+
+			doc
+				.fillColor('#FFFFFF')
+				.fontSize(20)
+				.font('Helvetica-Bold')
+				.text('INKARI', 110, 45)
+				.fontSize(8)
+				.font('Helvetica')
+				.text('REPORTE ESTRATÉGICO DE PRODUCTOS', 110, 70)
+				.text(`RESPONSABLE: ${(req as any).user.name.toUpperCase()}`, 110, 82);
+
+			doc.rect(380, 40, 170, 45).fill(secondaryColor);
+			doc
+				.fillColor('#FFFFFF')
+				.font('Helvetica-Bold')
+				.fontSize(10)
+				.text(`CÓDIGO: ${reportNumber}`, 390, 50)
+				.fontSize(8)
+				.text(`FECHA: ${new Date().toLocaleDateString('es-PE')}`, 390, 65);
+
+			// --- BLOQUE DE MÉTRICAS ---
+			let currentY = 150;
+			doc.rect(50, currentY, 500, 50).fill('#F9F7F2').stroke(primaryColor);
+			doc.fillColor(primaryColor).fontSize(8).font('Helvetica-Bold');
+			doc
+				.text('VALOR TOTAL ESTIMADO', 70, currentY + 15)
+				.text('ITEMS EN CATÁLOGO', 250, currentY + 15)
+				.text('ALERTAS DE STOCK', 420, currentY + 15);
+
+			const criticalCount = allProducts.filter((p) => p.stock <= 5).length;
+			doc.fillColor(textColor).fontSize(14);
+			doc.text(`S/ ${totalValue.toFixed(2)}`, 70, currentY + 28).text(`${allProducts.length}`, 250, currentY + 28);
+			doc.fillColor(criticalCount > 0 ? '#dc2626' : '#16a34a').text(`${criticalCount}`, 420, currentY + 28);
+
+			// --- TOP SELLERS ---
+			currentY = 220;
+			doc.fillColor(primaryColor).fontSize(11).font('Helvetica-Bold').text('TOP 5 PRODUCTOS MÁS VENDIDOS', 50, currentY);
+			currentY += 20;
+
+			topSellers.forEach((item: any, i) => {
+				const revenue = Number(item.get('totalRevenue') || 0).toFixed(2);
+				doc.rect(50, currentY, 500, 20).fill(i % 2 === 0 ? '#FFFFFF' : '#F9F7F2');
+				doc
+					.fillColor(textColor)
+					.fontSize(8)
+					.font('Helvetica')
+					.text(`${i + 1}. ${item.get('productName')}`, 60, currentY + 6);
+				doc.font('Helvetica-Bold').text(`S/ ${revenue}`, 450, currentY + 6, { align: 'right', width: 80 });
+				currentY += 20;
+			});
+
+			// --- ANÁLISIS DE POPULARIDAD (VOLUMEN DE VENTAS) ---
+			currentY += 10;
+			doc
+				.fillColor(textColor)
+				.fontSize(9)
+				.font('Helvetica-Bold')
+				.text('PARTICIPACIÓN POR VOLUMEN (UNIDADES VENDIDAS)', 50, currentY);
+			currentY += 20;
+
+			// Obtenemos el producto con más unidades vendidas para escalar la barra
+			const maxQty = Math.max(...topSellers.map((item: any) => Number(item.get('totalSold') || 0)));
+			const chartMaxWidth = 300;
+
+			topSellers.forEach((item: any) => {
+				const qty = Number(item.get('totalSold') || 0);
+				const barWidth = (qty / maxQty) * chartMaxWidth;
+
+				// Nombre corto del producto
+				doc
+					.fillColor(textColor)
+					.fontSize(7)
+					.font('Helvetica')
+					.text(item.get('productName').toUpperCase(), 50, currentY + 5);
+
+				// Barra de volumen (Cantidad)
+				doc.rect(150, currentY, barWidth, 10).fill(primaryColor);
+
+				// Etiqueta de cantidad al final de la barra
+				doc
+					.fillColor('#666666')
+					.fontSize(7)
+					.font('Helvetica-Bold')
+					.text(`${qty} und.`, 150 + barWidth + 5, currentY + 3);
+
+				currentY += 18;
+			});
+
+			// Añadimos una pequeña nota al pie de la gráfica
+			doc
+				.fillColor('#999999')
+				.fontSize(6)
+				.font('Helvetica-Oblique')
+				.text(
+					'* Este gráfico representa el flujo de salida de productos, independientemente de su valor monetario.',
+					50,
+					currentY,
+				);
+
+			// --- TABLA DE STOCK ---
+			currentY += 20;
+			doc.fillColor(primaryColor).fontSize(11).font('Helvetica-Bold').text('ESTADO DE EXISTENCIAS (STOCK)', 50, currentY);
+			currentY += 20;
+
+			doc.rect(50, currentY, 500, 18).fill(primaryColor);
+			doc.fillColor('#FFFFFF').fontSize(7).font('Helvetica-Bold');
+			doc
+				.text('PRODUCTO', 60, currentY + 6)
+				.text('CATEGORÍA', 230, currentY + 6)
+				.text('PRECIO BASE', 380, currentY + 6)
+				.text('STOCK', 480, currentY + 6, { align: 'right', width: 50 });
+
+			currentY += 18;
+			allProducts.forEach((p, index) => {
+				if (currentY > 750) {
+					doc.addPage();
+					currentY = 50;
+				}
+				if (index % 2 === 0) doc.rect(50, currentY, 500, 15).fill('#F9F7F2');
+
+				doc.fillColor(textColor).font('Helvetica').fontSize(7);
+				doc.text(p.name.toUpperCase(), 60, currentY + 4);
+				doc.text(p.category?.name || 'SIN CAT.', 230, currentY + 4);
+				doc.text(`S/ ${p.basePrice}`, 380, currentY + 4);
+
+				if (p.stock <= 5) doc.fillColor('#dc2626').font('Helvetica-Bold');
+				doc.text(`${p.stock} UNID.`, 480, currentY + 4, { align: 'right', width: 50 });
+				currentY += 15;
+			});
+
+			doc.end();
+		} catch (error: any) {
+			console.error(error);
+			if (!res.headersSent) res.status(500).json({ error: 'Error al generar reporte' });
 		}
 	};
 }

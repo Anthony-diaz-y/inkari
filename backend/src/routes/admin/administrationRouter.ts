@@ -13,6 +13,7 @@ router.use(authorizeAdmin);
 router.get('/stats', AdminController.getDashboardStats);
 router.get('/activity', AdminController.getRecentActivity);
 router.get('/reports/sales-pdf', AdminController.exportOrdersPDF);
+router.get('/reports/products-pdf', AdminController.exportProductsPDF);
 
 /**
  * GESTIÓN DE ÓRDENES

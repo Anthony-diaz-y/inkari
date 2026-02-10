@@ -12,7 +12,7 @@ import {
 } from 'sequelize-typescript';
 import User from '../auth/User';
 
-@Table({ tableName: 'sales_reports' })
+@Table({ tableName: 'sales_reports', timestamps: true })
 class SalesReport extends Model {
 	@PrimaryKey
 	@AutoIncrement
