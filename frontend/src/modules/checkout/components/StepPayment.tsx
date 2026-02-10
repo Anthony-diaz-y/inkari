@@ -22,11 +22,12 @@ export function StepPayment() {
 		checkAuth();
 	}, []);
 
-	useEffect(() => {
-		if (!isAuthenticated) {
-			setStep(1);
-		}
-	}, [isAuthenticated, setStep]);
+	// *!RESOLVER: Si el usuario no está autenticado, lo regresamos al paso 1 para que inicie sesión o continúe como invitado.
+	// useEffect(() => {
+	// 	if (!isAuthenticated) {
+	// 		setStep(1);
+	// 	}
+	// }, [isAuthenticated, setStep]);
 
 	const [isProcessing, setIsProcessing] = useState(false);
 
@@ -35,7 +36,18 @@ export function StepPayment() {
 	const amountToPay = Math.max(0, subtotal - discount);
 
 	const handlePayment = async () => {
-		if (!stripe || !elements || isProcessing || items.length === 0) return;
+		// 1. Verificación de inicialización
+		if (!stripe || !elements) {
+			console.error('Stripe no ha inicializado');
+			return;
+		}
+
+		// 2. IMPORTANTE: Asegúrate de que el elemento de pago esté montado
+		const paymentElement = elements.getElement(PaymentElement);
+		if (!paymentElement) {
+			toast.error('El formulario de pago se está cargando. Reintenta en un segundo.');
+			return;
+		}
 
 		setIsProcessing(true);
 		const toastId = toast.loading('Procesando tu pedido en Inkari...');
@@ -45,6 +57,7 @@ export function StepPayment() {
 			const { error: submitError } = await elements.submit();
 			if (submitError) {
 				toast.error(submitError.message, { id: toastId });
+				setIsProcessing(false);
 				return;
 			}
 
@@ -131,6 +144,15 @@ export function StepPayment() {
 			setIsProcessing(false);
 		}
 	};
+
+	if (!stripe || !elements) {
+		return (
+			<div className="bg-card p-12 rounded-[2rem] border border-border shadow-sm flex flex-col items-center justify-center space-y-4 animate-pulse">
+				<div className="w-12 h-12 border-4 border-reno/20 border-t-reno rounded-full animate-spin" />
+				<p className="text-irish font-bold uppercase tracking-widest text-xs">Preparando conexión segura...</p>
+			</div>
+		);
+	}
 
 	return (
 		<div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">

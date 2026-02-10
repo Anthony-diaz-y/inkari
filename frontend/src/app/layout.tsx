@@ -50,6 +50,9 @@ export const metadata: Metadata = {
 		locale: 'es_PE',
 		type: 'website',
 	},
+	verification: {
+		google: '9V9pCy0pj4Tz9RR8Vj8JhDsY6za14iDEV6dfn_pVT8Y',
+	},
 };
 
 export default async function RootLayout({
