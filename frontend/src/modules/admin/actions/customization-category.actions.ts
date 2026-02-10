@@ -38,17 +38,14 @@ export async function createCustomizationCategoryAction(data: any) {
 	try {
 		const headers = await getHeaders();
 
-		const selectionType = data.selectionType; // "single" | "multiple"
-		const maxSelections = selectionType === 'multiple' ? (data.maxSelections ?? 1) : null;
-
 		const res = await fetch(`${API_URL}/admin/customizations/categories`, {
 			method: 'POST',
 			headers,
 			body: JSON.stringify({
 				name: data.name,
 				description: data.description || null,
-				selectionType,
-				maxSelections,
+				selectionType: data.selectionType,
+				maxSelections: data.maxSelections ?? null, // Enviar tal cual viene
 				minSelections: data.minSelections ?? 0,
 				isRequired: data.isRequired ?? false,
 				sortOrder: data.sortOrder ?? 0,
@@ -74,34 +71,38 @@ export async function updateCustomizationCategoryAction(id: number, data: any) {
 	try {
 		const headers = await getHeaders();
 
-		const selectionType = data.selectionType;
-		const maxSelections = selectionType === 'multiple' ? (data.maxSelections ?? 1) : null;
+		const payload = {
+			name: data.name,
+			description: data.description || null,
+			selectionType: data.selectionType,
+			maxSelections: data.maxSelections ?? null, // Enviar tal cual viene
+			minSelections: data.minSelections ?? 0,
+			isRequired: data.isRequired ?? false,
+			sortOrder: data.sortOrder ?? 0,
+			isActive: data.isActive,
+		};
+
 
 		const res = await fetch(`${API_URL}/admin/customizations/categories/${id}`, {
 			method: 'PUT',
 			headers,
-			body: JSON.stringify({
-				name: data.name,
-				description: data.description || null,
-				selectionType,
-				maxSelections,
-				minSelections: data.minSelections ?? 0,
-				isRequired: data.isRequired ?? false,
-				sortOrder: data.sortOrder ?? 0,
-				isActive: data.isActive,
-			}),
+			body: JSON.stringify(payload),
 		});
 
 		const json = await res.json().catch(() => ({}));
 
 		if (!res.ok) {
+			// Si hay errores de validación, mostrarlos
+			if (json.errors && Array.isArray(json.errors)) {
+				console.error('❌ UPDATE - Errores de validación:', json.errors);
+			}
 			return { success: false, error: json.error || json.message || 'Error al actualizar categoría' };
 		}
 
 		revalidatePath('/admin/opcionespersonalizados');
 		return { success: true, message: 'Categoría actualizada' };
 	} catch (error) {
-		console.error(error);
+		console.error('❌ UPDATE - Error de conexión:', error);
 		return { success: false, error: 'Error de conexión' };
 	}
 }
