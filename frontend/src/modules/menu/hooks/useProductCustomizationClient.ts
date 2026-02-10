@@ -64,6 +64,7 @@ export const useProductCustomizationClient = ({ product }: UseProductCustomizati
 	);
 
 	// VALIDACIÓN PARA HABILITAR BOTÓN
+		// VALIDACIÓN PARA HABILITAR BOTÓN
 	const canAddToCart = useMemo(() => {
 		if (!product) return false;
 
@@ -72,12 +73,30 @@ export const useProductCustomizationClient = ({ product }: UseProductCustomizati
 			return false;
 		}
 
-		// Validar categorías obligatorias
+		// Validar categorías y sus restricciones de MÍNIMO
 		if (product.customizations) {
 			for (const cust of product.customizations) {
-				if (cust.customizationCategory.isRequired) {
-					const selected = selectedOptions[cust.id] || [];
-					if (selected.length === 0) return false;
+				const selected = selectedOptions[cust.id] || [];
+				const category = cust.customizationCategory;
+				
+				// Accedemos a minSelections (asegúrate de que venga en tu tipo de datos)
+				// Si no existe, asumimos 0.
+				const min = (category as any).minSelections || 0;
+
+				if (category.isRequired) {
+					// Si es obligatoria:
+					// Debe tener al menos 'min' selecciones. 
+					// Si 'min' es 0, al menos 1 (porque es required).
+					const requiredMin = min > 0 ? min : 1;
+					if (selected.length < requiredMin) return false;
+				} else {
+					// Si NO es obligatoria (opcional):
+					// Si el usuario decidió seleccionar algo (length > 0), 
+					// DEBE cumplir con el mínimo si existe.
+					// Ejemplo: "Salsas (Opcional, min 2)". Si elijo 1, es inválido. Si elijo 0, es válido.
+					if (selected.length > 0 && min > 0) {
+						if (selected.length < min) return false;
+					}
 				}
 			}
 		}
