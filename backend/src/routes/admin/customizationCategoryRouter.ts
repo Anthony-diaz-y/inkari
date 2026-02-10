@@ -38,7 +38,7 @@ router.post(
     .isIn(['single', 'multiple'])
     .withMessage('Tipo de selección debe ser "single" o "multiple"'),
   body('maxSelections')
-    .optional()
+    .optional({ nullable: true }) // ✅ Permitir null explícitamente
     .isInt({ min: 1 })
     .withMessage('Máximo de selecciones debe ser al menos 1'),
   body('minSelections')
@@ -74,7 +74,7 @@ router.put(
     .isIn(['single', 'multiple'])
     .withMessage('Tipo de selección debe ser "single" o "multiple"'),
   body('maxSelections')
-    .optional()
+    .optional({ nullable: true }) // ✅ Permitir null explícitamente
     .isInt({ min: 1 })
     .withMessage('Máximo de selecciones debe ser al menos 1'),
   body('minSelections')

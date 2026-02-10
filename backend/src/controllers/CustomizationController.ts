@@ -188,6 +188,11 @@ static getActiveProductCustomizations = async (req: Request, res: Response) => {
         return;
       }
 
+      if (selectionType === 'single' && minSelections !== undefined && minSelections > 1) {
+        res.status(400).json({ error: 'Para selección única, el mínimo solo puede ser 0 o 1' });
+        return;
+      }
+
       if (selectionType === 'multiple' && maxSelections && maxSelections < 1) {
         res.status(400).json({ error: 'El máximo de selecciones debe ser al menos 1' });
         return;
@@ -203,7 +208,7 @@ static getActiveProductCustomizations = async (req: Request, res: Response) => {
         description: description?.trim(),
         selectionType,
         maxSelections: selectionType === 'multiple' ? maxSelections : null,
-        minSelections: minSelections || 0,
+        minSelections: minSelections ?? 0, // Puede ser 0 o 1 en single, 0+ en multiple
         isRequired: isRequired || false,
         sortOrder: sortOrder || 0,
         isActive: true,
@@ -276,32 +281,43 @@ static getActiveProductCustomizations = async (req: Request, res: Response) => {
       isActive,
     } = req.body;
 
+    // LOG: Ver qué datos llegan
+    
     try {
       const category = await CustomizationCategory.findByPk(id);
 
       if (!category) {
+        
         res.status(404).json({ error: 'Categoría no encontrada' });
         return;
       }
+      
+      // Determinar el selectionType final (nuevo o actual)
+      const finalSelectionType = selectionType || category.selectionType;
 
       // Validaciones
-      if (selectionType === 'multiple' && maxSelections && maxSelections < 1) {
+      if (finalSelectionType === 'single' && minSelections !== undefined && minSelections > 1) {
+        res.status(400).json({ error: 'Para selección única, el mínimo solo puede ser 0 o 1' });
+        return;
+      }
+
+      if (finalSelectionType === 'multiple' && maxSelections !== undefined && maxSelections !== null && maxSelections < 1) {
         res.status(400).json({ error: 'El máximo de selecciones debe ser al menos 1' });
         return;
       }
 
-      await category.update({
+      const updateData = {
         name: name?.trim() || category.name,
         description: description?.trim() || category.description,
-        selectionType: selectionType || category.selectionType,
+        selectionType: finalSelectionType,
         maxSelections:
-          selectionType === 'multiple' ? (maxSelections ?? category.maxSelections) : null,
-        minSelections: minSelections ?? category.minSelections,
+          finalSelectionType === 'multiple' ? (maxSelections ?? category.maxSelections) : null,
+        minSelections: minSelections !== undefined ? minSelections : category.minSelections,
         isRequired: isRequired !== undefined ? isRequired : category.isRequired,
-        sortOrder: sortOrder ?? category.sortOrder,
+        sortOrder: sortOrder !== undefined ? sortOrder : category.sortOrder,
         isActive: isActive !== undefined ? isActive : category.isActive,
-      });
-
+      };
+      await category.update(updateData);
       // await logActivity(
       //   'CATEGORIA_PERSONALIZACIÓN_ACTUALIZADA',
       //   `Categoría actualizada: ${category.name}`,
@@ -309,8 +325,24 @@ static getActiveProductCustomizations = async (req: Request, res: Response) => {
       // );
 
       res.json({ message: 'Categoría actualizada', category });
-    } catch (error) {
-      console.error('Error en updateCustomizationCategory:', error);
+    } catch (error: any) {
+      console.error('❌ BACKEND UPDATE - Error:', error);
+      
+      // Si es un error de validación de Sequelize
+      if (error.name === 'SequelizeValidationError') {
+        console.error('❌ BACKEND UPDATE - Errores de validación:', error.errors);
+        const validationErrors = error.errors.map((e: any) => ({
+          field: e.path,
+          message: e.message,
+          value: e.value
+        }));
+        res.status(400).json({ 
+          error: 'Error de validación',
+          errors: validationErrors 
+        });
+        return;
+      }
+      
       res.status(500).json({ error: 'Error al actualizar categoría' });
     }
   };
