@@ -11,6 +11,8 @@ export const TopProducts = ({ products }: { products: TopProduct[] }) => {
 
 	const hasProducts = products && products.length > 0;
 
+	const maxRevenue = hasProducts ? Math.max(...products.map((p) => Number(p.totalRevenue))) : 0;
+
 	return (
 		<Card className="p-6 border-none shadow-sm bg-card/50 backdrop-blur-sm h-[400px] flex flex-col overflow-visible">
 			<div className="flex items-center justify-between mb-6">
@@ -49,6 +51,11 @@ export const TopProducts = ({ products }: { products: TopProduct[] }) => {
 					<div className="space-y-4">
 						{products.map((product, index) => {
 							const bruto = Number(product.totalRevenue);
+							// Cálculo dinámico del porcentaje de rendimiento vs el top 1
+							const performanceWidth = maxRevenue > 0 ? (bruto / maxRevenue) * 100 : 0;
+
+							// Estimación de neto basada en el rendimiento
+							const netoEstimado = bruto * 0.95;
 							return (
 								<motion.div
 									key={product.productName}
@@ -77,11 +84,18 @@ export const TopProducts = ({ products }: { products: TopProduct[] }) => {
 
 									<div className="mt-3 space-y-1">
 										<div className="flex justify-between text-[9px] font-bold text-muted-foreground">
-											<span>RENDIMIENTO EN CAJA</span>
-											<span>~ S/ {(bruto * 0.95).toFixed(2)} NETO</span>
+											<span>RENDIMIENTO VS LÍDER: {performanceWidth.toFixed(0)}%</span>
+											<span>~ S/ {netoEstimado.toLocaleString('en-US', { minimumFractionDigits: 2 })} NETO EST.</span>
 										</div>
-										<div className="h-1 w-full bg-[#E5DED0] rounded-full overflow-hidden">
-											<motion.div initial={{ width: 0 }} animate={{ width: '95%' }} className="h-full bg-[#5B3C29]" />
+
+										{/* Barra Dinámica */}
+										<div className="h-1.5 w-full bg-[#E5DED0] rounded-full overflow-hidden shadow-inner">
+											<motion.div
+												initial={{ width: 0 }}
+												animate={{ width: `${performanceWidth}%` }}
+												transition={{ duration: 1, ease: 'easeOut' }}
+												className={`h-full ${index === 0 ? 'bg-[#B76B39]' : 'bg-[#5B3C29]'}`}
+											/>
 										</div>
 									</div>
 								</motion.div>
