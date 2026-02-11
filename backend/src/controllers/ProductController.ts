@@ -13,6 +13,7 @@ import {
 } from '../models';
 import { logActivity } from '../utils/logger';
 import { deleteImage, extractPublicId, uploadImage } from '../utils/upload';
+import { reportCache } from '../utils/cache';
 
 export class ProductController {
 	// ==========================================
@@ -42,12 +43,12 @@ export class ProductController {
 						required: false,
 						attributes: ['id', 'sizeId', 'priceModifier'],
 						include: [
-						{
-						model: Size,
-						as: 'size',
-						attributes: ['id', 'name', 'volume'],
-						},
-					],
+							{
+								model: Size,
+								as: 'size',
+								attributes: ['id', 'name', 'volume'],
+							},
+						],
 					},
 				],
 				order: [
@@ -82,9 +83,9 @@ export class ProductController {
 						attributes: ['id', 'sizeId', 'priceModifier', 'isActive'],
 						include: [
 							{
-							model: Size,
-							as: 'size',
-							attributes: ['id', 'name', 'description', 'volume', 'basePriceModifier'],
+								model: Size,
+								as: 'size',
+								attributes: ['id', 'name', 'description', 'volume', 'basePriceModifier'],
 							},
 						],
 					},
@@ -200,7 +201,7 @@ export class ProductController {
 				categoryId,
 				isActive: true,
 			});
-
+			reportCache.del('report_products_all');
 			await logActivity('PRODUCTO_CREADO', `El administrador creó el producto: ${product.name}`, req.user.id);
 			res.status(201).json({ message: 'Producto creado exitosamente', product });
 		} catch (error: any) {
@@ -243,7 +244,7 @@ export class ProductController {
 				categoryId: categoryId ?? product.categoryId,
 				isActive: isActive !== undefined ? String(isActive) === 'true' : product.isActive,
 			});
-
+			reportCache.del('report_products_all');
 			await logActivity('PRODUCTO_ACTUALIZADO', `Producto actualizado: ${product.name}`, req.user.id);
 			res.json({ message: 'Producto actualizado', product });
 		} catch (error) {
@@ -262,6 +263,7 @@ export class ProductController {
 			}
 			product.isActive = false;
 			await product.save();
+			reportCache.del('report_products_all');
 			await logActivity('PRODUCTO_ELIMINADO', `Producto actualizado: ${product.name}`, req.user.id);
 			res.json({ message: 'Producto desactivado' });
 		} catch (error) {
@@ -299,9 +301,9 @@ export class ProductController {
 					required: false,
 					include: [
 						{
-						model: Size,
-						as: 'size',
-						attributes: ['id', 'name', 'volume'],
+							model: Size,
+							as: 'size',
+							attributes: ['id', 'name', 'volume'],
 						},
 					],
 				},

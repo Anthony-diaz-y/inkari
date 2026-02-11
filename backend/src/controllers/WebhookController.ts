@@ -4,6 +4,7 @@ import { Coupon, Order, OrderItem, Product, User } from '../models';
 import sequelize from '../config/db';
 import { EmailService } from '../emails/OrderMail';
 import { logActivity } from '../utils/logger';
+import { reportCache } from '../utils/cache';
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!);
 
@@ -77,6 +78,8 @@ export const handleStripeWebhook = async (req: Request, res: Response) => {
 				}
 
 				await t.commit();
+
+				reportCache.flushAll();
 
 				// 6. Post-transacción
 				await logActivity('PAGO_RECIBIDO', `Orden #${order.orderNumber} pagada. +${karisEarned} Karis.`, order.userId);

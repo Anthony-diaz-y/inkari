@@ -17,6 +17,7 @@ import PDFDocument from 'pdfkit';
 import { logActivity } from '../utils/logger';
 import { generateBusinessSuggestions } from '../services/AIService';
 import sequelize from '../config/db';
+import { reportCache } from '../utils/cache';
 
 export default class AdminController {
 	private static getInternalStats = async (req: Request) => {
@@ -447,11 +448,13 @@ export default class AdminController {
 	};
 
 	static exportOrdersPDF = async (req: Request, res: Response) => {
+		const { period = 'monthly', year, month } = req.query;
+		const cacheKey = `report_sales_${period}_${year || 'now'}_${month || 'now'}`;
+		const cachedData = reportCache.get(cacheKey);
+
 		const t = await sequelize.transaction();
 
 		try {
-			// OBTENER FILTROS
-			const { period = 'monthly', year, month } = req.query;
 			const now = new Date();
 			const targetYear = year ? parseInt(year as string) : now.getFullYear();
 			const targetMonth = month ? parseInt(month as string) - 1 : now.getMonth();
@@ -462,14 +465,13 @@ export default class AdminController {
 			let lastPeriodStart: Date;
 			let lastPeriodEnd: Date;
 
-			// CÁLCULO DE RANGOS (Agregado el caso 'general')
+			// --- LÓGICA DE RANGOS (Igual a la anterior) ---
 			if (period === 'weekly') {
 				endDate = new Date();
 				endDate.setHours(23, 59, 59, 999);
 				startDate = new Date(endDate);
 				startDate.setDate(startDate.getDate() - 7);
 				startDate.setHours(0, 0, 0, 0);
-
 				lastPeriodStart = new Date(startDate);
 				lastPeriodStart.setDate(lastPeriodStart.getDate() - 7);
 				lastPeriodEnd = new Date(startDate);
@@ -478,51 +480,59 @@ export default class AdminController {
 			} else if (period === 'yearly') {
 				startDate = new Date(targetYear, 0, 1, 0, 0, 0, 0);
 				endDate = new Date(targetYear, 11, 31, 23, 59, 59, 999);
-
 				lastPeriodStart = new Date(targetYear - 1, 0, 1, 0, 0, 0, 0);
 				lastPeriodEnd = new Date(targetYear - 1, 11, 31, 23, 59, 59, 999);
 				periodLabel = `AÑO ${targetYear}`;
 			} else if (period === 'general') {
-				// MODO GENERAL: Desde 1970 hasta hoy
 				startDate = new Date(0);
 				endDate = new Date();
 				endDate.setHours(23, 59, 59, 999);
-
-				// Para general no hay periodo anterior comparable
 				lastPeriodStart = new Date(0);
 				lastPeriodEnd = new Date(0);
 				periodLabel = 'HISTORIAL GENERAL TOTAL';
 			} else {
 				startDate = new Date(targetYear, targetMonth, 1, 0, 0, 0, 0);
 				endDate = new Date(targetYear, targetMonth + 1, 0, 23, 59, 59, 999);
-
 				lastPeriodStart = new Date(targetYear, targetMonth - 1, 1, 0, 0, 0, 0);
 				lastPeriodEnd = new Date(targetYear, targetMonth, 0, 23, 59, 59, 999);
 				const monthName = new Intl.DateTimeFormat('es-PE', { month: 'long' }).format(startDate);
 				periodLabel = `${monthName.toUpperCase()} ${targetYear}`;
 			}
 
-			// CONSULTAR ORDENES DEL PERIODO
-			const [orders, lastPeriodTotal] = await Promise.all([
-				Order.findAll({
-					where: { status: 'pagado', createdAt: { [Op.between]: [startDate, endDate] } },
-					include: [{ model: User, as: 'user', attributes: ['name'] }],
-					order: [['createdAt', 'ASC']],
-					transaction: t,
-				}),
-				Order.sum('total', {
-					where: { status: 'pagado', createdAt: { [Op.between]: [lastPeriodStart, lastPeriodEnd] } },
-					transaction: t,
-				}),
-			]);
+			// 💡 2. REVISAR CACHÉ PARA LAS CONSULTAS
+			let orders, previousTotal;
 
-			const grandTotal = orders.reduce((sum, o) => sum + Number(o.total), 0);
-			const previousTotal = Number(lastPeriodTotal) || 0;
+			if (cachedData) {
+				const data = cachedData as any;
+				orders = data.orders;
+				previousTotal = data.previousTotal;
+			} else {
+				// CONSULTAR DATOS SI NO HAY CACHÉ
+				const [ordersRaw, lastPeriodTotal] = await Promise.all([
+					Order.findAll({
+						where: { status: 'pagado', createdAt: { [Op.between]: [startDate, endDate] } },
+						include: [{ model: User, as: 'user', attributes: ['name'] }],
+						order: [['createdAt', 'ASC']],
+						transaction: t,
+					}),
+					Order.sum('total', {
+						where: { status: 'pagado', createdAt: { [Op.between]: [lastPeriodStart, lastPeriodEnd] } },
+						transaction: t,
+					}),
+				]);
 
-			// Calcular crecimiento (Si es general, el crecimiento vs 0 siempre será 100% o 0%)
+				// 💡 Convertimos a objetos planos para evitar errores de .get()
+				orders = ordersRaw.map((o) => o.get({ plain: true }));
+				previousTotal = Number(lastPeriodTotal) || 0;
+
+				// Guardamos en caché (esto durará 10m o hasta que Render se apague)
+				reportCache.set(cacheKey, { orders, previousTotal });
+			}
+
+			const grandTotal = orders.reduce((sum: number, o: any) => sum + Number(o.total), 0);
 			const growth = previousTotal > 0 ? ((grandTotal - previousTotal) / previousTotal) * 100 : grandTotal > 0 ? 100 : 0;
 
-			// GENERAR CORRELATIVO
+			// 💡 3. EL CORRELATIVO SIEMPRE SE GENERA (Para auditoría)
 			const currentYear = new Date().getFullYear();
 			const lastReport = await SalesReport.findOne({
 				where: { reportNumber: { [Op.like]: `RP-${currentYear}-%` } },
@@ -548,14 +558,16 @@ export default class AdminController {
 
 			await t.commit();
 
-			// DISEÑO DEL PDF (Se mantiene el estilo original)
+			// 💡 4. GENERACIÓN DEL PDF (Mismo diseño)
 			const doc = new PDFDocument({ margin: 50, size: 'A4', bufferPages: true });
+
+			res.on('close', () => {
+				doc.end();
+			}); // Protección de memoria
+
 			const fileName = `Reporte_Inkari_${reportNumber}.pdf`;
 			res.setHeader('Content-Type', 'application/pdf');
-			res.setHeader(
-				'Content-Disposition',
-				`attachment; filename="${fileName}"; filename*=UTF-8''${encodeURIComponent(fileName)}`,
-			);
+			res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);
 			doc.pipe(res);
 
 			const primaryColor = '#5B3C29';
@@ -706,33 +718,48 @@ export default class AdminController {
 	};
 
 	static exportProductsPDF = async (req: Request, res: Response) => {
+		const cacheKey = `report_products_all`;
+		const cachedData = reportCache.get(cacheKey);
+
 		try {
-			// CONSULTAS DE DATOS
-			const [allProducts, topSellers, inventoryAgregation] = await Promise.all([
-				Product.findAll({
-					include: [{ model: Category, as: 'category', attributes: ['name'] }],
-					order: [['stock', 'ASC']],
-				}),
-				OrderItem.findAll({
-					attributes: [
-						'productId',
-						'productName',
-						[fn('SUM', col('quantity')), 'totalSold'],
-						[fn('SUM', col('subtotal')), 'totalRevenue'],
-					],
-					group: ['productId', 'productName'],
-					order: [[literal('"totalSold"'), 'DESC']],
-					limit: 5,
-				}),
-				Product.findAll({
-					attributes: [[fn('SUM', literal('"basePrice" * "stock"')), 'totalValue']],
-					raw: true,
-				}),
-			]);
+			let allProducts, topSellers, totalValue;
 
-			const totalValue = inventoryAgregation[0] ? Number((inventoryAgregation[0] as any).totalValue) : 0;
+			if (!cachedData) {
+				const [productsResult, topSellersResult, inventoryAgregation] = await Promise.all([
+					Product.findAll({
+						include: [{ model: Category, as: 'category', attributes: ['name'] }],
+						order: [['stock', 'ASC']],
+					}),
+					OrderItem.findAll({
+						attributes: [
+							'productId',
+							'productName',
+							[fn('SUM', col('quantity')), 'totalSold'],
+							[fn('SUM', col('subtotal')), 'totalRevenue'],
+						],
+						group: ['productId', 'productName'],
+						order: [[literal('"totalSold"'), 'DESC']],
+						limit: 5,
+					}),
+					Product.findAll({
+						attributes: [[fn('SUM', literal('"basePrice" * "stock"')), 'totalValue']],
+						raw: true,
+					}),
+				]);
 
-			// GENERAR CORRELATIVO Y GUARDAR (RPP-2026-0001)
+				// Convertimos a objetos planos para el caché
+				allProducts = productsResult.map((p) => p.get({ plain: true }));
+				topSellers = topSellersResult.map((t) => t.get({ plain: true }));
+				totalValue = inventoryAgregation[0] ? Number((inventoryAgregation[0] as any).totalValue) : 0;
+
+				reportCache.set(cacheKey, { allProducts, topSellers, totalValue });
+			} else {
+				const data = cachedData as any;
+				allProducts = data.allProducts;
+				topSellers = data.topSellers;
+				totalValue = data.totalValue;
+			}
+
 			const currentYear = new Date().getFullYear();
 			const lastReport = await ProductsReport.findOne({
 				where: { reportNumber: { [Op.like]: `RPP-${currentYear}-%` } },
@@ -753,8 +780,13 @@ export default class AdminController {
 				userId: (req as any).user.id,
 			});
 
-			// INICIAR PDF
+			// --- INICIAR PDF ---
 			const doc = new PDFDocument({ margin: 50, size: 'A4' });
+
+			res.on('close', () => {
+				doc.end();
+			});
+
 			const fileName = `Reporte_Inventario_${reportNumber}.pdf`;
 			res.setHeader('Content-Type', 'application/pdf');
 			res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);
@@ -793,35 +825,40 @@ export default class AdminController {
 			// --- BLOQUE DE MÉTRICAS ---
 			let currentY = 150;
 			doc.rect(50, currentY, 500, 50).fill('#F9F7F2').stroke(primaryColor);
-			doc.fillColor(primaryColor).fontSize(8).font('Helvetica-Bold');
 			doc
+				.fillColor(primaryColor)
+				.fontSize(8)
+				.font('Helvetica-Bold')
 				.text('VALOR TOTAL ESTIMADO', 70, currentY + 15)
 				.text('ITEMS EN CATÁLOGO', 250, currentY + 15)
 				.text('ALERTAS DE STOCK', 420, currentY + 15);
 
-			const criticalCount = allProducts.filter((p) => p.stock <= 5).length;
-			doc.fillColor(textColor).fontSize(14);
-			doc.text(`S/ ${totalValue.toFixed(2)}`, 70, currentY + 28).text(`${allProducts.length}`, 250, currentY + 28);
+			const criticalCount = allProducts.filter((p: any) => p.stock <= 5).length;
+			doc
+				.fillColor(textColor)
+				.fontSize(14)
+				.text(`S/ ${totalValue.toFixed(2)}`, 70, currentY + 28)
+				.text(`${allProducts.length}`, 250, currentY + 28);
 			doc.fillColor(criticalCount > 0 ? '#dc2626' : '#16a34a').text(`${criticalCount}`, 420, currentY + 28);
 
-			// --- TOP SELLERS ---
+			// --- TOP SELLERS  ---
 			currentY = 220;
 			doc.fillColor(primaryColor).fontSize(11).font('Helvetica-Bold').text('TOP 5 PRODUCTOS MÁS VENDIDOS', 50, currentY);
 			currentY += 20;
 
-			topSellers.forEach((item: any, i) => {
-				const revenue = Number(item.get('totalRevenue') || 0).toFixed(2);
+			topSellers.forEach((item: any, i: number) => {
+				const revenue = Number(item.totalRevenue || 0).toFixed(2);
 				doc.rect(50, currentY, 500, 20).fill(i % 2 === 0 ? '#FFFFFF' : '#F9F7F2');
 				doc
 					.fillColor(textColor)
 					.fontSize(8)
 					.font('Helvetica')
-					.text(`${i + 1}. ${item.get('productName')}`, 60, currentY + 6);
+					.text(`${i + 1}. ${item.productName}`, 60, currentY + 6); // 💡 item.productName
 				doc.font('Helvetica-Bold').text(`S/ ${revenue}`, 450, currentY + 6, { align: 'right', width: 80 });
 				currentY += 20;
 			});
 
-			// --- ANÁLISIS DE POPULARIDAD (VOLUMEN DE VENTAS) ---
+			// --- ANÁLISIS DE POPULARIDAD ---
 			currentY += 10;
 			doc
 				.fillColor(textColor)
@@ -830,25 +867,20 @@ export default class AdminController {
 				.text('PARTICIPACIÓN POR VOLUMEN (UNIDADES VENDIDAS)', 50, currentY);
 			currentY += 20;
 
-			// Obtenemos el producto con más unidades vendidas para escalar la barra
-			const maxQty = Math.max(...topSellers.map((item: any) => Number(item.get('totalSold') || 0)));
+			const maxQty = Math.max(...topSellers.map((item: any) => Number(item.totalSold || 0)));
 			const chartMaxWidth = 300;
 
 			topSellers.forEach((item: any) => {
-				const qty = Number(item.get('totalSold') || 0);
-				const barWidth = (qty / maxQty) * chartMaxWidth;
+				const qty = Number(item.totalSold || 0);
+				const barWidth = maxQty > 0 ? (qty / maxQty) * chartMaxWidth : 0;
 
-				// Nombre corto del producto
 				doc
 					.fillColor(textColor)
 					.fontSize(7)
 					.font('Helvetica')
-					.text(item.get('productName').toUpperCase(), 50, currentY + 5);
+					.text(item.productName.toUpperCase(), 50, currentY + 5);
 
-				// Barra de volumen (Cantidad)
 				doc.rect(150, currentY, barWidth, 10).fill(primaryColor);
-
-				// Etiqueta de cantidad al final de la barra
 				doc
 					.fillColor('#666666')
 					.fontSize(7)
@@ -858,7 +890,6 @@ export default class AdminController {
 				currentY += 18;
 			});
 
-			// Añadimos una pequeña nota al pie de la gráfica
 			doc
 				.fillColor('#999999')
 				.fontSize(6)
@@ -875,15 +906,17 @@ export default class AdminController {
 			currentY += 20;
 
 			doc.rect(50, currentY, 500, 18).fill(primaryColor);
-			doc.fillColor('#FFFFFF').fontSize(7).font('Helvetica-Bold');
 			doc
+				.fillColor('#FFFFFF')
+				.fontSize(7)
+				.font('Helvetica-Bold')
 				.text('PRODUCTO', 60, currentY + 6)
 				.text('CATEGORÍA', 230, currentY + 6)
 				.text('PRECIO BASE', 380, currentY + 6)
 				.text('STOCK', 480, currentY + 6, { align: 'right', width: 50 });
 
 			currentY += 18;
-			allProducts.forEach((p, index) => {
+			allProducts.forEach((p: any, index: number) => {
 				if (currentY > 750) {
 					doc.addPage();
 					currentY = 50;
@@ -893,7 +926,7 @@ export default class AdminController {
 				doc.fillColor(textColor).font('Helvetica').fontSize(7);
 				doc.text(p.name.toUpperCase(), 60, currentY + 4);
 				doc.text(p.category?.name || 'SIN CAT.', 230, currentY + 4);
-				doc.text(`S/ ${p.basePrice}`, 380, currentY + 4);
+				doc.text(`S/ ${Number(p.basePrice).toFixed(2)}`, 380, currentY + 4);
 
 				if (p.stock <= 5) doc.fillColor('#dc2626').font('Helvetica-Bold');
 				doc.text(`${p.stock} UNID.`, 480, currentY + 4, { align: 'right', width: 50 });
