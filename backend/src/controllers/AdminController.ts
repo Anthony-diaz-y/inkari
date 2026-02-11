@@ -462,7 +462,7 @@ export default class AdminController {
 			let lastPeriodStart: Date;
 			let lastPeriodEnd: Date;
 
-			// CÁLCULO DE RANGOS
+			// CÁLCULO DE RANGOS (Agregado el caso 'general')
 			if (period === 'weekly') {
 				endDate = new Date();
 				endDate.setHours(23, 59, 59, 999);
@@ -482,6 +482,16 @@ export default class AdminController {
 				lastPeriodStart = new Date(targetYear - 1, 0, 1, 0, 0, 0, 0);
 				lastPeriodEnd = new Date(targetYear - 1, 11, 31, 23, 59, 59, 999);
 				periodLabel = `AÑO ${targetYear}`;
+			} else if (period === 'general') {
+				// MODO GENERAL: Desde 1970 hasta hoy
+				startDate = new Date(0);
+				endDate = new Date();
+				endDate.setHours(23, 59, 59, 999);
+
+				// Para general no hay periodo anterior comparable
+				lastPeriodStart = new Date(0);
+				lastPeriodEnd = new Date(0);
+				periodLabel = 'HISTORIAL GENERAL TOTAL';
 			} else {
 				startDate = new Date(targetYear, targetMonth, 1, 0, 0, 0, 0);
 				endDate = new Date(targetYear, targetMonth + 1, 0, 23, 59, 59, 999);
@@ -509,6 +519,7 @@ export default class AdminController {
 			const grandTotal = orders.reduce((sum, o) => sum + Number(o.total), 0);
 			const previousTotal = Number(lastPeriodTotal) || 0;
 
+			// Calcular crecimiento (Si es general, el crecimiento vs 0 siempre será 100% o 0%)
 			const growth = previousTotal > 0 ? ((grandTotal - previousTotal) / previousTotal) * 100 : grandTotal > 0 ? 100 : 0;
 
 			// GENERAR CORRELATIVO
@@ -523,7 +534,6 @@ export default class AdminController {
 			if (lastReport) {
 				nextId = parseInt(lastReport.reportNumber.split('-')[2]) + 1;
 			}
-
 			const reportNumber = `RP-${currentYear}-${nextId.toString().padStart(4, '0')}`;
 
 			await SalesReport.create(
@@ -538,7 +548,7 @@ export default class AdminController {
 
 			await t.commit();
 
-			// DISEÑO DEL PDF
+			// DISEÑO DEL PDF (Se mantiene el estilo original)
 			const doc = new PDFDocument({ margin: 50, size: 'A4', bufferPages: true });
 			const fileName = `Reporte_Inkari_${reportNumber}.pdf`;
 			res.setHeader('Content-Type', 'application/pdf');
@@ -552,10 +562,10 @@ export default class AdminController {
 			const secondaryColor = '#B76B39';
 			const textColor = '#2D1F14';
 
-			// Header con Logo y Emisor
+			// --- HEADER ---
 			doc.rect(0, 0, 600, 130).fill(primaryColor);
-			const logoPath = path.join(process.cwd(), 'public/assets/logo-inkari-white.png');
 			try {
+				const logoPath = path.join(process.cwd(), 'public/assets/logo-inkari-white.png');
 				doc.image(logoPath, 50, 35, { width: 50 });
 			} catch (e) {}
 
@@ -569,7 +579,7 @@ export default class AdminController {
 				.text('SISTEMA DE GESTIÓN DE VENTAS', 110, 70)
 				.text(`EMITIDO POR: ${(req as any).user.name.toUpperCase()}`, 110, 82);
 
-			// Badge de Reporte y RANGO DE FECHAS
+			// Badge y Periodo
 			doc.rect(380, 40, 170, 45).fill(secondaryColor);
 			doc
 				.fillColor('#FFFFFF')
@@ -579,6 +589,12 @@ export default class AdminController {
 				.fontSize(8)
 				.text(`PERIODO: ${periodLabel}`, 390, 65);
 
+			// Rango de fechas
+			const rangeText =
+				period === 'general'
+					? `Desde el inicio hasta el ${new Date().toLocaleDateString('es-PE')}`
+					: `Rango: ${startDate.toLocaleDateString('es-PE')} al ${endDate.toLocaleDateString('es-PE')}`;
+
 			doc
 				.fillColor(textColor)
 				.fontSize(12)
@@ -587,9 +603,9 @@ export default class AdminController {
 				.fontSize(8)
 				.font('Helvetica')
 				.fillColor('#666666')
-				.text(`Rango: ${startDate.toLocaleDateString('es-PE')} al ${endDate.toLocaleDateString('es-PE')}`, 50, 165);
+				.text(rangeText, 50, 165);
 
-			// --- TABLA ---
+			// --- TABLA DE ÓRDENES ---
 			let currentY = 190;
 			const drawTableHeader = (y: number) => {
 				doc.fontSize(8).font('Helvetica-Bold').fillColor(primaryColor);
@@ -626,42 +642,37 @@ export default class AdminController {
 				currentY += 15;
 			});
 
-			// --- CIERRE DE CAJA (RESUMEN) ---
+			// --- RESUMEN FINAL ---
 			if (currentY > 600) {
 				doc.addPage();
 				currentY = 50;
 			}
-
 			currentY += 30;
 			const boxWidth = 220;
 			const boxX = 330;
-			const boxHeight = 95; // Aumentado para que quepa el total neto
+			const boxHeight = 95;
 
-			// Dibujar el contenedor
 			doc.rect(boxX, currentY, boxWidth, boxHeight).fill('#FFFFFF').stroke(primaryColor);
 			doc.rect(boxX, currentY, boxWidth, 4).fill(secondaryColor);
 
-			// Título
 			doc
 				.fillColor(primaryColor)
 				.fontSize(9)
 				.font('Helvetica-Bold')
 				.text('RESUMEN Y COMPARATIVA', boxX, currentY + 15, { width: boxWidth, align: 'center' });
 
-			// Órdenes procesadas
 			doc
 				.fontSize(8)
 				.font('Helvetica')
 				.fillColor(textColor)
 				.text(`Órdenes periodo actual: ${orders.length}`, boxX, currentY + 35, { width: boxWidth, align: 'center' });
 
-			// Línea de comparativa
+			// Comparativa (Solo si no es general, o mostrar Vs 0% si lo es)
 			const growthColor = growth >= 0 ? '#16a34a' : '#dc2626';
 			const growthIcon = growth >= 0 ? '+' : '';
-			const comparisonText = 'Vs. Periodo Anterior: ';
-			const percentageText = `${growthIcon}${growth.toFixed(2)}%`;
+			const comparisonText = period === 'general' ? 'Rendimiento Histórico: ' : 'Vs. Periodo Anterior: ';
+			const percentageText = period === 'general' ? 'N/A' : `${growthIcon}${growth.toFixed(2)}%`;
 
-			// Calculamos el ancho total para centrar ambos textos como un bloque
 			const totalWidth = doc.widthOfString(comparisonText + percentageText);
 			const startX = boxX + (boxWidth - totalWidth) / 2;
 
@@ -674,7 +685,6 @@ export default class AdminController {
 				.font('Helvetica-Bold')
 				.text(percentageText);
 
-			// Separador interno
 			doc
 				.moveTo(boxX + 40, currentY + 68)
 				.lineTo(boxX + boxWidth - 40, currentY + 68)
@@ -682,7 +692,6 @@ export default class AdminController {
 				.lineWidth(0.5)
 				.stroke();
 
-			// TOTAL NETO
 			doc
 				.fontSize(11)
 				.font('Helvetica-Bold')

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Plus, Search, Edit, Trash2, Coffee, Power, PowerOff } from 'lucide-react';
+import { Plus, Search, Edit, Trash2, Coffee, Power, PowerOff, Loader2, FileText } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card } from '@/components/ui/card';
@@ -16,11 +16,13 @@ import { calculateTotalStock } from '../utils/product.utils';
 import { ProductDialog } from '../components/ProductDialog';
 import { DeleteDialog } from '../components/DeleteDialog';
 import { ProductosSkeleton } from '../components/Skeletons/ProductosSkeleton';
+import { useReportDownload } from '../hooks/useReportDownload';
 
 export const ProductosContainer = () => {
 	// 1. Datos dinámicos desde la BBDD
 	const { products, saveProduct, deleteProduct, toggleProductActive, loading } = useProducts();
 	const { categories } = useCategories(); //Obtenemos categorías reales
+	const { downloadProductsReport, isDownloading } = useReportDownload();
 	const [mounted, setMounted] = useState(false);
 	useEffect(() => {
 		setMounted(true);
@@ -135,6 +137,17 @@ export const ProductosContainer = () => {
 							<SelectItem value="inactive">Inactivos</SelectItem>
 						</SelectContent>
 					</Select>
+
+					{/* REPORTE */}
+					<Button
+						onClick={() => downloadProductsReport()}
+						disabled={isDownloading}
+						variant="outline"
+						className="border-2 border-[#E1CEB2] text-[#5B3C29] font-black uppercase text-[10px] tracking-wider hover:bg-[#5B3C29] hover:text-white transition-all h-10 px-5 rounded-xl disabled:opacity-50 cursor-pointer"
+					>
+						{isDownloading ? <Loader2 className="h-3.5 w-3.5 mr-2 animate-spin" /> : <FileText className="h-3.5 w-3.5 mr-2" />}
+						{isDownloading ? 'Generando...' : 'Reporte'}
+					</Button>
 
 					{/* Botón Agregar */}
 					<Button

@@ -13,10 +13,11 @@ import { TopCustomizations } from '../components/Dashboard/TopCustomizations';
 import { TopProducts } from '../components/Dashboard/TopProducts';
 import { useAISuggestions } from '../hooks/Dashboard/useAISuggestions';
 import { useDashboardStats } from '../hooks/Dashboard/useDashboardStats';
-import { useReportDownload } from '../hooks/Dashboard/useReportDownload';
+// import { useReportDownload } from '../hooks/Dashboard/useReportDownload';
 import { DashboardSkeleton } from '../components/Skeletons/DashboardSkeleton';
 import { TopBarProgress } from '../components/Dashboard/TopBarProgress';
 import { InkariLoading } from '@/shared/ui/InkariLoading';
+import { useReportDownload } from '../hooks/useReportDownload';
 
 const containerVariants = {
 	hidden: { opacity: 0 },

@@ -5,25 +5,17 @@ import { toast } from 'sonner';
 export const useReportDownload = () => {
 	const [isDownloading, setIsDownloading] = useState(false);
 
-	const downloadReport = async (filters: { period: string; year?: number; month?: number }) => {
+	// Función genérica para descargar archivos PDF
+	const downloadFile = async (endpoint: string, defaultName: string) => {
 		setIsDownloading(true);
 		try {
-			// Limpiamos parámetros según el periodo
-			const cleanParams: any = { period: filters.period };
-			if (filters.period === 'monthly') {
-				cleanParams.year = filters.year;
-				cleanParams.month = filters.month;
-			} else if (filters.period === 'yearly') {
-				cleanParams.year = filters.year;
-			}
-
-			const response = await api.get(`/admin/dashboard/reports/sales-pdf`, {
-				params: cleanParams,
+			const response = await api.get(endpoint, {
 				responseType: 'blob',
 			});
 
+			// Extraer nombre del archivo del header
 			const contentDisposition = response.headers['content-disposition'];
-			let fileName = `Reporte_Inkari_${filters.period}.pdf`;
+			let fileName = defaultName;
 
 			if (contentDisposition) {
 				const fileNameMatch = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
@@ -32,16 +24,19 @@ export const useReportDownload = () => {
 				}
 			}
 
+			// Crear el link de descarga
 			const url = window.URL.createObjectURL(new Blob([response.data]));
 			const link = document.createElement('a');
 			link.href = url;
 			link.setAttribute('download', fileName);
 			document.body.appendChild(link);
 			link.click();
+
+			// Limpieza
 			link.remove();
 			window.URL.revokeObjectURL(url);
 
-			toast.success(`Reporte ${fileName.split('.')[0]} generado con éxito`);
+			toast.success(`Reporte generado con éxito`);
 		} catch (error) {
 			console.error('Error descargando el PDF:', error);
 			toast.error('No se pudo generar el reporte');
@@ -50,5 +45,21 @@ export const useReportDownload = () => {
 		}
 	};
 
-	return { downloadReport, isDownloading };
+	// Reporte de Ventas (Dashboard)
+	const downloadReport = async (filters: { period: string; year?: number; month?: number }) => {
+		const params = new URLSearchParams({
+			period: filters.period,
+			...(filters.year && { year: filters.year.toString() }),
+			...(filters.month && { month: filters.month.toString() }),
+		});
+
+		await downloadFile(`/admin/dashboard/reports/sales-pdf?${params}`, `Reporte_Inkari_${filters.period}.pdf`);
+	};
+
+	// Reporte de Inventario (Productos)
+	const downloadProductsReport = async () => {
+		await downloadFile(`/admin/dashboard/reports/products-pdf`, 'Reporte_Inventario_Inkari.pdf');
+	};
+
+	return { downloadReport, downloadProductsReport, isDownloading };
 };
