@@ -332,8 +332,19 @@ export default class AdminController {
 	};
 
 	static getDashboardStats = async (req: Request, res: Response) => {
+		const { period = 'monthly', year, month } = req.query;
+		const cacheKey = `dashboard_stats_${period}_${year || 'now'}_${month || 'now'}`;
+
+		const cachedStats = reportCache.get(cacheKey);
+
 		try {
+			if (cachedStats) {
+				return res.json(cachedStats);
+			}
+
 			const stats = await AdminController.getInternalStats(req);
+			reportCache.set(cacheKey, stats);
+
 			res.json(stats);
 		} catch (error) {
 			console.error('Error Dashboard:', error);
