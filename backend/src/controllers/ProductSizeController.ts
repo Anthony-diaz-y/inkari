@@ -151,7 +151,7 @@ export class ProductSizeController {
 				return;
 			}
 
-			await productSize.destroy();
+			await productSize.update({ isActive: false });
 			clearProductCache();
 			res.json({ message: 'Tamaño desvinculado del producto' });
 		} catch (error) {
