@@ -1037,6 +1037,7 @@ export class CustomizationController {
 								model: Size,
 								as: 'size',
 								attributes: ['id', 'name', 'volume'],
+								where: { isActive: true },
 							},
 						],
 					},
