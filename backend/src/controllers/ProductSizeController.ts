@@ -12,7 +12,7 @@ export class ProductSizeController {
 
 		try {
 			const sizes = await ProductSize.findAll({
-				where: { productId },
+				where: { productId, isActive: true },
 				include: [
 					{
 						model: Size,
