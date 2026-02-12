@@ -61,7 +61,7 @@ export const AdminContainer = () => {
 
 	return (
 		<div className="min-h-screen bg-background flex overflow-hidden">
-			{/* Sidebar */}
+			{/* Sidebar a */}
 			<AdminSidebar isCollapsed={isCollapsed} onToggle={toggleSidebar} skipTransition={skipTransition} />
 
 			{/* Main Content */}
