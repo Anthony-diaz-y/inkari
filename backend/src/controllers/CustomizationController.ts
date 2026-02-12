@@ -1032,6 +1032,7 @@ export class CustomizationController {
 						model: ProductSize,
 						as: 'sizes',
 						required: false,
+						where: { isActive: true },
 						include: [
 							{
 								model: Size,
