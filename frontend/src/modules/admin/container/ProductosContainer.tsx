@@ -248,7 +248,7 @@ export const ProductosContainer = () => {
 											<TableCell>
 												<Badge
 													className="text-black font-semibold px-2.5 py-0.5"
-													variant={product.stock < 20 ? 'destructive' : 'default'}
+													variant={product.stock < 5 ? 'destructive' : 'default'}
 												>
 													{product.stock} und.
 												</Badge>
