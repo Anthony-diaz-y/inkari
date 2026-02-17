@@ -1,22 +1,67 @@
 services:
+  # --- BD DE INKARI ---
   db:
     image: postgres:17
     container_name: inkari-db
-    restart: always
     environment:
       POSTGRES_USER: heri
       POSTGRES_PASSWORD: hrt123
       POSTGRES_DB: inkari
     ports:
       - "5432:5432"
-  # stripe:
-  #     image: stripe/stripe-cli
-  #     container_name: inkari-stripe
-  #     # Reemplaza 'app:4242/webhook' por el nombre de tu servicio de backend y su puerto/ruta
-  #     command: > 
-  #       listen --api-key ${STRIPE_SECRET_KEY} 
-  #       --forward-to app:4000/webhook
-  #     env_file:
-  #       - .env
-  #     depends_on:
-  #       - app # Asegura que el CLI espere a que tu servidor esté listo
+    volumes:
+      - ./inkari_postgres_data:/var/lib/postgresql/data
+
+  # --- INFRAESTRUCTURA DE QA ---
+  mariadb:
+    image: public.ecr.aws/bitnami/mariadb:10.11
+    container_name: qa-database
+    ports:
+      - "3306:3306"
+    environment:
+      - MARIADB_ROOT_PASSWORD=root_password
+      - MARIADB_USER=qa_user
+      - MARIADB_PASSWORD=qa_password
+      - MARIADB_DATABASE=qa_tools_db
+    volumes:
+      - ./qa_mariadb_data:/bitnami/mariadb
+
+  testlink:
+    image: public.ecr.aws/bitnami/testlink:latest
+    container_name: inkari-testlink
+    ports:
+      - "8081:8080"
+    environment:
+      - TESTLINK_DATABASE_HOST=mariadb
+      - TESTLINK_DATABASE_PORT_NUMBER=3306
+      - TESTLINK_DATABASE_USER=qa_user
+      - TESTLINK_DATABASE_PASSWORD=qa_password
+      - TESTLINK_DATABASE_NAME=qa_tools_db
+      - TESTLINK_USERNAME=admin
+      - TESTLINK_PASSWORD=bitnami
+    depends_on:
+      - mariadb
+    volumes:
+      - ./testlink_data:/bitnami/testlink
+
+  mantis:
+    image: okainov/mantisbt:v2.28.0
+    container_name: inkari-mantis
+    ports:
+      - "8082:80"
+    environment:
+      - MANTIS_ENABLE_ADMIN=1
+      - MASTER_SALT=inkari_secret_key_1234567890_qa
+      - EMAIL_WEBMASTER=admin@inkari.com
+      - MANTIS_DB_TYPE=mysqli
+      - MANTIS_DB_HOST=mariadb
+      - MANTIS_DB_USER=qa_user
+      - MANTIS_DB_PASS=qa_password
+      - MANTIS_DB_NAME=mantis_db
+    depends_on:
+      - mariadb
+    volumes:
+      - mantis_internal_data:/var/www/html
+
+volumes:
+  mantis_internal_data:
