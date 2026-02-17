@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { toast } from 'sonner';
+import { sileo } from 'sileo';
+import { Check, Trash } from 'lucide-react';
 
 export interface CartItem {
 	id: string;
@@ -46,17 +47,22 @@ export const useCartStore = create<CartState>()(
 					const updatedItems = [...currentItems];
 					updatedItems[existingItemIndex].quantity += newItem.quantity;
 					set({ items: updatedItems, isAdding: false });
-					toast.success(`Se actualizó la cantidad de ${newItem.name}`);
+					sileo.success({
+						title: '¡Genial!',
+						description: `Has agregado ${newItem.quantity} más de ${newItem.name} al carrito.`,
+						icon: <Check />,
+					});
 				} else {
 					set({ items: [...currentItems, newItem], isAdding: false });
-					toast.success(`${newItem.name} agregado al carrito`);
+					sileo.success({ title: '¡Genial!', description: `Has agregado ${newItem.name} al carrito.`, icon: <Check /> });
 				}
 			},
 
 			removeItem: (cartItemId) => {
 				const itemToRemove = get().items.find((i) => i.id === cartItemId);
 				set({ items: get().items.filter((i) => i.id !== cartItemId) });
-				if (itemToRemove) toast.error(`${itemToRemove.name} eliminado`);
+				if (itemToRemove)
+					sileo.error({ title: '¡Vaya!', description: `Has eliminado ${itemToRemove.name} del carrito.`, icon: <Trash /> });
 			},
 
 			updateQuantity: (cartItemId, quantity) => {

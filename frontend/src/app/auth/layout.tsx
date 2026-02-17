@@ -1,6 +1,5 @@
 import HeroText from '@/modules/auth/components/HeroText';
 import Logo from '@/modules/auth/components/ui/Logo';
-import ToastNotification from '@/modules/auth/components/ui/ToastNotification';
 import { ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
 
@@ -49,8 +48,6 @@ export default async function AuthLayout({
 					</div>
 				</div>
 			</div>
-
-			<ToastNotification />
 		</>
 	);
 }

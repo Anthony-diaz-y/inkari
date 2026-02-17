@@ -2,10 +2,10 @@
 
 import { useAuthStore } from '@/modules/auth/store/authStore';
 import { PaymentElement, useElements, useStripe } from '@stripe/react-stripe-js';
-import { ChevronLeft, Lock, ShieldCheck } from 'lucide-react';
+import { ChevronLeft, Coffee, Lock, ShieldCheck, Timer } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { toast } from 'sonner';
+import { sileo } from 'sileo';
 import { useCheckoutStore } from '../store/checkoutStore';
 import { useCartStore } from '@/modules/cart/store/cartStore';
 
@@ -36,32 +36,29 @@ export function StepPayment() {
 	const amountToPay = Math.max(0, subtotal - discount);
 
 	const handlePayment = async () => {
-		// 1. Verificación de inicialización
 		if (!stripe || !elements) {
 			console.error('Stripe no ha inicializado');
 			return;
 		}
 
-		// 2. IMPORTANTE: Asegúrate de que el elemento de pago esté montado
 		const paymentElement = elements.getElement(PaymentElement);
 		if (!paymentElement) {
-			toast.error('El formulario de pago se está cargando. Reintenta en un segundo.');
+			sileo.error({
+				title: '¡Vaya!',
+				description: 'El formulario de pago no se ha cargado correctamente.',
+				icon: <Lock />,
+			});
 			return;
 		}
 
 		setIsProcessing(true);
-		const toastId = toast.loading('Procesando tu pedido en Inkari...');
 
-		try {
-			// 1. Validar y subir la info del formulario de Stripe (PaymentElement)
+		const processPaymentLogic = async () => {
+			// Validar formulario de Stripe
 			const { error: submitError } = await elements.submit();
-			if (submitError) {
-				toast.error(submitError.message, { id: toastId });
-				setIsProcessing(false);
-				return;
-			}
+			if (submitError) throw new Error(submitError.message);
 
-			// 2. Mapeado de items y creación del intent en tu backend
+			// Crear el Intent en el backend
 			const checkoutBody = {
 				customer: {
 					name: formData.name || 'Cliente Inkari',
@@ -98,9 +95,8 @@ export function StepPayment() {
 				throw new Error(data.error || 'Error al procesar la orden');
 			}
 
-			// 3. CONFIRMACIÓN UNIVERSAL (Aquí estaba el error)
-			// Usamos confirmPayment en lugar de confirmCardPayment para soportar Apple/Google Pay, etc.
-			const { error } = await stripe.confirmPayment({
+			// Confirmación de Stripe
+			const { error: stripeError } = await stripe.confirmPayment({
 				elements,
 				clientSecret: data.clientSecret,
 				confirmParams: {
@@ -117,12 +113,19 @@ export function StepPayment() {
 				redirect: 'if_required',
 			});
 
-			if (error) {
-				toast.error(error.message, { id: toastId });
-			} else {
-				// Si llegamos aquí sin error y sin redirección, el pago fue exitoso
-				toast.success('¡Pago exitoso! Disfruta tu café.', { id: toastId });
+			if (stripeError) throw new Error(stripeError.message);
 
+			return data;
+		};
+
+		sileo.promise(processPaymentLogic(), {
+			position: 'top-center',
+			loading: {
+				title: 'Procesando tu pedido en Inkari...',
+				icon: <Timer />,
+			},
+			success: (data) => {
+				// Acciones post-pago exitoso
 				setOrderResult({
 					orderNumber: data.orderNumber,
 					isNewUser: data.isNewUser,
@@ -135,14 +138,22 @@ export function StepPayment() {
 					couponCode: null,
 					couponDiscount: 0,
 				});
+
 				clearCart();
 				router.push('/ecommerce/checkout/success');
-			}
-		} catch (error: any) {
-			toast.error(error.message, { id: toastId });
-		} finally {
-			setIsProcessing(false);
-		}
+
+				return {
+					title: '¡Pago exitoso!',
+					description: 'Disfruta tu café. Tu orden ha sido procesada.',
+					icon: <Coffee />,
+				};
+			},
+			error: (err: any) => {
+				setIsProcessing(false);
+				return err.message || 'Hubo un problema con el pago';
+			},
+		});
+		setIsProcessing(false);
 	};
 
 	if (!stripe || !elements) {

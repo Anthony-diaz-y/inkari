@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import api from '@/shared/api/api';
-import { toast } from 'sonner';
+import { sileo } from 'sileo';
+import { CloudAlert, Rocket } from 'lucide-react';
 
 export const useReportDownload = () => {
 	const [isDownloading, setIsDownloading] = useState(false);
@@ -8,7 +9,9 @@ export const useReportDownload = () => {
 	// Función genérica para descargar archivos PDF
 	const downloadFile = async (endpoint: string, defaultName: string) => {
 		setIsDownloading(true);
-		try {
+
+		// 💡 Definimos la lógica de descarga como una función interna o promesa
+		const fetchAndDownload = async () => {
 			const response = await api.get(endpoint, {
 				responseType: 'blob',
 			});
@@ -36,13 +39,22 @@ export const useReportDownload = () => {
 			link.remove();
 			window.URL.revokeObjectURL(url);
 
-			toast.success(`Reporte generado con éxito`);
-		} catch (error) {
-			console.error('Error descargando el PDF:', error);
-			toast.error('No se pudo generar el reporte');
-		} finally {
-			setIsDownloading(false);
-		}
+			return response; // Importante para el éxito de la promesa
+		};
+
+		// 💡 Usamos sileo.promise para envolver la ejecución
+		sileo.promise(fetchAndDownload(), {
+			loading: { title: 'Generando reporte estratégico...', icon: <Rocket /> },
+			success: { title: 'Reporte generado', description: 'Tu reporte se ha descargado correctamente.', icon: <Rocket /> },
+			error: {
+				title: 'Error al generar el reporte',
+				description: 'Hubo un problema al descargar el reporte. Intenta nuevamente.',
+				icon: <CloudAlert />,
+			},
+		});
+
+		// Mantenemos el finally para el estado del botón local si es necesario
+		setIsDownloading(false);
 	};
 
 	// Reporte de Ventas (Dashboard)

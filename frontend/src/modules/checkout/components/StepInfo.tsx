@@ -6,11 +6,11 @@ import { useAuthStore } from '@/modules/auth/store/authStore';
 import { useCheckoutStore } from '../store/checkoutStore';
 import { Button } from '@/components/ui/button';
 import { InkariLoading } from '@/shared/ui/InkariLoading';
-import { toast } from 'sonner';
+import { sileo } from 'sileo';
 import { authService } from '../services/authService';
 import { authenticate } from '@/modules/auth/actions/authenticate-user-action';
 import { identifySchema } from '../schemas/auth';
-import { Eye, EyeOff } from 'lucide-react';
+import { CircleAlert, Eye, EyeOff, X } from 'lucide-react';
 
 export function StepInfo() {
 	const { setStep, updateFormData, formData } = useCheckoutStore();
@@ -32,7 +32,8 @@ export function StepInfo() {
 	const handleNext = async () => {
 		const email = getValues('email');
 		const result = identifySchema.safeParse({ email });
-		if (!result.success) return toast.error(result.error.issues[0].message);
+		if (!result.success)
+			return sileo.warning({ title: '¡Vaya!', description: 'Por favor, ingresa un correo válido.', icon: <CircleAlert /> });
 
 		setIsChecking(true);
 		try {
@@ -45,7 +46,11 @@ export function StepInfo() {
 				setStep(2);
 			}
 		} catch (e) {
-			toast.error('Error de conexión');
+			sileo.error({
+				title: '¡Vaya!',
+				description: 'Ocurrió un error al verificar el correo. Por favor, intenta de nuevo.',
+				icon: <X />,
+			});
 		} finally {
 			setIsChecking(false);
 		}
@@ -62,10 +67,13 @@ export function StepInfo() {
 			const res = await authenticate(loginData);
 			if (res.success) {
 				await checkAuth();
-				toast.success('Bienvenido');
+				sileo.success({
+					title: '¡Bienvenido de nuevo!',
+					description: 'Has iniciado sesión exitosamente. Continuemos con tu pedido.',
+				});
 				setStep(3);
 			} else {
-				toast.error(res.errors[0]);
+				sileo.error({ title: '¡Vaya!', description: 'Credenciales incorrectas. Por favor, intenta de nuevo.', icon: <X /> });
 			}
 		} finally {
 			setIsLoggingIn(false);

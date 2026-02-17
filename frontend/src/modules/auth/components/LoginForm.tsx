@@ -4,11 +4,11 @@ import { Button } from '@/components/ui/button';
 import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Coffee, Eye, EyeOff, Loader2, Lock, Mail } from 'lucide-react';
+import { CloudAlert, Coffee, Eye, EyeOff, Loader2, Lock, Mail } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
-import { toast } from 'react-toastify';
+import { sileo } from 'sileo';
 import z from 'zod';
 import { authenticate } from '../actions/authenticate-user-action';
 import { LoginSchema } from '../schemas';
@@ -34,15 +34,15 @@ export default function LoginForm() {
 		try {
 			const result = await authenticate(formData);
 			if (result.success) {
-				toast.success('Autenticación exitosa', { icon: Coffee });
+				sileo.success({ title: '¡Bienvenido de nuevo!', description: 'Has iniciado sesión exitosamente.', icon: <Coffee /> });
 				// Mas adelante redirigir a la pagina que el usuario intento acceder antes de loguearse
 				// o al home
 				router.push(redirect);
 			} else {
-				toast.error('Credenciales inválidas');
+				sileo.error({ title: 'Error', description: 'Credenciales inválidas', icon: <Lock /> });
 			}
 		} catch (error) {
-			toast.error('Error de conexión');
+			sileo.error({ title: 'Error', description: 'Error de conexión con el servidor', icon: <CloudAlert /> });
 		} finally {
 			setIsLoading(false);
 		}

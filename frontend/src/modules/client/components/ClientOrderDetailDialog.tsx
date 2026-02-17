@@ -6,13 +6,13 @@ import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { Separator } from '@/components/ui/separator';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { Calendar, Download, Loader2, MapPin, RefreshCcw, ShoppingBag, Tag } from 'lucide-react';
+import { Calendar, CloudAlert, Download, Loader2, MapPin, Redo, RefreshCcw, ShoppingBag, Tag } from 'lucide-react';
 import Image from 'next/image';
 import { ClientOrder, ClientOrderItem } from '../types/client-order.types';
 import { useCartStore } from '@/modules/cart/store/cartStore';
 import { useRouter } from 'next/navigation';
 import { generateCartItemId } from '@/modules/cart/utils/cart-helper';
-import { toast } from 'sonner';
+import { sileo } from 'sileo';
 import { cn } from '@/shared/lib/utils';
 import api from '@/shared/api/api';
 import { useState } from 'react';
@@ -58,12 +58,20 @@ export const ClientOrderDetailDialog = ({ open, onOpenChange, order }: Props) =>
 				});
 			});
 
-			toast.success('¡Pedido copiado al carrito!');
+			sileo.success({
+				title: '¡Pedido agregado al carrito!',
+				description: 'Reordenaste exitosamente. Revisa tu carrito para finalizar.',
+				icon: <Redo />,
+			});
 			onOpenChange(false);
 			router.push('/ecommerce/cart');
 		} catch (error) {
 			console.error(error);
-			toast.error('Hubo un problema al reordenar');
+			sileo.error({
+				title: 'Error al reordenar',
+				description: 'No se pudo agregar el pedido al carrito. Intenta nuevamente.',
+				icon: <CloudAlert />,
+			});
 		} finally {
 			setIsReordering(false);
 		}
@@ -84,7 +92,11 @@ export const ClientOrderDetailDialog = ({ open, onOpenChange, order }: Props) =>
 			link.click();
 			link.remove();
 		} catch (error) {
-			toast.error('No se pudo generar el recibo en este momento');
+			sileo.error({
+				title: 'Error al descargar',
+				description: 'No se pudo descargar el recibo. Intenta nuevamente.',
+				icon: <CloudAlert />,
+			});
 		}
 	};
 

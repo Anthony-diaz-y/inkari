@@ -4,7 +4,7 @@ import { motion } from 'framer-motion';
 import { ChevronLeft, Leaf, Minus, Plus, ShoppingCart, Coffee } from 'lucide-react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
-import { toast } from 'sonner';
+import { sileo } from 'sileo';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -14,7 +14,6 @@ import { useProductCustomizationClient } from '../hooks/useProductCustomizationC
 import Link from 'next/link';
 
 export default function ProductDetailsContainer({ initialProduct }: { initialProduct: any }) {
-	const router = useRouter();
 	const addItem = useCartStore((state) => state.addItem);
 	const categorySlug = initialProduct.category.name.toLowerCase().replace(/ /g, '-');
 
@@ -45,7 +44,11 @@ export default function ProductDetailsContainer({ initialProduct }: { initialPro
 				sizeName: data.selectedSize?.sizeName || 'Normal',
 				customizations: data.customizations?.flatMap((c: any) => c.options) || [],
 			});
-			toast.success('¡Excelente elección! Añadido a tu pedido');
+			sileo.success({
+				title: 'Añadido al pedido',
+				description: `${data.productName} ha sido añadido a tu pedido.`,
+				icon: <ShoppingCart />,
+			});
 		}
 	};
 
@@ -186,7 +189,14 @@ export default function ProductDetailsContainer({ initialProduct }: { initialPro
 										return (
 											<div
 												key={opt.id}
-												onClick={() => toggleOption(cust.id, opt.id, cust.customizationCategory.selectionType, cust.customizationCategory.maxSelections)}
+												onClick={() =>
+													toggleOption(
+														cust.id,
+														opt.id,
+														cust.customizationCategory.selectionType,
+														cust.customizationCategory.maxSelections,
+													)
+												}
 												className={`flex items-center justify-between p-4 rounded-xl border transition-all cursor-pointer ${
 													isSelected ? 'border-primary bg-primary/5 shadow-sm' : 'border-border bg-card hover:bg-muted/30'
 												}`}

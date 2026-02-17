@@ -1,23 +1,18 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { Plus, Search, Trash2, Ticket, Power, PowerOff, Calendar, Copy, Check, TicketMinus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Card } from '@/components/ui/card';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Badge } from '@/components/ui/badge';
+import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Plus, Search } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { sileo } from 'sileo';
+import { CouponDialog } from '../components/Coupon/CouponDialog';
+import { CouponTable } from '../components/Coupon/CouponTable';
+import { DeleteDialog } from '../components/Coupon/DeleteDialog';
+import { CuponesSkeleton } from '../components/Skeletons/CuponesSkeleton';
 import { useCoupons } from '../hooks/Coupon/useCoupons';
 import { Coupon } from '../types/coupon.types';
-import { addHours, format, parseISO } from 'date-fns';
-import { es } from 'date-fns/locale';
-import { CouponDialog } from '../components/Coupon/CouponDialog';
-import { DeleteDialog } from '../components/Coupon/DeleteDialog';
-import { toast } from 'sonner';
-import { cn } from '@/shared/lib/utils';
-import { CuponesSkeleton } from '../components/Skeletons/CuponesSkeleton';
-import { CouponTable } from '../components/Coupon/CouponTable';
 
 export const CouponContainer = () => {
 	const { coupons, loading, deleteCoupon, toggleCoupon, saveCoupon } = useCoupons();
@@ -42,7 +37,7 @@ export const CouponContainer = () => {
 	const handleCopy = (code: string) => {
 		navigator.clipboard.writeText(code);
 		setCopiedCode(code);
-		toast.success(`Código ${code} copiado`);
+		sileo.success({ title: 'Código copiado', description: `El código "${code}" ha sido copiado al portapapeles.` });
 		setTimeout(() => setCopiedCode(null), 2000);
 	};
 

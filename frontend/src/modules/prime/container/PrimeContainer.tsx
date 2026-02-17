@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { Gift, Smartphone, Zap, CheckCircle2, Coffee as CupIcon, Bolt, Ticket, Icon } from 'lucide-react';
+import { Gift, Smartphone, Zap, CheckCircle2, Coffee as CupIcon, Bolt, Ticket, Icon, Crown } from 'lucide-react';
 import { coffeeBean } from '@lucide/lab';
 import { Button } from '@/components/ui/button';
 import { BenefitCard, PrimeStep } from '../components/PrimeComponent';
@@ -9,7 +9,7 @@ import { loadStripe } from '@stripe/stripe-js';
 import { Elements } from '@stripe/react-stripe-js';
 import { useAuthStore } from '@/modules/auth/store/authStore';
 import { useRouter } from 'next/navigation';
-import { toast } from 'sonner';
+import { sileo } from 'sileo';
 import { PrimePaymentModal } from '../components/PrimePaymentModal';
 
 export const PrimeContainer = () => {
@@ -40,14 +40,14 @@ export const PrimeContainer = () => {
 
 	const handlePrimeClick = () => {
 		if (!token || !user) {
-			toast.info('Para ser Prime, primero debes ser parte de la familia Inkari o loguearte.');
-			
+			sileo.info({ title: 'Acceso requerido', description: 'Inicia sesión para unirte a Inkari Prime.', icon: <Crown /> });
+
 			return;
 		}
 
 		// Validar si ya es Prime
 		if (user.isPrime) {
-			toast.success('¡Ya eres un miembro Prime! Disfruta tus beneficios.');
+			sileo.success({ title: '¡Ya eres Prime!', description: 'Disfruta de tus beneficios exclusivos.', icon: <Crown /> });
 			return;
 		}
 
@@ -216,8 +216,8 @@ export const PrimeContainer = () => {
 					</div>
 					<div className="text-center md:text-left z-10">
 						<h3 className="text-4xl font-black text-[#5B3C29] mb-6 tracking-tighter uppercase leading-none">
-							{' '} 
-							{activeTier}  Karis
+							{' '}
+							{activeTier} Karis
 						</h3>
 						<p className="flex items-center text-gray-600 mb-10 justify-center md:justify-start text-xl ">
 							{tiers.find((t) => t.id === activeTier)?.reward}
@@ -252,9 +252,7 @@ export const PrimeContainer = () => {
 					</div>
 
 					<div className="relative z-10 ">
-						<h2 className="text-4xl md:text-6xl font-black mb-8 leading-tight  uppercase">
-							El  prime está  en tus  manos
-						</h2>
+						<h2 className="text-4xl md:text-6xl font-black mb-8 leading-tight  uppercase">El prime está en tus manos</h2>
 						<p className="flex items-center text-white/80 mb-12 justify-center text-lg md:text-2xl font-medium">
 							Únete hoy y te regalamos tus primeros 10 KARIS de bienvenida. <br />
 							La experiencia Inkari Prime te está esperando.

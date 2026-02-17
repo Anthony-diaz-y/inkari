@@ -5,7 +5,7 @@ import { useCheckoutStore } from '../store/checkoutStore';
 import { stores } from '@/modules/store/adapters/StoreData';
 import Image from 'next/image';
 import { Ticket, X, Check, Loader2, ShoppingBag } from 'lucide-react';
-import { toast } from 'sonner';
+import { sileo } from 'sileo';
 import { useCartStore } from '@/modules/cart/store/cartStore';
 
 export function OrderSummary() {
@@ -45,13 +45,21 @@ export function OrderSummary() {
 					couponCode: data.code,
 					couponDiscount: data.discount,
 				});
-				toast.success(`Cupón aplicado correctamente`);
+				sileo.success({
+					title: 'Cupón aplicado',
+					description: `Descuento de S/ ${data.discount.toFixed(2)} aplicado correctamente`,
+					icon: <Check />,
+				});
 			} else {
-				toast.error(data.message || 'Cupón no válido');
+				sileo.error({
+					title: 'Cupón inválido',
+					description: 'El código ingresado no es válido o no cumple con los requisitos',
+					icon: <X />,
+				});
 				setCouponInput('');
 			}
 		} catch (error) {
-			toast.error('Error de conexión con el servidor');
+			sileo.error({ title: 'Error', description: 'No se pudo validar el cupón. Intenta nuevamente.', icon: <X /> });
 		} finally {
 			setIsApplying(false);
 		}

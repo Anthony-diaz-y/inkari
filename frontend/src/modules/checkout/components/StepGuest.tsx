@@ -3,9 +3,9 @@
 import { useForm } from 'react-hook-form';
 import { useCheckoutStore } from '../store/checkoutStore';
 import { Button } from '@/components/ui/button';
-import { toast } from 'sonner';
+import { sileo } from 'sileo';
 import { guestSchema } from '../schemas/auth';
-import { Sparkles } from 'lucide-react';
+import { CircleAlert, Sparkles } from 'lucide-react';
 
 export function StepGuest() {
 	const { setStep, updateFormData, formData } = useCheckoutStore();
@@ -19,7 +19,12 @@ export function StepGuest() {
 
 	const onSubmit = (data: any) => {
 		const result = guestSchema.safeParse(data);
-		if (!result.success) return toast.error(result.error.issues[0].message);
+		if (!result.success)
+			return sileo.warning({
+				title: '¡Vaya!',
+				description: 'Por favor, completa todos los campos correctamente.',
+				icon: <CircleAlert />,
+			});
 
 		updateFormData(data);
 		setStep(3); // Vamos a Entrega

@@ -1,12 +1,10 @@
 'use client';
-import { useState, useTransition } from 'react';
-import { useRouter } from 'next/navigation';
-import { toast } from 'sonner';
-import VerificationInput from 'react-verification-input';
-import { confirmAccount } from '../actions/confirm-account-action';
-import { Loader2, MailCheck } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { resendToken } from '../actions/resend-token-action';
+import { Loader2, MailCheck } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { useState, useTransition } from 'react';
+import { sileo } from 'sileo';
+import { confirmAccount } from '../actions/confirm-account-action';
 import ResendTokenModal from './ResendTokenModal';
 import VerifyTokenInput from './ui/VerifyTokenInput';
 
@@ -19,11 +17,15 @@ export default function ConfirmAccountForm() {
 		startTransition(async () => {
 			const result = await confirmAccount(value, { errors: [], success: '' });
 			if (result.errors?.length > 0) {
-				toast.error(result.errors[0]);
+				sileo.error({ title: 'Error', description: result.errors.join(', '), icon: <MailCheck /> });
 				return;
 			}
 			if (result.success) {
-				toast.success('¡Cuenta activada! Ya puedes disfrutar del mejor café.');
+				sileo.success({
+					title: 'Cuenta confirmada',
+					description: 'Tu cuenta ha sido confirmada exitosamente. Ahora puedes iniciar sesión.',
+					icon: <MailCheck />,
+				});
 				router.push('/auth/login');
 			}
 		});

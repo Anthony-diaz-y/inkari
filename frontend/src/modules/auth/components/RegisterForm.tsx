@@ -2,11 +2,11 @@
 import { useState } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Loader2, User, CreditCard, Phone, Mail, Lock, EyeOff, Eye } from 'lucide-react';
+import { Loader2, User, CreditCard, Phone, Mail, Lock, EyeOff, Eye, CloudAlert } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field';
-import { toast } from 'sonner';
+import { sileo } from 'sileo';
 import { RegisterSchema } from '../schemas';
 import { register } from '../actions/create-account-action';
 import { useRouter } from 'next/navigation';
@@ -31,7 +31,7 @@ export default function RegisterForm() {
 			if (errors && errors.length > 0) {
 				// Mostrar el primer error como toast
 				const errorMsg = errors[0];
-				toast.error(errorMsg);
+				sileo.error({ title: 'Error', description: errorMsg });
 
 				if (errorMsg.toLowerCase().includes('dni')) {
 					form.setError('dni', { type: 'manual', message: errorMsg });
@@ -42,11 +42,15 @@ export default function RegisterForm() {
 				return;
 			}
 			if (success) {
-				toast.success(success);
+				sileo.success({
+					title: 'Cuenta creada',
+					description: 'Tu cuenta ha sido creada exitosamente. Por favor, confirma tu correo electrónico para activar tu cuenta.',
+					icon: <User />,
+				});
 				router.push('/auth/confirm-account');
 			}
 		} catch (error) {
-			toast.error('Ocurrió un error inesperado');
+			sileo.error({ title: 'Error', description: 'Error de conexión con el servidor', icon: <CloudAlert /> });
 		} finally {
 			setIsLoading(false);
 		}

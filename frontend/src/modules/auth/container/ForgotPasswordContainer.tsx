@@ -1,13 +1,14 @@
 'use client';
 import { useState, useEffect } from 'react';
 import { AnimatePresence } from 'framer-motion';
-import { toast } from 'sonner';
+import { sileo } from 'sileo';
 import { useRouter, useSearchParams } from 'next/navigation';
 
 import { forgotPasswordAction, resetPasswordAction } from '../actions/forgot-password-actions';
 import RequestResetStep from '../components/forgot-password/RequestResetStep';
 import VerifyTokenStep from '../components/forgot-password/VerifyTokenStep'; // Importamos el nuevo componente
 import NewPasswordStep from '../components/forgot-password/NewPasswordStep';
+import { X } from 'lucide-react';
 
 export default function ForgotPasswordContainer() {
 	const [mounted, setMounted] = useState(false);
@@ -26,7 +27,10 @@ export default function ForgotPasswordContainer() {
 			setToken(tokenParam);
 			// Saltamos directamente al paso 3
 			setStep(3);
-			toast.success('Token detectado. Procede a cambiar tu contraseña.');
+			sileo.success({
+				title: '¡Bienvenido de nuevo!',
+				description: 'Parece que ya tienes un código de seguridad. Vamos directo a actualizar tu contraseña.',
+			});
 		}
 	}, [searchParams]);
 
@@ -36,9 +40,9 @@ export default function ForgotPasswordContainer() {
 		setIsLoading(false);
 
 		if (res.error) {
-			toast.error(res.error);
+			sileo.error({ title: '¡Vaya!', description: res.error, icon: <X /> });
 		} else {
-			toast.success(`Instrucciones enviadas al correo ingresado.`);
+			sileo.success({ title: '¡Listo!', description: 'Un código de seguridad ha sido enviado a tu correo.' });
 			setStep(2);
 		}
 	};
@@ -54,9 +58,12 @@ export default function ForgotPasswordContainer() {
 		setIsLoading(false);
 
 		if (res.error) {
-			toast.error(res.error);
+			sileo.error({ title: '¡Vaya!', description: res.error, icon: <X /> });
 		} else {
-			toast.success('Contraseña actualizada. ¡Huele a éxito!');
+			sileo.success({
+				title: '¡Contraseña actualizada!',
+				description: 'Tu contraseña ha sido restablecida exitosamente. Ahora puedes iniciar sesión con tu nueva contraseña.',
+			});
 			router.push('/auth/login');
 		}
 	};
