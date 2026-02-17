@@ -51,12 +51,11 @@ export function OrderSummary() {
 					icon: <Check />,
 				});
 			} else {
-				sileo.error({
+				sileo.warning({
 					title: 'Cupón inválido',
-					description: 'El código ingresado no es válido o no cumple con los requisitos',
+					description: data.message || 'El código ingresado no es válido',
 					icon: <X />,
 				});
-				setCouponInput('');
 			}
 		} catch (error) {
 			sileo.error({ title: 'Error', description: 'No se pudo validar el cupón. Intenta nuevamente.', icon: <X /> });
