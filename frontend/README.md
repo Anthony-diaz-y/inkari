@@ -209,25 +209,25 @@ Cada módulo puede contener:
 
 ## 🛠️ Tecnologías y Librerías
 
-| Categoría            | Tecnología                                                                                            |
-| -------------------- | ----------------------------------------------------------------------------------------------------- |
-| **Framework**        | [Next.js 15](https://nextjs.org/) (App Router + Turbopack)                                            |
-| **UI**               | [React 19](https://react.dev/) + [Tailwind CSS 4](https://tailwindcss.com/)                           |
-| **Componentes**      | [shadcn/ui](https://ui.shadcn.com/) (Radix UI primitives)                                             |
-| **Estado global**    | [Zustand](https://zustand.docs.pmnd.rs/)                                                              |
-| **Data fetching**    | [TanStack React Query](https://tanstack.com/query)                                                    |
-| **HTTP Client**      | [Axios](https://axios-http.com/)                                                                      |
-| **Formularios**      | [React Hook Form](https://react-hook-form.com/) + [Zod](https://zod.dev/)                             |
-| **Animaciones**      | [Framer Motion](https://motion.dev/)                                                                  |
-| **Pagos**            | [Stripe](https://stripe.com/) + MercadoPago                                                           |
-| **Auth social**      | [Google OAuth](https://www.npmjs.com/package/@react-oauth/google)                                     |
-| **Mapas**            | [Leaflet](https://leafletjs.com/) + [React Leaflet](https://react-leaflet.js.org/)                    |
-| **Gráficos**         | [Recharts](https://recharts.org/)                                                                     |
-| **Iconos**           | [Lucide React](https://lucide.dev/) + [React Icons](https://react-icons.github.io/react-icons/)       |
-| **Notificaciones**   | [Sonner](https://sonner.emilkowal.ski/) + [React Toastify](https://fkhadra.github.io/react-toastify/) |
-| **Fechas**           | [date-fns](https://date-fns.org/) + [React Day Picker](https://react-day-picker.js.org/)              |
-| **Linter/Formatter** | [Biome](https://biomejs.dev/)                                                                         |
-| **Lenguaje**         | [TypeScript 5](https://www.typescriptlang.org/)                                                       |
+| Categoría            | Tecnología                                                                                      |
+| -------------------- | ----------------------------------------------------------------------------------------------- |
+| **Framework**        | [Next.js 15](https://nextjs.org/) (App Router + Turbopack)                                      |
+| **UI**               | [React 19](https://react.dev/) + [Tailwind CSS 4](https://tailwindcss.com/)                     |
+| **Componentes**      | [shadcn/ui](https://ui.shadcn.com/) (Radix UI primitives)                                       |
+| **Estado global**    | [Zustand](https://zustand.docs.pmnd.rs/)                                                        |
+| **Data fetching**    | [TanStack React Query](https://tanstack.com/query)                                              |
+| **HTTP Client**      | [Axios](https://axios-http.com/)                                                                |
+| **Formularios**      | [React Hook Form](https://react-hook-form.com/) + [Zod](https://zod.dev/)                       |
+| **Animaciones**      | [Framer Motion](https://motion.dev/)                                                            |
+| **Pagos**            | [Stripe](https://stripe.com/) + MercadoPago                                                     |
+| **Auth social**      | [Google OAuth](https://www.npmjs.com/package/@react-oauth/google)                               |
+| **Mapas**            | [Leaflet](https://leafletjs.com/) + [React Leaflet](https://react-leaflet.js.org/)              |
+| **Gráficos**         | [Recharts](https://recharts.org/)                                                               |
+| **Iconos**           | [Lucide React](https://lucide.dev/) + [React Icons](https://react-icons.github.io/react-icons/) |
+| **Notificaciones**   | [Sileo](https://sileo.aaryan.design/)                                                           |
+| **Fechas**           | [date-fns](https://date-fns.org/) + [React Day Picker](https://react-day-picker.js.org/)        |
+| **Linter/Formatter** | [Biome](https://biomejs.dev/)                                                                   |
+| **Lenguaje**         | [TypeScript 5](https://www.typescriptlang.org/)                                                 |
 
 ---
 
