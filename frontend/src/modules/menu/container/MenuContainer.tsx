@@ -17,12 +17,9 @@ export default function MenuContainer() {
 	useEffect(() => {
 		const catSlug = searchParams.get('category');
 		if (!categories.length) return;
-
 		if (catSlug) {
 			const found = categories.find((c) => c.name.toLowerCase().replace(/ /g, '-') === catSlug);
-			if (found && found.id !== selectedCategory) {
-				filterByCategory(found.id);
-			}
+			if (found && found.id !== selectedCategory) filterByCategory(found.id);
 		} else if (selectedCategory !== null) {
 			filterByCategory(null);
 		}
@@ -44,13 +41,12 @@ export default function MenuContainer() {
 		[categories, filterByCategory],
 	);
 
-	// Error crítico
 	if (error && !categories.length) {
 		return (
-			<div className="min-h-screen flex items-center justify-center">
-				<div className="text-center p-8 bg-white rounded-2xl shadow-xl">
-					<p className="text-destructive font-bold">{error}</p>
-					<Button onClick={() => window.location.reload()} className="mt-4">
+			<div className="min-h-screen flex items-center justify-center bg-background">
+				<div className="text-center p-10 bg-card rounded-3xl shadow-xl border border-border">
+					<p className="text-destructive font-semibold mb-4">{error}</p>
+					<Button onClick={() => window.location.reload()} className="bg-primary hover:bg-[var(--color-irish)]">
 						Reintentar
 					</Button>
 				</div>
@@ -59,11 +55,11 @@ export default function MenuContainer() {
 	}
 
 	return (
-		<div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100">
-			<div className="max-w-7xl mx-auto px-4 py-8 lg:py-12">
-				<div className="flex flex-col lg:flex-row gap-8">
+		<div className="min-h-screen bg-background">
+			<div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 lg:py-12">
+				<div className="flex flex-col lg:flex-row gap-8 lg:gap-10">
 					{/* Sidebar */}
-					<aside className="lg:w-64 flex-shrink-0">
+					<aside className="lg:w-60 flex-shrink-0">
 						<div className="lg:sticky lg:top-24">
 							{loadingCategories ? (
 								<MenuSidebarSkeleton />
@@ -77,10 +73,10 @@ export default function MenuContainer() {
 						</div>
 					</aside>
 
-					{/* Menu */}
-					<main className="flex-1 pb-40">
+					{/* Main content */}
+					<main className="flex-1 min-w-0 pb-32">
 						{loadingProducts ? (
-							<div className="flex flex-col items-center justify-center py-32">
+							<div className="flex flex-col items-center justify-center py-40">
 								<InkariLoading />
 							</div>
 						) : (

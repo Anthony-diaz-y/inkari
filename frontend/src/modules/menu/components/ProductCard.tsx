@@ -10,64 +10,102 @@ interface ProductCardProps {
 }
 
 const formatPrice = (price: number | string) => {
-	const numPrice = typeof price === 'string' ? parseFloat(price) : price;
-	return `S/ ${numPrice.toFixed(2)}`;
+	const n = typeof price === 'string' ? parseFloat(price) : price;
+	return `S/ ${n.toFixed(2)}`;
 };
+
 export default function ProductCard({ product }: ProductCardProps) {
 	const queryClient = useQueryClient();
+	const isOutOfStock = product.stock === 0;
+	const isLowStock = product.stock > 0 && product.stock < 10;
 
-	// Función de Prefetching para el detalle del producto
 	const handlePrefetchDetail = () => {
 		queryClient.prefetchQuery({
 			queryKey: ['menu', 'product', product.id],
 			queryFn: () => menuService.getProductById(product.id),
-			staleTime: 1000 * 60 * 5, // Consideramos la data "fresca" por 5 minutos
+			staleTime: 1000 * 60 * 5,
 		});
 	};
 
 	return (
 		<div
 			onMouseEnter={handlePrefetchDetail}
-			className="group bg-white rounded-2xl shadow-md hover:shadow-2xl transition-all duration-300 overflow-hidden cursor-pointer border border-gray-100" // ← Agregar cursor-pointer
+			className={`group relative bg-card rounded-2xl overflow-hidden border border-border transition-all duration-300 hover:shadow-xl hover:shadow-[var(--color-irish)]/8 hover:-translate-y-0.5 cursor-pointer h-full flex flex-col ${
+				isOutOfStock ? 'opacity-70' : ''
+			}`}
 		>
-			<div className="relative aspect-square bg-gradient-to-br from-gray-100 to-gray-50">
-				{/* Imagen circular con hover effect */}
+			{/* Imagen */}
+			<div className="relative aspect-[4/3] bg-[var(--color-spanish)]/20 overflow-hidden flex-shrink-0">
 				<Image
 					src={product.image || '/placeholder-product.jpg'}
 					alt={product.name}
 					fill
-					sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-					className="object-cover p-4 group-hover:scale-105 transition-transform duration-300"
+					sizes="(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 33vw"
+					className={`object-cover transition-transform duration-500 group-hover:scale-105 ${isOutOfStock ? 'grayscale' : ''}`}
 					onError={(e) => {
 						e.currentTarget.src = '/placeholder-product.jpg';
 					}}
 				/>
 
-				{/* Badge de stock */}
-				{product.stock < 10 && product.stock > 0 && (
-					<span className="absolute top-4 right-4 bg-yellow-500 text-white text-xs font-semibold px-3 py-1 rounded-full shadow-lg">
-						Últimas
-					</span>
-				)}
-				{product.stock === 0 && (
-					<span className="absolute top-4 right-4 bg-red-500 text-white text-xs font-semibold px-3 py-1 rounded-full shadow-lg">
+				{/* Overlay sutil en hover */}
+				<div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+
+				{/* Badges */}
+				{isOutOfStock && (
+					<span className="absolute top-3 left-3 bg-black/70 backdrop-blur-sm text-white text-[10px] font-bold uppercase tracking-widest px-2.5 py-1 rounded-full">
 						Agotado
 					</span>
 				)}
+				{isLowStock && (
+					<span className="absolute top-3 left-3 bg-[var(--color-reno)] text-white text-[10px] font-bold uppercase tracking-widest px-2.5 py-1 rounded-full">
+						Últimas unidades
+					</span>
+				)}
+
+				{/* Precio flotante en hover */}
+				<div className="absolute bottom-3 right-3 translate-y-2 opacity-0 group-hover:translate-y-0 group-hover:opacity-100 transition-all duration-300">
+					<span className="bg-[var(--color-irish)] text-white text-sm font-bold px-3 py-1.5 rounded-full shadow-lg">
+						{formatPrice(product.basePrice)}
+					</span>
+				</div>
 			</div>
 
-			<div className="p-5 space-y-3">
-				{/* Información del producto */}
-				<h3 className="font-bold text-lg text-gray-900 group-hover:text-[#5D4032] transition-colors line-clamp-2">
+			{/* Contenido */}
+			<div className="p-4 flex flex-col flex-1 gap-2">
+				{/* Categoría */}
+				<p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[var(--color-beaver)]">{product.category.name}</p>
+
+				{/* Nombre */}
+				<h3 className="font-bold text-base text-foreground group-hover:text-[var(--color-irish)] transition-colors duration-200 leading-snug line-clamp-2">
 					{product.name}
 				</h3>
 
-				{product.description && <p className="text-sm text-gray-600 line-clamp-2">{product.description}</p>}
+				{/* Descripción */}
+				{product.description && (
+					<p className="text-xs text-muted-foreground line-clamp-2 leading-relaxed flex-1">{product.description}</p>
+				)}
 
-				{/* Footer con precio y badge */}
-				<div className="flex items-center justify-between pt-2 border-t border-gray-100">
-					<span className="text-xl font-bold text-[#5D4032]">{formatPrice(product.basePrice)}</span>
-					<span className="text-xs font-medium text-gray-500 bg-gray-100 px-3 py-1 rounded-full">{product.category.name}</span>
+				{/* Footer */}
+				<div className="flex items-center justify-between pt-3 mt-auto border-t border-border/50">
+					<span className="text-lg font-bold text-[var(--color-reno)]">{formatPrice(product.basePrice)}</span>
+					<span className="text-[10px] font-bold uppercase tracking-wider text-[var(--color-irish)]/70 group-hover:text-[var(--color-irish)] transition-colors flex items-center gap-1">
+						Ver más
+						<svg
+							width="12"
+							height="12"
+							viewBox="0 0 12 12"
+							fill="none"
+							className="translate-x-0 group-hover:translate-x-0.5 transition-transform"
+						>
+							<path
+								d="M2.5 6H9.5M9.5 6L7 3.5M9.5 6L7 8.5"
+								stroke="currentColor"
+								strokeWidth="1.5"
+								strokeLinecap="round"
+								strokeLinejoin="round"
+							/>
+						</svg>
+					</span>
 				</div>
 			</div>
 		</div>
