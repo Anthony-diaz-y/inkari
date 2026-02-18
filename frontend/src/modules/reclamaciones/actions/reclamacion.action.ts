@@ -2,7 +2,7 @@
 
 import { headers } from 'next/headers';
 import { verifyTurnstile } from '@/shared/lib/turnstile/verify-turnstile';
-import type { ReclamacionData } from '@/app/libro-reclamaciones/page';
+import type { ReclamacionData } from '@/modules/legal/container/LibroReclamacionesContainer';
 
 const API_BASE_URL = process.env.API_URL || 'http://localhost:4000/api';
 
