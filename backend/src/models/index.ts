@@ -20,3 +20,4 @@ export { default as ActivityLog } from './admin/ActivityLog';
 export { default as Coupon } from './order/Coupon';
 export { default as AISuggestion } from './admin/AISuggestion';
 export { default as SalesReport } from './admin/SalesReport';
+export { default as ProductsReport } from './admin/ProductsReport';

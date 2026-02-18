@@ -1,23 +1,18 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { Plus, Search, Trash2, Ticket, Power, PowerOff, Calendar, Copy, Check, TicketMinus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Card } from '@/components/ui/card';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Badge } from '@/components/ui/badge';
+import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Plus, Search } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { sileo } from 'sileo';
+import { CouponDialog } from '../components/Coupon/CouponDialog';
+import { CouponTable } from '../components/Coupon/CouponTable';
+import { DeleteDialog } from '../components/Coupon/DeleteDialog';
+import { CuponesSkeleton } from '../components/Skeletons/CuponesSkeleton';
 import { useCoupons } from '../hooks/Coupon/useCoupons';
 import { Coupon } from '../types/coupon.types';
-import { addHours, format, parseISO } from 'date-fns';
-import { es } from 'date-fns/locale';
-import { CouponDialog } from '../components/Coupon/CouponDialog';
-import { DeleteDialog } from '../components/Coupon/DeleteDialog';
-import { toast } from 'sonner';
-import { cn } from '@/shared/lib/utils';
-import { CuponesSkeleton } from '../components/Skeletons/CuponesSkeleton';
-import { CouponTable } from '../components/Coupon/CouponTable';
 
 export const CouponContainer = () => {
 	const { coupons, loading, deleteCoupon, toggleCoupon, saveCoupon } = useCoupons();
@@ -27,7 +22,11 @@ export const CouponContainer = () => {
 	const [statusFilter, setStatusFilter] = useState('all');
 	const [copiedCode, setCopiedCode] = useState<string | null>(null);
 
+	// Dialog crear/editar
 	const [isDialogOpen, setIsDialogOpen] = useState(false);
+	const [couponToEdit, setCouponToEdit] = useState<Coupon | null>(null); // ← null = crear, Coupon = editar
+
+	// Dialog eliminar
 	const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
 	const [couponToDelete, setCouponToDelete] = useState<Coupon | null>(null);
 	const [isDeleting, setIsDeleting] = useState(false);
@@ -42,18 +41,31 @@ export const CouponContainer = () => {
 	const handleCopy = (code: string) => {
 		navigator.clipboard.writeText(code);
 		setCopiedCode(code);
-		toast.success(`Código ${code} copiado`);
+		sileo.success({ title: 'Código copiado', description: `El código "${code}" ha sido copiado al portapapeles.` });
 		setTimeout(() => setCopiedCode(null), 2000);
 	};
 
+	// Abrir dialog en modo CREAR
+	const openCreateDialog = () => {
+		setCouponToEdit(null);
+		setIsDialogOpen(true);
+	};
+
+	// Abrir dialog en modo EDITAR
+	const openEditDialog = (coupon: Coupon) => {
+		setCouponToEdit(coupon);
+		setIsDialogOpen(true);
+	};
+
 	const handleSave = async (data: any) => {
-		await saveCoupon(data);
+		// saveCoupon recibe el id opcional para saber si es create o update
+		await saveCoupon({ ...data, id: couponToEdit?.id });
+		setCouponToEdit(null);
 		setIsDialogOpen(false);
 	};
 
 	const openDeleteDialog = (coupon: Coupon) => {
 		setCouponToDelete(coupon);
-
 		setIsDeleteDialogOpen(true);
 	};
 
@@ -79,15 +91,12 @@ export const CouponContainer = () => {
 				<CuponesSkeleton mounted={false} />
 			</div>
 		);
-
-	// Caso B: Carga inicial de datos
-	if (loading && coupons.length === 0) {
+	if (loading && coupons.length === 0)
 		return (
 			<div className="p-4">
 				<CuponesSkeleton mounted={true} />
 			</div>
 		);
-	}
 
 	return (
 		<>
@@ -119,11 +128,13 @@ export const CouponContainer = () => {
 						</SelectContent>
 					</Select>
 
-					<Button onClick={() => setIsDialogOpen(true)} className="bg-[#5B3C29] hover:bg-[#5B3C29]/90 text-white font-medium">
+					<Button onClick={openCreateDialog} className="bg-[#5B3C29] hover:bg-[#5B3C29]/90 text-white font-medium">
 						<Plus className="h-4 w-4 mr-2" />
 						Crear Cupón
 					</Button>
 				</div>
+
+				{/* Stats */}
 				<div className="grid grid-cols-2 md:grid-cols-3 gap-4 mt-6">
 					<div className="text-center p-3 bg-[#F2EDE3] rounded-lg border border-[#e1ceb2]/50 shadow-sm">
 						<p className="text-2xl font-bold text-[#342419]">{coupons.length}</p>
@@ -142,7 +153,6 @@ export const CouponContainer = () => {
 
 			<Card className="overflow-hidden border-[#e1ceb2]">
 				{loading && coupons.length > 0 ? (
-					// Refetch suave (solo tabla)
 					<CuponesSkeleton mounted={true} hideHeader={true} />
 				) : (
 					<CouponTable
@@ -150,6 +160,7 @@ export const CouponContainer = () => {
 						handleCopy={handleCopy}
 						copiedCode={copiedCode}
 						openDeleteDialog={openDeleteDialog}
+						openEditDialog={openEditDialog} // ← nuevo
 						toggleCoupon={toggleCoupon}
 						loading={loading}
 						searchQuery={searchQuery}
@@ -160,7 +171,17 @@ export const CouponContainer = () => {
 				)}
 			</Card>
 
-			<CouponDialog open={isDialogOpen} onOpenChange={setIsDialogOpen} coupon={null} onSave={handleSave} />
+			{/* Dialog crear/editar — reutiliza el mismo componente */}
+			<CouponDialog
+				open={isDialogOpen}
+				onOpenChange={(open) => {
+					setIsDialogOpen(open);
+					if (!open) setCouponToEdit(null); // limpiar al cerrar
+				}}
+				coupon={couponToEdit} // null = crear, Coupon = editar
+				onSave={handleSave}
+			/>
+
 			<DeleteDialog
 				open={isDeleteDialogOpen}
 				onOpenChange={setIsDeleteDialogOpen}

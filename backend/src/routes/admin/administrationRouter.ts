@@ -13,6 +13,7 @@ router.use(authorizeAdmin);
 router.get('/stats', AdminController.getDashboardStats);
 router.get('/activity', AdminController.getRecentActivity);
 router.get('/reports/sales-pdf', AdminController.exportOrdersPDF);
+router.get('/reports/products-pdf', AdminController.exportProductsPDF);
 
 /**
  * GESTIÓN DE ÓRDENES
@@ -29,6 +30,7 @@ router.get('/coupons', CouponController.getAllCoupons);
 router.post('/coupons', CouponController.createCoupon);
 router.patch('/coupons/:id/toggle', CouponController.toggleCouponStatus);
 router.delete('/coupons/:id', CouponController.deleteCoupon);
+router.put('/coupons/:id', CouponController.updateCoupon);
 
 /**
  * INTELIGENCIA ARTIFICIAL (GEMINI)

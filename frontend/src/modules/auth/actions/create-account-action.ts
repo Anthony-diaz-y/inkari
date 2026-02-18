@@ -1,25 +1,32 @@
 'use server';
 
+import { headers } from 'next/headers';
+import { verifyTurnstile } from '@/shared/lib/turnstile/verify-turnstile';
 import { RegisterSchema } from '../schemas';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api';
 
 export async function register(formData: FormData) {
+	// Verificar Turnstile antes de cualquier lógica
+	const turnstileToken = formData.get('turnstileToken') as string;
+	const ip = (await headers()).get('x-forwarded-for') ?? undefined;
+
+	const { success: turnstileOk } = await verifyTurnstile(turnstileToken, ip);
+	if (!turnstileOk) {
+		return { errors: ['Verificación de seguridad fallida. Intenta de nuevo.'], success: '' };
+	}
+
+	// Validar con Zod
 	const registerData = Object.fromEntries(formData);
+	delete registerData.turnstileToken;
 
-	// 1. Validar formato con Zod
 	const registerParsed = RegisterSchema.safeParse(registerData);
-
 	if (!registerParsed.success) {
-		return {
-			errors: registerParsed.error.issues.map((issue) => issue.message),
-			success: '',
-		};
+		return { errors: registerParsed.error.issues.map((i) => i.message), success: '' };
 	}
 
 	try {
-		const url = `${API_BASE_URL}/auth/create-account`;
-		const req = await fetch(url, {
+		const req = await fetch(`${API_BASE_URL}/auth/create-account`, {
 			method: 'POST',
 			headers: { 'Content-Type': 'application/json' },
 			body: JSON.stringify(registerParsed.data),
@@ -28,23 +35,11 @@ export async function register(formData: FormData) {
 		const json = await req.json();
 
 		if (!req.ok) {
-			// IMPORTANTE: Tu backend envía { error: "..." }, no { message: "..." }
-			const errorMsg = json.error || 'Error al crear la cuenta';
-			return {
-				errors: [errorMsg],
-				success: '',
-			};
+			return { errors: [json.error || 'Error al crear la cuenta'], success: '' };
 		}
 
-		// Si el backend devuelve un mensaje de éxito (con los 10 Karis), lo usamos
-		return {
-			errors: [],
-			success: json.message || 'Cuenta creada correctamente, por favor confirma tu email.',
-		};
-	} catch (error) {
-		return {
-			errors: ['Error de conexión con el servidor'],
-			success: '',
-		};
+		return { errors: [], success: json.message || 'Cuenta creada correctamente, por favor confirma tu email.' };
+	} catch {
+		return { errors: ['Error de conexión con el servidor'], success: '' };
 	}
 }

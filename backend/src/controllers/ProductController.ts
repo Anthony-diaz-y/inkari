@@ -13,6 +13,7 @@ import {
 } from '../models';
 import { logActivity } from '../utils/logger';
 import { deleteImage, extractPublicId, uploadImage } from '../utils/upload';
+import { clearProductCache, reportCache } from '../utils/cache';
 
 export class ProductController {
 	// ==========================================
@@ -21,12 +22,19 @@ export class ProductController {
 	static getAllProducts = async (req: Request, res: Response) => {
 		const { categoryId } = req.query;
 
+		const cacheKey = categoryId ? `products_cat_${categoryId}` : `products_all`;
+		const cachedProducts = reportCache.get(cacheKey);
+
 		try {
+			if (cachedProducts) {
+				return res.json(cachedProducts);
+			}
+
 			const where: any = { isActive: true };
 
 			if (categoryId) where.categoryId = categoryId;
 
-			const products = await Product.findAll({
+			const productsResult = await Product.findAll({
 				where,
 				include: [
 					{
@@ -42,12 +50,12 @@ export class ProductController {
 						required: false,
 						attributes: ['id', 'sizeId', 'priceModifier'],
 						include: [
-						{
-						model: Size,
-						as: 'size',
-						attributes: ['id', 'name', 'volume'],
-						},
-					],
+							{
+								model: Size,
+								as: 'size',
+								attributes: ['id', 'name', 'volume'],
+							},
+						],
 					},
 				],
 				order: [
@@ -55,6 +63,10 @@ export class ProductController {
 					[{ model: ProductSize, as: 'sizes' }, 'priceModifier', 'ASC'],
 				],
 			});
+
+			const products = productsResult.map((p) => p.get({ plain: true }));
+
+			reportCache.set(cacheKey, products);
 
 			res.json(products);
 		} catch (error) {
@@ -67,7 +79,14 @@ export class ProductController {
 	// ADMIN: Obtiene TODO (Activos e Inactivos)
 	// ==========================================
 	static getAdminProducts = async (req: Request, res: Response) => {
+		const cacheKey = 'admin_products_list';
+		const cachedData = reportCache.get(cacheKey);
+
 		try {
+			if (cachedData) {
+				return res.json(cachedData);
+			}
+
 			const products = await Product.findAll({
 				include: [
 					{
@@ -82,9 +101,9 @@ export class ProductController {
 						attributes: ['id', 'sizeId', 'priceModifier', 'isActive'],
 						include: [
 							{
-							model: Size,
-							as: 'size',
-							attributes: ['id', 'name', 'description', 'volume', 'basePriceModifier'],
+								model: Size,
+								as: 'size',
+								attributes: ['id', 'name', 'description', 'volume', 'basePriceModifier'],
 							},
 						],
 					},
@@ -97,6 +116,8 @@ export class ProductController {
 				sizeCount: prod.sizes?.length || 0,
 			}));
 
+			reportCache.set(cacheKey, productsWithSizeCount);
+
 			res.json(productsWithSizeCount);
 		} catch (error) {
 			console.error('Error en getAdminProducts:', error);
@@ -106,8 +127,16 @@ export class ProductController {
 
 	static getProductById = async (req: Request, res: Response) => {
 		const { id } = req.params;
+
+		const cacheKey = `product_detail_${id}`;
+		const cachedProduct = reportCache.get(cacheKey);
+
 		try {
-			const product = await Product.findOne({
+			if (cachedProduct) {
+				return res.json(cachedProduct);
+			}
+
+			const productResult = await Product.findOne({
 				where: { id }, // Quitamos isActive: true para poder editar productos desactivados
 				include: [
 					{
@@ -147,10 +176,14 @@ export class ProductController {
 				],
 			});
 
-			if (!product) {
+			if (!productResult) {
 				res.status(404).json({ error: 'Producto no encontrado' });
 				return;
 			}
+
+			const product = productResult.get({ plain: true });
+
+			reportCache.set(cacheKey, product);
 
 			res.json(product);
 		} catch (error) {
@@ -200,7 +233,7 @@ export class ProductController {
 				categoryId,
 				isActive: true,
 			});
-
+			clearProductCache(product.id, categoryId);
 			await logActivity('PRODUCTO_CREADO', `El administrador creó el producto: ${product.name}`, req.user.id);
 			res.status(201).json({ message: 'Producto creado exitosamente', product });
 		} catch (error: any) {
@@ -224,6 +257,8 @@ export class ProductController {
 				return;
 			}
 
+			const previousCategoryId = product.categoryId;
+
 			let newImageUrl = product.image;
 			if (req.file) {
 				if (product.image) {
@@ -243,6 +278,11 @@ export class ProductController {
 				categoryId: categoryId ?? product.categoryId,
 				isActive: isActive !== undefined ? String(isActive) === 'true' : product.isActive,
 			});
+			clearProductCache(id, categoryId || previousCategoryId);
+
+			if (categoryId && categoryId !== previousCategoryId) {
+				reportCache.del(`products_cat_${previousCategoryId}`);
+			}
 
 			await logActivity('PRODUCTO_ACTUALIZADO', `Producto actualizado: ${product.name}`, req.user.id);
 			res.json({ message: 'Producto actualizado', product });
@@ -262,6 +302,7 @@ export class ProductController {
 			}
 			product.isActive = false;
 			await product.save();
+			clearProductCache(id, product.categoryId);
 			await logActivity('PRODUCTO_ELIMINADO', `Producto actualizado: ${product.name}`, req.user.id);
 			res.json({ message: 'Producto desactivado' });
 		} catch (error) {
@@ -271,43 +312,42 @@ export class ProductController {
 	};
 
 	static getPopularProducts = async (req: Request, res: Response) => {
+		const cacheKey = 'popular_products_top3';
+		const cachedData = reportCache.get(cacheKey);
+
 		try {
-			// Obtener los IDs de productos más vendidos en órdenes completadas
+			if (cachedData) {
+				return res.status(200).json(cachedData);
+			}
+
+			// Obtener los 3 más vendidos
 			const popularItems = await OrderItem.findAll({
 				attributes: ['productId', [Sequelize.fn('SUM', Sequelize.col('quantity')), 'totalSales']],
 				include: [
 					{
 						model: Order,
-						where: {
-							status: 'pagado',
-						},
+						where: { status: 'pagado' },
 						attributes: [],
 					},
 				],
 				group: ['productId'],
 				order: [[Sequelize.literal('"totalSales"'), 'DESC']],
-				limit: 5,
+				limit: 3,
 				raw: true,
 			});
 
 			const includeOptions = [
-				{ model: Category, as: 'category' },
+				{ model: Category, as: 'category', attributes: ['id', 'name'] },
 				{
 					model: ProductSize,
 					as: 'sizes',
 					where: { isActive: true },
 					required: false,
-					include: [
-						{
-						model: Size,
-						as: 'size',
-						attributes: ['id', 'name', 'volume'],
-						},
-					],
+					include: [{ model: Size, as: 'size', attributes: ['id', 'name', 'volume'] }],
 				},
 				{
 					model: ProductCustomization,
-					as: 'customizations', // Relación en el modelo Product
+					as: 'customizations',
 					include: [
 						{
 							model: CustomizationCategory,
@@ -325,23 +365,29 @@ export class ProductController {
 				},
 			];
 
-			let products;
+			let productsResult;
 
 			if (popularItems.length > 0) {
 				const productIds = popularItems.map((item: any) => item.productId);
-				products = await Product.findAll({
+				productsResult = await Product.findAll({
 					where: { id: productIds, isActive: true },
 					include: includeOptions,
 				});
+
+				// Ordenar manualmente para que coincida con el ranking de ventas
+				productsResult.sort((a, b) => productIds.indexOf(a.id) - productIds.indexOf(b.id));
 			} else {
-				// Fallback: Si no hay ventas, mostramos los últimos 5 agregados
-				products = await Product.findAll({
+				productsResult = await Product.findAll({
 					where: { isActive: true },
-					limit: 5,
+					limit: 3, // 👈 Consistente con el límite de 3
 					include: includeOptions,
 					order: [['createdAt', 'DESC']],
 				});
 			}
+
+			const products = productsResult.map((p) => p.get({ plain: true }));
+
+			reportCache.set(cacheKey, products);
 
 			res.status(200).json(products);
 		} catch (error) {

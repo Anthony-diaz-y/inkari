@@ -1,8 +1,8 @@
 'use client';
 import { motion } from 'framer-motion';
-import { ArrowRight, Loader2, Mail } from 'lucide-react';
+import { ArrowRight, Loader2, Mail, X } from 'lucide-react';
 import { useState } from 'react';
-import { toast } from 'sonner';
+import { sileo } from 'sileo';
 
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -19,16 +19,16 @@ export default function ResendTokenModal({ open, onOpenChange }: ResendTokenModa
 	const [isLoading, setIsLoading] = useState(false);
 
 	const handleResend = async () => {
-		if (!email) return toast.error('El aroma necesita un destino. El correo es obligatorio.');
+		if (!email) return sileo.error({ title: '¡Ups!', description: 'El aroma necesita un destino. El correo es obligatorio.' });
 
 		setIsLoading(true);
 		const result = await resendToken(email);
 		setIsLoading(false);
 
 		if (result.error) {
-			toast.error(result.error);
+			sileo.error({ title: '¡Vaya!', description: result.error, icon: <X /> });
 		} else {
-			toast.success(result.success || '¡Listo! Un nuevo aroma de seguridad va en camino.');
+			sileo.success({ title: '¡Listo!', description: 'Un nuevo código ha sido enviado a tu correo.', icon: <Mail /> });
 			setEmail(''); // Limpiamos el campo
 			onOpenChange(false); // Cerramos el modal
 		}

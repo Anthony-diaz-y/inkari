@@ -88,22 +88,22 @@ export default function Footer() {
 					<h5 className="text-lg font-bold mb-6 font-poppins">Atención al Cliente</h5>
 					<ul className="space-y-4 text-primary-foreground/70">
 						<li>
-							<Link href="#" className="hover:text-secondary transition-colors">
+							<Link href="/faq" className="hover:text-secondary transition-colors">
 								Preguntas Frecuentes
 							</Link>
 						</li>
 						<li>
-							<Link href="#" className="hover:text-secondary transition-colors">
+							<Link href="/libro-reclamaciones" className="hover:text-secondary transition-colors">
 								Libro de Reclamaciones
 							</Link>
 						</li>
 						<li>
-							<Link href="#" className="hover:text-secondary transition-colors">
+							<Link href="/terminos" className="hover:text-secondary transition-colors">
 								Términos y Condiciones
 							</Link>
 						</li>
 						<li>
-							<Link href="#" className="hover:text-secondary transition-colors">
+							<Link href="/politica-privacidad" className="hover:text-secondary transition-colors">
 								Privacidad
 							</Link>
 						</li>
@@ -123,7 +123,7 @@ export default function Footer() {
 					</div>
 					<div className="flex items-center justify-center sm:justify-start gap-3 text-primary-foreground/70">
 						<Mail size={18} className="text-secondary" />
-						<span>contacto@inkari.com</span>
+						<span>contacto@inkari.shop</span>
 					</div>
 				</div>
 			</div>
@@ -131,7 +131,7 @@ export default function Footer() {
 			{/* Sección Inferior: Copyright */}
 			<div className="border-t border-primary-foreground/10 py-8 bg-black/10">
 				<div className="container mx-auto px-6 flex flex-col sm:flex-row justify-between items-center gap-4 text-sm text-primary-foreground/50">
-					<p>© {currentYear} Café Inkari. Todos los derechos reservados.</p>
+					<p>© {currentYear} Inkari. Todos los derechos reservados.</p>
 					<div className="flex gap-6">
 						<Link href="#" className="hover:text-white transition-colors">
 							Soporte Técnico

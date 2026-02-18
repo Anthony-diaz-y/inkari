@@ -1,72 +1,90 @@
 'use client';
 
+import { Button } from '@/components/ui/button';
+import { InkariLoading } from '@/shared/ui/InkariLoading';
+import { useSearchParams } from 'next/navigation';
+import { useCallback, useEffect } from 'react';
 import MenuGrid from '../components/MenuGrid';
 import MenuSidebar from '../components/MenuSidebar';
+import MenuSidebarSkeleton from '../components/Skeletons/MenuSidebarSkeleton';
 import { useMenuData } from '../hooks/useMenuData';
 
 export default function MenuContainer() {
-  const {
-    categories,
-    selectedCategory,
-    loading,
-    error,
-    filterByCategory,
-    getProductsByCategory
-  } = useMenuData();
+	const searchParams = useSearchParams();
+	const { categories, selectedCategory, loadingCategories, loadingProducts, error, filterByCategory, getProductsByCategory } =
+		useMenuData();
 
-  // Loading state estilo Starbucks
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center min-h-screen bg-[#F7F7F7]">
-        <div className="text-center">
-          <div className="
-            w-16 h-16 border-4 border-[#6F4E37] border-t-transparent 
-            rounded-full animate-spin mx-auto mb-4
-          "></div>
-          <p className="text-[#1E3932] font-medium text-lg">
-            Preparando tu menú...
-          </p>
-        </div>
-      </div>
-    );
-  }
+	useEffect(() => {
+		const catSlug = searchParams.get('category');
+		if (!categories.length) return;
+		if (catSlug) {
+			const found = categories.find((c) => c.name.toLowerCase().replace(/ /g, '-') === catSlug);
+			if (found && found.id !== selectedCategory) filterByCategory(found.id);
+		} else if (selectedCategory !== null) {
+			filterByCategory(null);
+		}
+	}, [categories, searchParams, filterByCategory, selectedCategory]);
 
-  // Error state
-  if (error) {
-    return (
-      <div className="flex items-center justify-center min-h-screen bg-[#F7F7F7]">
-        <div className="text-center max-w-md">
-          <div className="w-20 h-20 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
-            <span className="text-4xl">⚠️</span>
-          </div>
-          <h2 className="text-2xl font-bold text-[#1E3932] mb-2">
-            Algo salió mal
-          </h2>
-          <p className="text-gray-600 mb-6">{error}</p>
-          <button 
-            onClick={() => window.location.reload()}
-            className="
-              bg-[#6F4E37] text-white px-6 py-3 rounded-full
-              font-medium hover:bg-[#5A3E2B] transition-colors
-            "
-          >
-            Reintentar
-          </button>
-        </div>
-      </div>
-    );
-  }
+	const handleSelectCategory = useCallback(
+		(id: number | null) => {
+			filterByCategory(id);
+			const url = new URL(window.location.href);
+			if (id) {
+				const cat = categories.find((c) => c.id === id);
+				url.searchParams.set('category', cat?.name.toLowerCase().replace(/ /g, '-') || '');
+			} else {
+				url.searchParams.delete('category');
+				window.scrollTo({ top: 0, behavior: 'smooth' });
+			}
+			window.history.pushState({}, '', url.toString());
+		},
+		[categories, filterByCategory],
+	);
 
-  return (
-    <div className="flex min-h-screen bg-[#FDFBFA]">
-      <MenuSidebar 
-        categories={categories}
-        selectedCategory={selectedCategory}
-        onSelectCategory={filterByCategory}
-      />
-      <MenuGrid 
-        productsByCategory={getProductsByCategory()} 
-      />
-    </div>
-  );
+	if (error && !categories.length) {
+		return (
+			<div className="min-h-screen flex items-center justify-center bg-background">
+				<div className="text-center p-10 bg-card rounded-3xl shadow-xl border border-border">
+					<p className="text-destructive font-semibold mb-4">{error}</p>
+					<Button onClick={() => window.location.reload()} className="bg-primary hover:bg-[var(--color-irish)]">
+						Reintentar
+					</Button>
+				</div>
+			</div>
+		);
+	}
+
+	return (
+		<div className="min-h-screen bg-background">
+			<div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 lg:py-12">
+				<div className="flex flex-col lg:flex-row gap-8 lg:gap-10">
+					{/* Sidebar */}
+					<aside className="lg:w-60 flex-shrink-0">
+						<div className="lg:sticky lg:top-24">
+							{loadingCategories ? (
+								<MenuSidebarSkeleton />
+							) : (
+								<MenuSidebar
+									categories={categories}
+									onSelectCategory={handleSelectCategory}
+									selectedCategory={selectedCategory}
+								/>
+							)}
+						</div>
+					</aside>
+
+					{/* Main content */}
+					<main className="flex-1 min-w-0 pb-32">
+						{loadingProducts ? (
+							<div className="flex flex-col items-center justify-center py-40">
+								<InkariLoading />
+							</div>
+						) : (
+							<MenuGrid productsByCategory={getProductsByCategory()} />
+						)}
+					</main>
+				</div>
+			</div>
+		</div>
+	);
 }

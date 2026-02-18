@@ -168,6 +168,62 @@ export class CouponController {
 		}
 	};
 
+	static updateCoupon = async (req: Request, res: Response) => {
+		try {
+			const coupon = await Coupon.findByPk(req.params.id);
+			if (!coupon) {
+				res.status(404).json({ error: 'Cupón no encontrado' });
+				return;
+			}
+
+			const { code, type, value, expirationDate, usageLimit, minPurchaseAmount, maxDiscountAmount } = req.body;
+			const upperCode = code.toUpperCase();
+
+			// Validaciones (mismas que en create)
+			if (value <= 0) {
+				res.status(400).json({ error: 'El valor del descuento debe ser mayor a 0.' });
+				return;
+			}
+			if (type === 'percentage' && value > 100) {
+				res.status(400).json({ error: 'El porcentaje de descuento no puede superar el 100%.' });
+				return;
+			}
+			if (type === 'fixed' && maxDiscountAmount && value > maxDiscountAmount) {
+				res.status(400).json({ error: 'El tope máximo de descuento no puede ser menor que el valor fijo del cupón.' });
+				return;
+			}
+
+			// Verificar que el nuevo código no exista en OTRO cupón
+			if (upperCode !== coupon.code) {
+				const existing = await Coupon.findOne({ where: { code: upperCode } });
+				if (existing) {
+					res.status(400).json({ error: 'Ya existe un cupón con ese código.' });
+					return;
+				}
+			}
+
+			await coupon.update({
+				code: upperCode,
+				type,
+				value,
+				expirationDate,
+				usageLimit: usageLimit || null,
+				minPurchaseAmount: minPurchaseAmount || 0,
+				maxDiscountAmount: maxDiscountAmount || null,
+			});
+
+			await logActivity(
+				'CUPON_ACTUALIZADO',
+				`Cupón editado: ${upperCode} (${type === 'percentage' ? value + '%' : 'S/ ' + value})`,
+				req.user.id,
+			);
+
+			res.json({ message: 'Cupón actualizado con éxito', coupon });
+		} catch (error) {
+			res.status(500).json({ error: 'Error al actualizar el cupón' });
+		}
+	};
+
 	static deleteCoupon = async (req: Request, res: Response) => {
 		try {
 			const coupon = await Coupon.findByPk(req.params.id);

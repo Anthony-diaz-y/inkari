@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { Gift, Smartphone, Zap, CheckCircle2, Coffee as CupIcon, Bolt, Ticket, Icon } from 'lucide-react';
+import { Gift, Smartphone, Zap, CheckCircle2, Coffee as CupIcon, Bolt, Ticket, Icon, Crown } from 'lucide-react';
 import { coffeeBean } from '@lucide/lab';
 import { Button } from '@/components/ui/button';
 import { BenefitCard, PrimeStep } from '../components/PrimeComponent';
@@ -9,7 +9,7 @@ import { loadStripe } from '@stripe/stripe-js';
 import { Elements } from '@stripe/react-stripe-js';
 import { useAuthStore } from '@/modules/auth/store/authStore';
 import { useRouter } from 'next/navigation';
-import { toast } from 'sonner';
+import { sileo } from 'sileo';
 import { PrimePaymentModal } from '../components/PrimePaymentModal';
 
 export const PrimeContainer = () => {
@@ -40,14 +40,14 @@ export const PrimeContainer = () => {
 
 	const handlePrimeClick = () => {
 		if (!token || !user) {
-			toast.info('Para ser Prime, primero debes ser parte de la familia Inkari o loguearte.');
-			
+			sileo.info({ title: 'Acceso requerido', description: 'Inicia sesión para unirte a Inkari Prime.', icon: <Crown /> });
+
 			return;
 		}
 
 		// Validar si ya es Prime
 		if (user.isPrime) {
-			toast.success('¡Ya eres un miembro Prime! Disfruta tus beneficios.');
+			sileo.success({ title: '¡Ya eres Prime!', description: 'Disfruta de tus beneficios exclusivos.', icon: <Crown /> });
 			return;
 		}
 
@@ -61,8 +61,8 @@ export const PrimeContainer = () => {
 		{ id: 200, label: '200', reward: 'Cualquier preparada a mano o un sándwich de nuestra vitrina premium.' },
 		{ id: 500, label: '500', reward: 'Bolsa de café en grano (250g) o un accesorio exclusivo de nuestra tienda Inkari.' },
 		{
-			id: 1,
-			label: '1K',
+			id: 1000,
+			label: '1K ',
 			reward: 'Productos seleccionades del menú (cafes, sándwiches, etc) de nuestra tienda Inkari gratis por un mes.',
 		},
 	];
@@ -75,7 +75,7 @@ export const PrimeContainer = () => {
 			{/* HERO SECTION - Título con tazitas dispersas */}
 			<section className="relative pt-24 pb-20 px-6 text-center lg:pt-15 lg:pb-36">
 				{/* Tazitas decorativas dispersas (No superpuestas) */}
-				<div className="absolute inset-0 pointer-events-none opacity-[0.05]">
+				<div className="absolute inset-0 pointer-events-none opacity-[0.08]">
 					<CupIcon className="absolute top-10 left-[5%] w-10 h-10 rotate-12" />
 					<CupIcon className="absolute top-40 left-[15%] w-8 h-8 -rotate-45" />
 					<CupIcon className="absolute top-20 right-[10%] w-12 h-12 rotate-12" />
@@ -99,7 +99,7 @@ export const PrimeContainer = () => {
 						Descubre la experiencia <span className="text-secondary italic">Inkari Prime</span>
 					</h2>
 
-					<p className="text-lg max-w-3xl mx-auto md:text-2xl mb-8">
+					<p className="text-lg md:text-xl text-muted-foreground max-w-2xl mx-auto leading-relaxed mb-5">
 						Se parte de nuestra familia y obten beneficios exclusivos,
 						<br />
 						únete y demuestra tu pasión por el cafe y la cultura peruana.
@@ -232,24 +232,33 @@ export const PrimeContainer = () => {
 			{/* BANNER FINAL */}
 			<section className="px-4">
 				<div className="max-w-8xl mx-auto bg-[#5B3C29] rounded-[4rem] py-24 px-8 text-center text-white relative overflow-hidden shadow-2xl">
-					{/* Tazitas decorativas blancas en el banner final */}
+					{/* Tazitas decorativas el banner final */}
 					<div className="absolute inset-0 pointer-events-none opacity-[0.05]">
-						<CupIcon className="absolute top-10 right-10 w-20 h-20 rotate-45" />
-						<CupIcon className="absolute bottom-10 left-10 w-32 h-32 -rotate-12" />
-						<CupIcon className="absolute top-1/2 left-20 w-16 h-16 rotate-12" />
-						<CupIcon className="absolute bottom-1/2 right-20 w-24 h-24 -rotate-45" />
+						<CupIcon className="absolute top-10 left-[5%] w-10 h-10 rotate-12" />
+						<CupIcon className="absolute top-40 left-[15%] w-8 h-8 -rotate-45" />
+						<CupIcon className="absolute top-20 right-[10%] w-12 h-12 rotate-12" />
+						<CupIcon className="absolute top-60 right-[25%] w-7 h-7 -rotate-12" />
+						<CupIcon className="absolute bottom-10 left-[10%] w-14 h-14 rotate-45" />
+						<CupIcon className="absolute bottom-40 right-[15%] w-10 h-10 rotate-12" />
+						<CupIcon className="absolute top-1/2 left-[3%] w-9 h-9 rotate-90" />
+						<CupIcon className="absolute bottom-[20%] right-[3%] w-11 h-11 -rotate-90" />
+						<CupIcon className="absolute top-1/3 left-[50%] w-6 h-6 rotate-6" />
+						<CupIcon className="absolute bottom-1/3 right-[50%] w-8 h-8 -rotate-6" />
+						<CupIcon className="absolute top-3/4 left-[70%] w-10 h-10 rotate-30" />
+						<CupIcon className="absolute bottom-1/3 right-[70%] w-12 h-12 -rotate-30" />
+						<CupIcon className="absolute bottom-70 right-[40%] w-9 h-9 -rotate-15" />
+						<CupIcon className="absolute top-10 right-[40%] w-7 h-7 rotate-60" />
+						<CupIcon className="absolute bottom-50 left-[40%] w-11 h-11 -rotate-60" />
 					</div>
 
 					<div className="relative z-10 ">
-						<h2 className="text-4xl md:text-6xl font-black mb-8 leading-tight tracking-tighter uppercase">
-							El prime está en <br /> tus manos
-						</h2>
+						<h2 className="text-4xl md:text-6xl font-black mb-8 leading-tight  uppercase">El prime está en tus manos</h2>
 						<p className="flex items-center text-white/80 mb-12 justify-center text-lg md:text-2xl font-medium">
 							Únete hoy y te regalamos tus primeros 10 KARIS de bienvenida. <br />
 							La experiencia Inkari Prime te está esperando.
 						</p>
 						<Button className="bg-white text-[#5B3C29] hover:bg-gray-200 rounded-full h-18 px-16 text-xl font-black shadow-xl ">
-							Registrarme ahora
+							Registrate ahora
 						</Button>
 					</div>
 				</div>

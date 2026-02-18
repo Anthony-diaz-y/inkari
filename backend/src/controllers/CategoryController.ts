@@ -2,6 +2,7 @@ import { Request, Response } from 'express';
 import { Category, Product } from '../models';
 import { uploadImage, deleteImage, extractPublicId } from '../utils/upload';
 import { logActivity } from '../utils/logger';
+import { clearProductCache } from '../utils/cache';
 
 export class CategoryController {
 	static getAllCategories = async (req: Request, res: Response) => {
@@ -92,7 +93,7 @@ export class CategoryController {
 			});
 
 			await logActivity('CATEGORIA_CREADA', `Categoría creada: ${category.name}`, req.user.id);
-
+			clearProductCache();
 			res.status(201).json({ message: 'Categoría creada', category });
 		} catch (error: any) {
 			console.error(error);
@@ -165,7 +166,7 @@ export class CategoryController {
 			await category.save();
 
 			await logActivity('CATEGORIA_ACTUALIZADA', `Categoría actualizada: ${category.name}`, req.user.id);
-
+			clearProductCache();
 			res.json({ message: 'Categoría actualizada', category });
 		} catch (error: any) {
 			console.error(error);
@@ -207,7 +208,7 @@ export class CategoryController {
 			category.isActive = false;
 			await category.save();
 			await logActivity('CATEGORIA_DESACTIVADA', `Categoría desactivada: ${category.name}`, req.user.id);
-
+			clearProductCache();
 			res.json({ message: 'Categoría desactivada' });
 		} catch (error) {
 			console.error(error);
@@ -254,7 +255,7 @@ export class CategoryController {
 
 			await category.destroy();
 			await logActivity('CATEGORIA_ELIMINADA', `Categoría eliminada permanentemente: ${category.name}`, req.user.id);
-
+			clearProductCache();
 			res.json({ message: 'Categoría eliminada permanentemente' });
 		} catch (error) {
 			console.error(error);

@@ -1,11 +1,11 @@
 'use client';
 
 import { useGoogleLogin } from '@react-oauth/google';
-import { toast } from 'sonner';
+import { sileo } from 'sileo';
 import { useRouter } from 'next/navigation';
 import { authenticateWithGoogle } from '../actions/authenticate-google-action';
 import { useState } from 'react';
-import { Loader2 } from 'lucide-react';
+import { CloudAlert, Coffee, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
 export default function GoogleLoginBtn() {
@@ -35,17 +35,21 @@ export default function GoogleLoginBtn() {
 					throw new Error(result.error || 'Error al iniciar sesión con Google');
 				}
 
-				toast.success('¡Bienvenido! Sesión iniciada', { icon: '☕' });
+				sileo.success({ title: '¡Bienvenido!', description: 'Has iniciado sesión exitosamente con Google.', icon: <Coffee /> });
 				router.push('/admin/dashboard');
 			} catch (error: any) {
 				console.error('❌ Error en Google Login:', error);
-				toast.error(error.message || 'Error al conectar con el servidor');
+				sileo.error({ title: 'Error', description: error.message || 'Error al iniciar sesión con Google', icon: <CloudAlert /> });
 			} finally {
 				setIsLoading(false);
 			}
 		},
 		onError: () => {
-			toast.error('Error al iniciar sesión con Google');
+			sileo.error({
+				title: 'Error',
+				description: 'No se pudo iniciar sesión con Google. Intenta nuevamente.',
+				icon: <CloudAlert />,
+			});
 			setIsLoading(false);
 		},
 		flow: 'implicit', // Usa el flujo implícito para obtener el access token directamente
@@ -59,13 +63,7 @@ export default function GoogleLoginBtn() {
 					<Loader2 className="size-5 animate-spin text-secondary" />
 				</div>
 			)}
-			<Button
-				type="button"
-				variant="outline"
-				className="w-full"
-				onClick={() => handleGoogleLogin()}
-				disabled={isLoading}
-			>
+			<Button type="button" variant="outline" className="w-full" onClick={() => handleGoogleLogin()} disabled={isLoading}>
 				<svg className="mr-2 h-4 w-4" viewBox="0 0 24 24">
 					<path
 						d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"

@@ -1,87 +1,75 @@
 'use client';
-import { useState, useEffect } from 'react';
+import { useCallback, useState } from 'react';
+import { useQuery, keepPreviousData } from '@tanstack/react-query';
 import { menuService } from '../services/menuService';
-import { Category, Product } from '../types/menu';
+import { Category, ProductDetail } from '../types/menu';
+
+export function useMenuData() {
+	const [selectedCategory, setSelectedCategory] = useState<number | null>(null);
+
+	// OBTENER CATEGORÍAS
+	const {
+		data: categories = [],
+		isLoading: loadingCats,
+		error: errorCats,
+	} = useQuery<Category[]>({
+		queryKey: ['menu', 'categories'],
+		queryFn: menuService.getCategories,
+		staleTime: 1000 * 60 * 60, // 1 hora
+	});
+
+	// OBTENER PRODUCTOS
+	const {
+		data: products = [],
+		isPending: isPendingProds,
+		isFetching: isFetchingProds,
+		error: errorProds,
+	} = useQuery<ProductDetail[]>({
+		queryKey: ['menu', 'products', selectedCategory],
+		queryFn: () => menuService.getProducts(selectedCategory || undefined),
+		staleTime: 1000 * 60 * 5,
+		placeholderData: keepPreviousData,
+	});
+
+	const filterByCategory = useCallback((categoryId: number | null) => {
+		setSelectedCategory(categoryId);
+	}, []);
+
+	const getProductsByCategory = useCallback(() => {
+		if (!categories.length) return [];
+
+		if (selectedCategory) {
+			const cat = categories.find((c) => c.id === selectedCategory);
+			return cat ? [{ category: cat, products: products }] : [];
+		}
+
+		return categories.map((category) => ({
+			category,
+			products: products.filter((p) => p.categoryId === category.id),
+		}));
+	}, [categories, products, selectedCategory]);
+
+	return {
+		categories,
+		products,
+		selectedCategory,
+		loadingCategories: loadingCats,
+		loadingProducts: isPendingProds,
+		isFetchingProds,
+		error: errorCats || errorProds ? 'Error al cargar el menú' : null,
+		filterByCategory,
+		getProductsByCategory,
+	};
+}
 
 /**
- * Custom hook que maneja toda la lógica de estado y peticiones de datos del menú
- * Retorna: categorías, productos, estados de carga/error y funciones para filtrar
+ * Hook para obtener el detalle de un producto por su ID
  */
-export function useMenuData() {
-  const [categories, setCategories] = useState<Category[]>([]);
-  const [products, setProducts] = useState<Product[]>([]);
-  const [selectedCategory, setSelectedCategory] = useState<number | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  /**
-   * Carga inicial de categorías y productos al montar el componente
-   */
-  useEffect(() => {
-    loadInitialData();
-  }, []);
-
-  const loadInitialData = async () => {
-    try {
-      setLoading(true);
-      setError(null);
-      
-      // Ejecutar ambas peticiones en paralelo para mejor rendimiento
-      const [categoriesData, productsData] = await Promise.all([
-        menuService.getCategories(),
-        menuService.getProducts()
-      ]);
-      
-      setCategories(categoriesData);
-      setProducts(productsData);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Error al cargar datos');
-      console.error('Error en loadInitialData:', err);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  /**
-   * Filtra productos por categoría
-   * Si categoryId es null, muestra todos los productos
-   */
-  const filterByCategory = async (categoryId: number | null) => {
-    try {
-      setSelectedCategory(categoryId);
-      setLoading(true);
-      
-      const productsData = categoryId 
-        ? await menuService.getProducts(categoryId)
-        : await menuService.getProducts();
-      
-      setProducts(productsData);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Error al filtrar productos');
-      console.error('Error en filterByCategory:', err);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  /**
-   * Agrupa productos por categoría para mostrarlos en secciones
-   */
-  const getProductsByCategory = () => {
-    return categories.map(category => ({
-      category,
-      products: products.filter(product => product.categoryId === category.id)
-    }));
-  };
-
-  return {
-    categories,
-    products,
-    selectedCategory,
-    loading,
-    error,
-    filterByCategory,
-    getProductsByCategory,
-    refreshData: loadInitialData
-  };
+export function useProductDetail(productId: number | null) {
+	return useQuery<ProductDetail>({
+		queryKey: ['menu', 'product', productId],
+		queryFn: () => menuService.getProductById(productId!),
+		enabled: !!productId,
+		staleTime: 1000 * 60 * 5,
+	});
 }

@@ -2,11 +2,10 @@
 
 import { motion } from 'framer-motion';
 import { ArrowRight, CheckCircle2, Coffee, Ticket } from 'lucide-react';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef } from 'react';
+import { sileo } from 'sileo';
 import { useCheckoutStore } from '../store/checkoutStore';
-import { toast } from 'sonner';
 
 export default function CheckoutSuccessPage() {
 	const { orderResult, resetCheckout, formData } = useCheckoutStore();
@@ -86,7 +85,7 @@ export default function CheckoutSuccessPage() {
 								<button
 									onClick={() => {
 										navigator.clipboard.writeText(orderResult.tempPassword!);
-										toast.success('Contraseña copiada');
+										sileo.success({ title: 'Contraseña copiada', description: '¡Pégala para iniciar sesión!' });
 									}}
 									className="bg-primary text-white text-[10px] px-2 py-1 rounded font-bold hover:bg-primary/90 transition-colors"
 								>

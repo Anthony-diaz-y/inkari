@@ -1,17 +1,20 @@
 'use client';
+
 import { useState } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Loader2, User, CreditCard, Phone, Mail, Lock, EyeOff, Eye } from 'lucide-react';
+import { Loader2, User, CreditCard, Phone, Mail, Lock, EyeOff, Eye, CloudAlert } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field';
-import { toast } from 'sonner';
+import { sileo } from 'sileo';
+import { TurnstileWidget, useTurnstile } from '@/shared/ui/turnstile';
 import { RegisterSchema } from '../schemas';
 import { register } from '../actions/create-account-action';
 import { useRouter } from 'next/navigation';
 
 export default function RegisterForm() {
+	const { token, onSuccess, onError, onExpire } = useTurnstile();
 	const [isLoading, setIsLoading] = useState(false);
 	const [showPassword, setShowPassword] = useState(false);
 	const [showConfirmPassword, setShowConfirmPassword] = useState(false);
@@ -22,31 +25,37 @@ export default function RegisterForm() {
 	const router = useRouter();
 
 	async function onSubmit(data: any) {
+		if (!token) {
+			sileo.error({ title: 'Verificación requerida', description: 'Por favor completa la verificación de seguridad.' });
+			return;
+		}
+
 		setIsLoading(true);
 		const formData = new FormData();
 		Object.entries(data).forEach(([key, value]) => formData.append(key, value as string));
+		formData.append('turnstileToken', token);
 
 		try {
 			const { errors, success } = await register(formData);
 			if (errors && errors.length > 0) {
-				// Mostrar el primer error como toast
 				const errorMsg = errors[0];
-				toast.error(errorMsg);
+				sileo.error({ title: 'Error', description: errorMsg });
 
-				if (errorMsg.toLowerCase().includes('dni')) {
-					form.setError('dni', { type: 'manual', message: errorMsg });
-				}
-				if (errorMsg.toLowerCase().includes('email') || errorMsg.toLowerCase().includes('correo')) {
+				if (errorMsg.toLowerCase().includes('dni')) form.setError('dni', { type: 'manual', message: errorMsg });
+				if (errorMsg.toLowerCase().includes('email') || errorMsg.toLowerCase().includes('correo'))
 					form.setError('email', { type: 'manual', message: errorMsg });
-				}
 				return;
 			}
 			if (success) {
-				toast.success(success);
+				sileo.success({
+					title: 'Cuenta creada',
+					description: 'Tu cuenta ha sido creada exitosamente. Por favor, confirma tu correo electrónico para activar tu cuenta.',
+					icon: <User />,
+				});
 				router.push('/auth/confirm-account');
 			}
 		} catch (error) {
-			toast.error('Ocurrió un error inesperado');
+			sileo.error({ title: 'Error', description: 'Error de conexión con el servidor', icon: <CloudAlert /> });
 		} finally {
 			setIsLoading(false);
 		}
@@ -85,7 +94,7 @@ export default function RegisterForm() {
 							<div className="flex flex-col">
 								<div className="relative">
 									<CreditCard className="absolute left-3 top-3 size-4 text-muted-foreground" />
-									<Input {...field} className="pl-10 h-11 focus-visible:ring-destructive/20" placeholder="77665544" />
+									<Input {...field} className="pl-10 h-11" placeholder="77665544" />
 								</div>
 								<FieldError className="text-left">{fieldState.error?.message}</FieldError>
 							</div>
@@ -192,10 +201,15 @@ export default function RegisterForm() {
 				/>
 			</FieldGroup>
 
+			{/* Turnstile */}
+			<div className="flex justify-center pt-1">
+				<TurnstileWidget onSuccess={onSuccess} onError={onError} onExpire={onExpire} />
+			</div>
+
 			<Button
-				disabled={isLoading}
+				disabled={isLoading || !token}
 				type="submit"
-				className="w-full h-12 mt-6 text-lg transition-all hover:scale-[1.01] active:scale-[0.98] bg-primary hover:bg-irish text-white cursor-pointer"
+				className="w-full h-12 mt-2 text-lg transition-all hover:scale-[1.01] active:scale-[0.98] bg-primary hover:bg-irish text-white cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed disabled:scale-100"
 			>
 				{isLoading ? (
 					<>

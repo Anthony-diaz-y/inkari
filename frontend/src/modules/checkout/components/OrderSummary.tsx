@@ -5,7 +5,7 @@ import { useCheckoutStore } from '../store/checkoutStore';
 import { stores } from '@/modules/store/adapters/StoreData';
 import Image from 'next/image';
 import { Ticket, X, Check, Loader2, ShoppingBag } from 'lucide-react';
-import { toast } from 'sonner';
+import { sileo } from 'sileo';
 import { useCartStore } from '@/modules/cart/store/cartStore';
 
 export function OrderSummary() {
@@ -45,13 +45,20 @@ export function OrderSummary() {
 					couponCode: data.code,
 					couponDiscount: data.discount,
 				});
-				toast.success(`Cupón aplicado correctamente`);
+				sileo.success({
+					title: 'Cupón aplicado',
+					description: `Descuento de S/ ${data.discount.toFixed(2)} aplicado correctamente`,
+					icon: <Check />,
+				});
 			} else {
-				toast.error(data.message || 'Cupón no válido');
-				setCouponInput('');
+				sileo.warning({
+					title: 'Cupón inválido',
+					description: data.message || 'El código ingresado no es válido',
+					icon: <X />,
+				});
 			}
 		} catch (error) {
-			toast.error('Error de conexión con el servidor');
+			sileo.error({ title: 'Error', description: 'No se pudo validar el cupón. Intenta nuevamente.', icon: <X /> });
 		} finally {
 			setIsApplying(false);
 		}
@@ -84,10 +91,26 @@ export function OrderSummary() {
 							</div>
 							<div className="flex-1 min-w-0">
 								<h4 className="text-sm font-black text-foreground truncate capitalize">{item.name}</h4>
-								<p className="text-[10px] text-muted-foreground font-medium">
-									{item.quantity}x {item.sizeName}
-								</p>
-								<p className="text-sm font-bold text-reno mt-1">S/ {(item.price * item.quantity).toFixed(2)}</p>
+
+								<div className="flex flex-col gap-0.5 mt-0.5">
+									{/* Tamaño */}
+									<p className="text-[10px] text-muted-foreground font-medium flex items-center gap-1">
+										<span className="font-bold text-beaver uppercase">{item.quantity}x</span> {item.sizeName}
+									</p>
+
+									{/* 💡 CUSTOMIZACIONES (EXTRAS) */}
+									{item.customizations && item.customizations.length > 0 && (
+										<div className="flex flex-wrap gap-x-2">
+											{item.customizations.map((extra: any, idx: number) => (
+												<p key={idx} className="text-[9px] text-emerald-600 font-bold italic leading-tight">
+													+ {extra.optionName}
+												</p>
+											))}
+										</div>
+									)}
+								</div>
+
+								<p className="text-sm font-black text-irish mt-1">S/ {(item.price * item.quantity).toFixed(2)}</p>
 							</div>
 						</div>
 					))
@@ -120,7 +143,7 @@ export function OrderSummary() {
 								type="text"
 								value={couponInput}
 								onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
-								placeholder="INGRESAR CÓDIGO"
+								placeholder="INGRESAR CUPON"
 								className="w-full pl-9 pr-3 py-3 bg-background border border-border rounded-xl text-xs font-bold outline-none focus:ring-2 focus:ring-reno/20 focus:border-reno transition-all"
 							/>
 						</div>
@@ -142,7 +165,6 @@ export function OrderSummary() {
 					<span>S/ {subtotal.toFixed(2)}</span>
 				</div>
 
-				{/* CORRECCIÓN: Usamos couponDiscount que viene de formData */}
 				{couponDiscount > 0 && (
 					<div className="flex justify-between text-xs text-emerald-600 font-bold animate-in slide-in-from-left">
 						<span className="uppercase tracking-tighter">Descuento ({formData.couponCode})</span>

@@ -3,7 +3,7 @@ import api from '@/shared/api/api';
 import { DashboardResponse } from '../../types/dashboard.types';
 
 interface DashboardParams {
-	period: 'monthly' | 'yearly' | 'weekly';
+	period: 'monthly' | 'yearly' | 'weekly' | 'general';
 	year?: number;
 	month?: number;
 }

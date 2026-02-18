@@ -2,7 +2,7 @@ import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { cn } from '@/shared/lib/utils';
 import { addHours, format, parseISO } from 'date-fns';
-import { Calendar, Check, Copy, Power, PowerOff, Ticket, TicketMinus, Trash2 } from 'lucide-react';
+import { Calendar, Check, Copy, Pencil, Power, PowerOff, Ticket, TicketMinus, Trash2 } from 'lucide-react';
 import { Coupon } from '../../types/coupon.types';
 import { Badge } from '@/components/ui/badge';
 import { es } from 'date-fns/locale';
@@ -18,6 +18,7 @@ interface Props {
 	handleCopy: (code: string) => void;
 	toggleCoupon: (id: number) => void;
 	openDeleteDialog: (coupon: Coupon) => void;
+	openEditDialog: (coupon: Coupon) => void; // ← nuevo
 }
 
 export const CouponTable = ({
@@ -26,6 +27,7 @@ export const CouponTable = ({
 	handleCopy,
 	loading,
 	openDeleteDialog,
+	openEditDialog,
 	searchQuery,
 	setSearchQuery,
 	setStatusFilter,
@@ -67,7 +69,7 @@ export const CouponTable = ({
 											: 'Comienza creando tu primer cupón de descuento.'}
 									</p>
 								</div>
-								{searchQuery || statusFilter !== 'all' ? (
+								{(searchQuery || statusFilter !== 'all') && (
 									<Button
 										variant="link"
 										onClick={() => {
@@ -78,13 +80,14 @@ export const CouponTable = ({
 									>
 										Limpiar filtros
 									</Button>
-								) : null}
+								)}
 							</div>
 						</TableCell>
 					</TableRow>
 				) : (
 					filteredCoupons.map((coupon) => (
 						<TableRow key={coupon.id} className="hover:bg-[#FBF9F4]/50 transition-colors">
+							{/* Código */}
 							<TableCell>
 								<div className="flex items-center gap-3">
 									<div className="p-2 bg-[#F2EDE3] rounded-lg">
@@ -104,21 +107,29 @@ export const CouponTable = ({
 									</button>
 								</div>
 							</TableCell>
+
+							{/* Descuento */}
 							<TableCell>
 								<Badge variant="secondary" className="bg-[#e1ceb2] text-[#5E3E2B] hover:bg-[#e1ceb2]">
 									{coupon.type === 'percentage' ? `${coupon.value}%` : `S/ ${coupon.value}`}
 								</Badge>
 							</TableCell>
+
+							{/* Uso */}
 							<TableCell className="text-[#857162]">
 								<span className="font-semibold text-[#5E3E2B]">{coupon.usedCount}</span>
-								<span className="text-xs"> / {coupon.usageLimit}</span>
+								<span className="text-xs"> / {coupon.usageLimit ?? '∞'}</span>
 							</TableCell>
+
+							{/* Vencimiento */}
 							<TableCell>
 								<div className="flex items-center gap-2 text-sm text-[#5E3E2B]">
 									<Calendar className="h-3.5 w-3.5 text-[#b76b39]" />
 									{format(addHours(parseISO(coupon.expirationDate), 5), 'dd MMM yyyy', { locale: es })}
 								</div>
 							</TableCell>
+
+							{/* Estado */}
 							<TableCell>
 								<Badge
 									className={
@@ -128,9 +139,23 @@ export const CouponTable = ({
 									{coupon.isActive ? 'Activo' : 'Inactivo'}
 								</Badge>
 							</TableCell>
+
+							{/* Acciones */}
 							<TableCell className="text-right">
 								<div className="flex gap-2 justify-end">
-									{/* Botón de Estado */}
+									{/* Editar ← nuevo */}
+									<Button
+										variant="outline"
+										size="icon"
+										disabled={loading}
+										onClick={() => openEditDialog(coupon)}
+										title="Editar cupón"
+										className="h-9 w-9 border-[#e1ceb2] text-[#5E3E2B] hover:bg-[#e1ceb2]/50 hover:text-[#5E3E2B] transition-all duration-200"
+									>
+										<Pencil className="h-4 w-4" />
+									</Button>
+
+									{/* Toggle estado */}
 									<Button
 										variant="outline"
 										size="icon"
@@ -147,12 +172,13 @@ export const CouponTable = ({
 										{loading ? (
 											<div className="h-4 w-4 border-2 border-[#b76b39] border-t-transparent rounded-full animate-spin" />
 										) : coupon.isActive ? (
-											<PowerOff className="h-4 w-4 animate-in fade-in zoom-in duration-300" />
+											<PowerOff className="h-4 w-4" />
 										) : (
-											<Power className="h-4 w-4 animate-in fade-in zoom-in duration-300" />
+											<Power className="h-4 w-4" />
 										)}
 									</Button>
 
+									{/* Eliminar */}
 									<Button
 										variant="outline"
 										size="icon"

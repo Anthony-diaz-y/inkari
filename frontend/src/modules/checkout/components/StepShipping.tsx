@@ -5,6 +5,7 @@ import { useCheckoutStore } from '../store/checkoutStore';
 import { stores } from '@/modules/store/adapters/StoreData';
 
 import { Clock, MapPin, ChevronLeft, ChevronRight } from 'lucide-react';
+import { useAuthStore } from '@/modules/auth/store/authStore';
 
 const StoreMap = dynamic(() => import('../../store/components/StoreMap'), {
 	ssr: false,
@@ -14,8 +15,19 @@ const StoreMap = dynamic(() => import('../../store/components/StoreMap'), {
 export function StepShipping() {
 	const { setStep, updateFormData, formData } = useCheckoutStore();
 	const [selectedStoreId, setSelectedStoreId] = useState<number | null>(formData.storeId || null);
+	const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
 
 	const selectedStore = stores.find((s) => s.id === selectedStoreId);
+
+	const handleBack = () => {
+		// Si no está autenticado, su paso previo fue el 2 (StepGuest)
+		// Si está autenticado, su paso previo fue el 1 (StepInfo)
+		if (!isAuthenticated) {
+			setStep(2);
+		} else {
+			setStep(1);
+		}
+	};
 
 	const handleSelect = (id: number) => {
 		const store = stores.find((s) => s.id === id);
@@ -71,14 +83,17 @@ export function StepShipping() {
 
 			{/* Botones */}
 			<div className="flex items-center justify-between gap-4 pt-4 border-t border-border">
-				<button onClick={() => setStep(1)} className="flex items-center gap-2 text-primary font-bold hover:underline px-4">
+				<button
+					onClick={handleBack}
+					className="flex items-center gap-2 text-primary font-bold hover:underline px-4 cursor-pointer"
+				>
 					<ChevronLeft size={20} /> Volver a mis datos
 				</button>
 
 				<button
 					disabled={!selectedStoreId}
-					onClick={() => setStep(3)}
-					className="bg-primary text-white px-10 py-4 rounded-full font-bold shadow-lg disabled:opacity-50 disabled:grayscale transition-all flex items-center gap-2 active:scale-95"
+					onClick={() => setStep(4)}
+					className="bg-primary text-white px-10 py-4 rounded-full font-bold shadow-lg disabled:opacity-50 disabled:grayscale transition-all flex items-center gap-2 active:scale-95 cursor-pointer"
 				>
 					Ir al pago <ChevronRight size={20} />
 				</button>

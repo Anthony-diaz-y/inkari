@@ -1,7 +1,8 @@
 import api from '@/shared/api/api';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { toast } from 'sonner';
+import { sileo } from 'sileo';
 import { OrderResponse } from '../../types/order.types';
+import { CloudAlert } from 'lucide-react';
 
 export const useOrdersAdmin = (page: number, status: string) => {
 	const queryClient = useQueryClient();
@@ -24,10 +25,14 @@ export const useOrdersAdmin = (page: number, status: string) => {
 		},
 		onSuccess: () => {
 			queryClient.invalidateQueries({ queryKey: ['admin-orders'] });
-			toast.success('Reembolso procesado correctamente');
+			sileo.success({ title: 'Reembolso procesado', description: 'El reembolso se ha realizado correctamente.' });
 		},
 		onError: (error: any) => {
-			toast.error(error.response?.data?.error || 'Error al procesar reembolso');
+			sileo.error({
+				title: 'Error al procesar reembolso',
+				description: error.response?.data?.error || 'Ocurrió un error al intentar procesar el reembolso.',
+				icon: <CloudAlert />,
+			});
 		},
 	});
 
@@ -39,10 +44,14 @@ export const useOrdersAdmin = (page: number, status: string) => {
 		onSuccess: () => {
 			// Esto hace que la tabla se vuelva a pedir al servidor y veas el cambio de estado
 			queryClient.invalidateQueries({ queryKey: ['admin-orders'] });
-			toast.success('Orden reactivada. El stock ha sido validado manualmente.');
+			sileo.success({ title: 'Restock procesado', description: 'El restock se ha realizado correctamente.' });
 		},
 		onError: (error: any) => {
-			toast.error(error.response?.data?.error || 'Error al intentar restockear');
+			sileo.error({
+				title: 'Error al procesar restock',
+				description: error.response?.data?.error || 'Ocurrió un error al intentar procesar el restock.',
+				icon: <CloudAlert />,
+			});
 		},
 	});
 

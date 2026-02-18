@@ -4,6 +4,7 @@ import { Coupon, Order, OrderItem, Product, User } from '../models';
 import sequelize from '../config/db';
 import { EmailService } from '../emails/OrderMail';
 import { logActivity } from '../utils/logger';
+import { reportCache } from '../utils/cache';
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!);
 
@@ -25,7 +26,7 @@ export const handleStripeWebhook = async (req: Request, res: Response) => {
 		case 'payment_intent.succeeded': {
 			const intent = event.data.object as any;
 			const paymentIntent = event.data.object as Stripe.PaymentIntent;
-			const { orderId, tempPassword, karisToEarn } = paymentIntent.metadata;
+			const { orderId, tempPassword, karisToEarn, deliveryAddress } = paymentIntent.metadata;
 
 			if (!orderId) break;
 
@@ -78,6 +79,8 @@ export const handleStripeWebhook = async (req: Request, res: Response) => {
 
 				await t.commit();
 
+				reportCache.flushAll();
+
 				// 6. Post-transacción
 				await logActivity('PAGO_RECIBIDO', `Orden #${order.orderNumber} pagada. +${karisEarned} Karis.`, order.userId);
 				EmailService.sendOrderConfirmation({
@@ -85,6 +88,7 @@ export const handleStripeWebhook = async (req: Request, res: Response) => {
 					orderNumber: order.orderNumber,
 					total: Number(order.total),
 					tempPassword: tempPassword || undefined,
+					address: deliveryAddress,
 				});
 			} catch (error) {
 				if (t) await t.rollback();

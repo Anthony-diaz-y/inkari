@@ -1,11 +1,22 @@
 'use server';
 
 import { cookies, headers } from 'next/headers';
+import { verifyTurnstile } from '@/shared/lib/turnstile/verify-turnstile';
 import { LoginSchema } from '../schemas';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api';
 
 export async function authenticate(formData: FormData) {
+	// Verificar Turnstile antes de cualquier lógica
+	const turnstileToken = formData.get('turnstileToken') as string;
+	const ip = (await headers()).get('x-forwarded-for') ?? undefined;
+
+	const { success: turnstileOk } = await verifyTurnstile(turnstileToken, ip);
+	if (!turnstileOk) {
+		return { success: false, errors: ['Verificación de seguridad fallida. Intenta de nuevo.'] };
+	}
+
+	// Validar datos con Zod
 	const loginCredentials = {
 		email: formData.get('email'),
 		password: formData.get('password'),
@@ -13,44 +24,29 @@ export async function authenticate(formData: FormData) {
 
 	const auth = LoginSchema.safeParse(loginCredentials);
 	if (!auth.success) {
-		const errors = auth.error.issues.map((issue) => issue.message);
-		return {
-			success: false,
-			errors,
-		};
+		return { success: false, errors: auth.error.issues.map((i) => i.message) };
 	}
 
-	const url = `${API_BASE_URL}/auth/login`;
-	const req = await fetch(url, {
+	// Llamar al backend
+	const req = await fetch(`${API_BASE_URL}/auth/login`, {
 		method: 'POST',
-		headers: {
-			'Content-Type': 'application/json',
-		},
-		body: JSON.stringify({
-			password: auth.data.password,
-			email: auth.data.email,
-		}),
+		headers: { 'Content-Type': 'application/json' },
+		body: JSON.stringify({ email: auth.data.email, password: auth.data.password }),
 	});
 
 	const json = await req.json();
 
 	if (!req.ok) {
-		const { error } = json;
-		return {
-			success: false,
-			errors: [error],
-		};
+		return { success: false, errors: [json.error] };
 	}
 
+	// Setear cookie
 	const host = (await headers()).get('host') || '';
 	let cookieDomain = undefined;
 
 	if (process.env.NODE_ENV === 'production') {
-		if (host.includes('herirt.dev')) {
-			cookieDomain = '.herirt.dev';
-		} else if (host.includes('inkari.shop')) {
-			cookieDomain = '.inkari.shop';
-		}
+		if (host.includes('herirt.dev')) cookieDomain = '.herirt.dev';
+		else if (host.includes('inkari.shop')) cookieDomain = '.inkari.shop';
 	}
 
 	(await cookies()).set({
@@ -60,12 +56,8 @@ export async function authenticate(formData: FormData) {
 		secure: true,
 		sameSite: 'lax',
 		path: '/',
-		// Solo aplicamos el dominio en producción
 		...(cookieDomain && { domain: cookieDomain }),
 	});
 
-	return {
-		success: true,
-		errors: [],
-	};
+	return { success: true, errors: [] };
 }

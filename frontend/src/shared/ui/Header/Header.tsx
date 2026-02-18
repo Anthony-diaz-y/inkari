@@ -68,7 +68,7 @@ const Header = ({ user }: Props) => {
 					{/* Logo + Desktop Links */}
 					<div className={HEADER_LEFT}>
 						<Link href={HEADER_CONFIG.PATHS.HOME} className={LOGO_WRAPPER}>
-							<Image src={HEADER_CONFIG.LOGO.DEFAULT} alt={HEADER_CONFIG.LOGO.ALT} width={80} height={90} priority />
+							<Image src={HEADER_CONFIG.LOGO.DEFAULT} alt={HEADER_CONFIG.LOGO.ALT} width={80} height={80} priority />
 						</Link>
 
 						<nav className={NAV_DESKTOP}>

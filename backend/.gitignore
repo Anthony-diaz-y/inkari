@@ -33,3 +33,8 @@ report.[0-9]_.[0-9]_.[0-9]_.[0-9]_.json
 
 # Finder (MacOS) folder config
 .DS_Store
+
+# test data volumes
+testlink_data
+qa_mariadb_data
+inkari_postgres_data

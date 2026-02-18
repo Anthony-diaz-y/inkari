@@ -2,9 +2,9 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { AnimatePresence, motion } from 'framer-motion';
-import { AlertCircle, Loader2, Save, Star, UserCheck, X } from 'lucide-react';
+import { AlertCircle, CloudAlert, Loader2, Save, Star, UserCheck, X } from 'lucide-react';
 import { useForm } from 'react-hook-form';
-import { toast } from 'sonner';
+import { sileo } from 'sileo';
 import { useProfile } from '../hooks/useProfile';
 import { UpdateProfileInput, updateProfileSchema } from '../schema/profile.schema';
 import { UserProfile } from '../types/client-profile.types';
@@ -50,12 +50,19 @@ export function EditProfileModal({ isOpen, onClose, initialData }: Props) {
 	const onSubmit = async (data: UpdateProfileInput) => {
 		try {
 			await updateMutation.mutateAsync(data);
-			toast.success(`¡Perfil actualizado, ${firstName}!`, {
+
+			sileo.success({
+				title: '¡Perfil actualizado!',
+				description: 'Tus datos de contacto han sido actualizados exitosamente.',
 				icon: <UserCheck className="text-emerald-500" />,
 			});
 			onClose();
 		} catch (error: any) {
-			toast.error(error.response?.data?.error || 'Hubo un error al actualizar');
+			sileo.error({
+				title: 'Error al actualizar',
+				description: error.message || 'No se pudo actualizar tu perfil. Intenta nuevamente.',
+				icon: <CloudAlert />,
+			});
 		}
 	};
 

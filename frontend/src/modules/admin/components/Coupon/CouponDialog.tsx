@@ -100,7 +100,7 @@ export const CouponDialog = ({ open, onOpenChange, coupon, onSave }: Props) => {
 						{/* Valor */}
 						<div className="flex flex-col gap-2">
 							<Label htmlFor="value">{selectedType === 'percentage' ? 'Porcentaje %' : 'Monto S/'}</Label>
-							<Input id="value" type="number" step="0.01" {...register('value', { valueAsNumber: true })} />
+							<Input min={0} id="value" type="number" step="0.01" {...register('value', { valueAsNumber: true })} />
 							{errors.value && <span className="text-xs text-destructive">{errors.value.message}</span>}
 						</div>
 
@@ -117,7 +117,7 @@ export const CouponDialog = ({ open, onOpenChange, coupon, onSave }: Props) => {
 						{/* Límite de Uso */}
 						<div className="flex flex-col gap-2">
 							<Label htmlFor="usageLimit">Límite Usos</Label>
-							<Input id="usageLimit" type="number" {...register('usageLimit', { valueAsNumber: true })} />
+							<Input id="usageLimit" min={0} type="number" {...register('usageLimit', { valueAsNumber: true })} />
 						</div>
 
 						{/* Min Compra */}
@@ -126,6 +126,7 @@ export const CouponDialog = ({ open, onOpenChange, coupon, onSave }: Props) => {
 							<Input
 								id="minPurchaseAmount"
 								type="number"
+								min={0}
 								step="0.01"
 								{...register('minPurchaseAmount', { valueAsNumber: true })}
 							/>
@@ -137,6 +138,7 @@ export const CouponDialog = ({ open, onOpenChange, coupon, onSave }: Props) => {
 							<Input
 								id="maxDiscountAmount"
 								type="number"
+								min={0}
 								step="0.01"
 								disabled={selectedType === 'fixed'}
 								{...register('maxDiscountAmount', { valueAsNumber: true })}
