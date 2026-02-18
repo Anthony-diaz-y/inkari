@@ -4,28 +4,26 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { BookOpen, CheckCircle, Loader2 } from 'lucide-react';
 import { useState } from 'react';
 import { LegalLayout, LegalHighlight } from '@/shared/ui/legal/LegalLayout';
+import { TurnstileWidget, useTurnstile } from '@/shared/ui/turnstile';
+import { enviarReclamacionAction } from '@/modules/reclamaciones/actions/reclamacion.action';
 
-type FormData = {
-	// Datos del consumidor
+export type ReclamacionData = {
 	nombres: string;
 	apellidos: string;
 	tipoDocumento: 'DNI' | 'CE' | 'RUC' | 'Pasaporte';
 	numeroDocumento: string;
 	email: string;
 	telefono: string;
-	// Bien contratado
 	tipoBien: 'Producto' | 'Servicio';
 	descripcionBien: string;
 	montoReclamado: string;
-	// Detalle de la reclamación
 	tipoReclamacion: 'Reclamo' | 'Queja';
 	descripcion: string;
 	pedido: string;
-	// Datos del pedido (opcional)
 	numeroPedido: string;
 };
 
-const INITIAL_FORM: FormData = {
+const INITIAL_FORM: ReclamacionData = {
 	nombres: '',
 	apellidos: '',
 	tipoDocumento: 'DNI',
@@ -46,34 +44,33 @@ const FIELD_CLASS =
 
 const LABEL_CLASS = 'block text-xs font-medium text-foreground mb-1.5';
 
-// NEXT_PUBLIC_API_URL/public/reclamaciones — crear ese endpoint en el backend para que guarde el reclamo en BD y mande un correo con Brevo.
-
 export default function LibroReclamacionesPage() {
-	const [form, setForm] = useState<FormData>(INITIAL_FORM);
+	const [form, setForm] = useState<ReclamacionData>(INITIAL_FORM);
 	const [loading, setLoading] = useState(false);
 	const [success, setSuccess] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 
-	const update = (field: keyof FormData, value: string) => setForm((prev) => ({ ...prev, [field]: value }));
+	const { token, onSuccess, onError, onExpire } = useTurnstile();
+
+	const update = (field: keyof ReclamacionData, value: string) => setForm((prev) => ({ ...prev, [field]: value }));
 
 	const handleSubmit = async (e: React.FormEvent) => {
 		e.preventDefault();
+
+		if (!token) {
+			setError('Por favor completa la verificación de seguridad.');
+			return;
+		}
+
 		setLoading(true);
 		setError(null);
 
 		try {
-			const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/public/reclamaciones`, {
-				method: 'POST',
-				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify({
-					...form,
-					fechaReclamo: new Date().toISOString(),
-				}),
-			});
+			const result = await enviarReclamacionAction({ ...form, turnstileToken: token });
 
-			if (!res.ok) {
-				const data = await res.json().catch(() => ({}));
-				throw new Error(data.message || 'Error al enviar la reclamación');
+			if (result.error) {
+				setError(result.error);
+				return;
 			}
 
 			setSuccess(true);
@@ -189,7 +186,7 @@ export default function LibroReclamacionesPage() {
 										required
 										className={FIELD_CLASS}
 										value={form.tipoDocumento}
-										onChange={(e) => update('tipoDocumento', e.target.value as FormData['tipoDocumento'])}
+										onChange={(e) => update('tipoDocumento', e.target.value as ReclamacionData['tipoDocumento'])}
 									>
 										<option value="DNI">DNI</option>
 										<option value="CE">Carné de Extranjería</option>
@@ -257,7 +254,7 @@ export default function LibroReclamacionesPage() {
 										required
 										className={FIELD_CLASS}
 										value={form.tipoBien}
-										onChange={(e) => update('tipoBien', e.target.value as FormData['tipoBien'])}
+										onChange={(e) => update('tipoBien', e.target.value as ReclamacionData['tipoBien'])}
 									>
 										<option value="Producto">Producto</option>
 										<option value="Servicio">Servicio</option>
@@ -364,6 +361,11 @@ export default function LibroReclamacionesPage() {
 							</div>
 						</fieldset>
 
+						{/* Turnstile — antes del botón de envío */}
+						<div className="flex justify-center">
+							<TurnstileWidget onSuccess={onSuccess} onError={onError} onExpire={onExpire} />
+						</div>
+
 						{/* Error */}
 						{error && <div className="bg-red-50 border border-red-200 rounded-xl p-3 text-sm text-red-700">{error}</div>}
 
@@ -375,7 +377,7 @@ export default function LibroReclamacionesPage() {
 							</p>
 							<button
 								type="submit"
-								disabled={loading || form.descripcion.length < 30}
+								disabled={loading || form.descripcion.length < 30 || !token}
 								className="w-full py-3 rounded-xl bg-[var(--color-irish)] text-white text-sm font-semibold hover:bg-[var(--color-mojo)] disabled:opacity-50 disabled:cursor-not-allowed transition-all flex items-center justify-center gap-2"
 							>
 								{loading ? (

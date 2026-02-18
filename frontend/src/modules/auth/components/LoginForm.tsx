@@ -1,5 +1,6 @@
 'use client';
 
+import { TurnstileWidget, useTurnstile } from '@/shared/ui/turnstile';
 import { Button } from '@/components/ui/button';
 import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
@@ -14,6 +15,7 @@ import { authenticate } from '../actions/authenticate-user-action';
 import { LoginSchema } from '../schemas';
 
 export default function LoginForm() {
+	const { token, onSuccess, onError, onExpire } = useTurnstile();
 	const [isLoading, setIsLoading] = useState(false);
 	const [showPassword, setShowPassword] = useState(false);
 	const router = useRouter();
@@ -26,20 +28,24 @@ export default function LoginForm() {
 	});
 
 	async function onSubmit(data: z.infer<typeof LoginSchema>) {
+		if (!token) {
+			sileo.error({ title: 'Verificación requerida', description: 'Por favor completa la verificación de seguridad.' });
+			return;
+		}
+
 		setIsLoading(true);
 		const formData = new FormData();
 		formData.append('email', data.email);
 		formData.append('password', data.password);
+		formData.append('turnstileToken', token);
 
 		try {
 			const result = await authenticate(formData);
 			if (result.success) {
 				sileo.success({ title: '¡Bienvenido de nuevo!', description: 'Has iniciado sesión exitosamente.', icon: <Coffee /> });
-				// Mas adelante redirigir a la pagina que el usuario intento acceder antes de loguearse
-				// o al home
 				router.push(redirect);
 			} else {
-				sileo.error({ title: 'Error', description: 'Credenciales inválidas', icon: <Lock /> });
+				sileo.error({ title: 'Error', description: result.errors?.[0] || 'Credenciales inválidas', icon: <Lock /> });
 			}
 		} catch (error) {
 			sileo.error({ title: 'Error', description: 'Error de conexión con el servidor', icon: <CloudAlert /> });
@@ -94,10 +100,15 @@ export default function LoginForm() {
 				/>
 			</FieldGroup>
 
+			{/* Turnstile  */}
+			<div className="flex justify-center">
+				<TurnstileWidget onSuccess={onSuccess} onError={onError} onExpire={onExpire} />
+			</div>
+
 			<Button
 				type="submit"
-				disabled={isLoading}
-				className="w-full h-12 text-md font-bold transition-all hover:scale-[1.01] active:scale-[0.98] bg-primary hover:bg-irish text-white cursor-pointer"
+				disabled={isLoading || !token}
+				className="w-full h-12 text-md font-bold transition-all hover:scale-[1.01] active:scale-[0.98] bg-primary hover:bg-irish text-white cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed disabled:scale-100"
 			>
 				{isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : 'Iniciar Sesión'}
 			</Button>

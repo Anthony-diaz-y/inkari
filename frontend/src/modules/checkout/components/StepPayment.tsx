@@ -1,5 +1,6 @@
 'use client';
 
+import { TurnstileWidget, useTurnstile } from '@/shared/ui/turnstile';
 import { useAuthStore } from '@/modules/auth/store/authStore';
 import { PaymentElement, useElements, useStripe } from '@stripe/react-stripe-js';
 import { ChevronLeft, Coffee, Lock, ShieldCheck, Timer } from 'lucide-react';
@@ -8,6 +9,7 @@ import { useEffect, useState } from 'react';
 import { sileo } from 'sileo';
 import { useCheckoutStore } from '../store/checkoutStore';
 import { useCartStore } from '@/modules/cart/store/cartStore';
+import { verifyTurnstileForPayment } from '../actions/payment-actions';
 
 export function StepPayment() {
 	const stripe = useStripe();
@@ -17,17 +19,11 @@ export function StepPayment() {
 	const { token, isAuthenticated, checkAuth } = useAuthStore();
 	const { formData, setStep, setOrderResult, updateFormData } = useCheckoutStore();
 	const { items, getSubtotal, clearCart } = useCartStore();
+	const { token: turnstileToken, onSuccess, onError, onExpire } = useTurnstile();
 
 	useEffect(() => {
 		checkAuth();
 	}, []);
-
-	// *!RESOLVER: Si el usuario no está autenticado, lo regresamos al paso 1 para que inicie sesión o continúe como invitado.
-	// useEffect(() => {
-	// 	if (!isAuthenticated) {
-	// 		setStep(1);
-	// 	}
-	// }, [isAuthenticated, setStep]);
 
 	const [isProcessing, setIsProcessing] = useState(false);
 
@@ -36,24 +32,25 @@ export function StepPayment() {
 	const amountToPay = Math.max(0, subtotal - discount);
 
 	const handlePayment = async () => {
-		if (!stripe || !elements) {
-			console.error('Stripe no ha inicializado');
+		if (!stripe || !elements) return;
+
+		if (!turnstileToken) {
+			sileo.error({ title: 'Verificación requerida', description: 'Por favor completa la verificación de seguridad.' });
 			return;
 		}
 
 		const paymentElement = elements.getElement(PaymentElement);
 		if (!paymentElement) {
-			sileo.error({
-				title: '¡Vaya!',
-				description: 'El formulario de pago no se ha cargado correctamente.',
-				icon: <Lock />,
-			});
+			sileo.error({ title: '¡Vaya!', description: 'El formulario de pago no se ha cargado correctamente.', icon: <Lock /> });
 			return;
 		}
 
 		setIsProcessing(true);
 
 		const processPaymentLogic = async () => {
+			const { success: turnstileOk, error: turnstileError } = await verifyTurnstileForPayment(turnstileToken);
+			if (!turnstileOk) throw new Error(turnstileError || 'Verificación de seguridad fallida');
+
 			// Validar formulario de Stripe
 			const { error: submitError } = await elements.submit();
 			if (submitError) throw new Error(submitError.message);
@@ -89,27 +86,18 @@ export function StepPayment() {
 			const data = await response.json();
 
 			if (!response.ok) {
-				if (data.error === 'El correo ya está registrado. Por favor inicia sesión.') {
-					setStep(1);
-				}
+				if (data.error === 'El correo ya está registrado. Por favor inicia sesión.') setStep(1);
 				throw new Error(data.error || 'Error al procesar la orden');
 			}
 
-			// Confirmación de Stripe
+			// Confirmar con Stripe
 			const { error: stripeError } = await stripe.confirmPayment({
 				elements,
 				clientSecret: data.clientSecret,
 				confirmParams: {
-					// Stripe requiere una URL de retorno para métodos que redirigen (como algunos bancos o wallets)
 					return_url: `${window.location.origin}/ecommerce/checkout/success`,
-					payment_method_data: {
-						billing_details: {
-							email: formData.email,
-							name: formData.name || '',
-						},
-					},
+					payment_method_data: { billing_details: { email: formData.email, name: formData.name || '' } },
 				},
-				// Esto evita que Stripe recargue la página si el pago es inmediato (como tarjeta)
 				redirect: 'if_required',
 			});
 
@@ -120,33 +108,17 @@ export function StepPayment() {
 
 		sileo.promise(processPaymentLogic(), {
 			position: 'top-center',
-			loading: {
-				title: 'Procesando tu pedido en Inkari...',
-				icon: <Timer />,
-			},
+			loading: { title: 'Procesando tu pedido en Inkari...', icon: <Timer /> },
 			success: (data) => {
-				// Acciones post-pago exitoso
 				setOrderResult({
 					orderNumber: data.orderNumber,
 					isNewUser: data.isNewUser,
 					tempPassword: data.tempPassword,
 				});
-
-				updateFormData({
-					phone: '',
-					notes: '',
-					couponCode: null,
-					couponDiscount: 0,
-				});
-
+				updateFormData({ phone: '', notes: '', couponCode: null, couponDiscount: 0 });
 				clearCart();
 				router.push('/ecommerce/checkout/success');
-
-				return {
-					title: '¡Pago exitoso!',
-					description: 'Disfruta tu café. Tu orden ha sido procesada.',
-					icon: <Coffee />,
-				};
+				return { title: '¡Pago exitoso!', description: 'Disfruta tu café. Tu orden ha sido procesada.', icon: <Coffee /> };
 			},
 			error: (err: any) => {
 				setIsProcessing(false);
@@ -176,7 +148,7 @@ export function StepPayment() {
 					<ShieldCheck className="w-8 h-8 text-emerald-500/20" />
 				</div>
 
-				{/* Resumen de Confirmación Estilizado */}
+				{/* Resumen */}
 				<div className="mb-8 p-5 bg-spanish/10 rounded-2xl border-l-4 border-reno space-y-3">
 					<p className="text-[10px] font-black text-beaver uppercase tracking-[0.2em]">Detalles de Entrega</p>
 					<div className="grid grid-cols-1 gap-1">
@@ -189,17 +161,22 @@ export function StepPayment() {
 					</div>
 				</div>
 
-				{/* Stripe Card Input Container */}
-				<div className="space-y-2 mb-8">
+				{/* Stripe Card Input */}
+				<div className="space-y-2 mb-6">
 					<label className="text-[10px] font-black text-beaver uppercase ml-2 tracking-widest">Datos de tarjeta</label>
 					<div className="p-4 border border-border rounded-2xl bg-white shadow-inner focus-within:ring-2 focus-within:ring-reno/20 transition-all">
 						<PaymentElement options={{ layout: 'tabs' }} />
 					</div>
 				</div>
 
+				{/* Turnstile */}
+				<div className="flex justify-center mb-6">
+					<TurnstileWidget onSuccess={onSuccess} onError={onError} onExpire={onExpire} />
+				</div>
+
 				<div className="flex flex-col gap-5">
 					<button
-						disabled={isProcessing || items.length === 0}
+						disabled={isProcessing || items.length === 0 || !turnstileToken}
 						onClick={handlePayment}
 						className="w-full bg-irish text-white py-5 rounded-2xl font-black text-lg shadow-xl shadow-irish/20 active:scale-[0.98] transition-all disabled:opacity-50 hover:bg-irish/95 flex items-center justify-center gap-2"
 					>
@@ -225,7 +202,6 @@ export function StepPayment() {
 			</div>
 
 			<div className="flex flex-col items-center gap-2 px-10">
-				<div className="flex gap-4 grayscale opacity-50">{/* Logos de Visa/Mastercard */}</div>
 				<p className="text-[9px] text-center text-muted-foreground leading-tight italic">
 					Encriptación de 256 bits. Al confirmar, autorizas el cargo a tu tarjeta para procesar tu orden en Inkari.
 				</p>
