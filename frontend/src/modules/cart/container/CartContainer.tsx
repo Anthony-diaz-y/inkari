@@ -5,11 +5,20 @@ import { useCartStore } from '../store/cartStore';
 import Link from 'next/link';
 import { ArrowLeft, ShoppingBag, Trash2, Plus, Minus, Coffee } from 'lucide-react';
 import Image from 'next/image';
+import { useEffect } from 'react';
 
 export default function CartContainer() {
 	const { items, updateQuantity, removeItem, getSubtotal } = useCartStore();
 	const isEmpty = items.length === 0;
 	const itemCount = items.reduce((acc, item) => acc + item.quantity, 0);
+
+	useEffect(() => {
+		window.scrollTo({
+			top: 0,
+			left: 0,
+			behavior: 'smooth',
+		});
+	}, []);
 
 	return (
 		<div className="min-h-screen bg-background flex flex-col font-poppins">
