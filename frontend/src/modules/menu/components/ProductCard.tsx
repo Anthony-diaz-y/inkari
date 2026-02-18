@@ -47,7 +47,7 @@ export default function ProductCard({ product }: ProductCardProps) {
 					}}
 				/>
 
-				{/* Overlay sutil en hover */}
+				{/* Overlay */}
 				<div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
 
 				{/* Badges */}
@@ -62,7 +62,7 @@ export default function ProductCard({ product }: ProductCardProps) {
 					</span>
 				)}
 
-				{/* Precio flotante en hover */}
+				{/* Precio */}
 				<div className="absolute bottom-3 right-3 translate-y-2 opacity-0 group-hover:translate-y-0 group-hover:opacity-100 transition-all duration-300">
 					<span className="bg-[var(--color-irish)] text-white text-sm font-bold px-3 py-1.5 rounded-full shadow-lg">
 						{formatPrice(product.basePrice)}

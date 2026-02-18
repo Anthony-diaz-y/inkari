@@ -1,17 +1,14 @@
 'use client';
 
-import { motion, AnimatePresence } from 'framer-motion';
-import { ChevronLeft, Leaf, Minus, Plus, ShoppingCart, Coffee, Check } from 'lucide-react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { Check, ChevronLeft, Coffee, Leaf, Minus, Plus, ShoppingCart } from 'lucide-react';
 import Image from 'next/image';
-import { useRouter } from 'next/navigation';
 import { sileo } from 'sileo';
 
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
 import { RadioGroup } from '@/components/ui/radio-group';
 import { useCartStore } from '@/modules/cart/store/cartStore';
-import { useProductCustomizationClient } from '../hooks/useProductCustomizationClient';
 import Link from 'next/link';
+import { useProductCustomizationClient } from '../hooks/useProductCustomizationClient';
 
 export default function ProductDetailsContainer({ initialProduct }: { initialProduct: any }) {
 	const addItem = useCartStore((state) => state.addItem);
