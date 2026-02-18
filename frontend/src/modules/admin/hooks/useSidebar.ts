@@ -6,9 +6,7 @@ const SIDEBAR_STORAGE_KEY = 'admin-sidebar-collapsed';
 
 export const useSidebar = () => {
 	// Inicializar desde localStorage para evitar parpadeos (mount -> lectura -> cambio)
-	const [isCollapsed, setIsCollapsed] = useState<boolean>(() => {
-		return false; // Valor por defecto, se actualizará en useEffect
-	});
+	const [isCollapsed, setIsCollapsed] = useState<boolean>(false);
 
 	const [isMounted, setIsMounted] = useState<boolean>(false);
 	// Flag to temporarily disable CSS transitions during the initial sync from localStorage.
