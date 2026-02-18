@@ -3,14 +3,14 @@ import { LegalHighlight, LegalLayout, LegalSection } from '@/shared/ui/legal/Leg
 
 export const metadata = {
 	title: 'Términos y Condiciones — Inkari',
-	description: 'Términos y condiciones de uso de la plataforma Inkari Coffee.',
+	description: 'Términos y condiciones de uso de la plataforma Inkari.',
 };
 
 export default function TerminosPage() {
 	return (
 		<LegalLayout
 			title="Términos y Condiciones"
-			subtitle="Condiciones de uso de la plataforma Inkari Coffee"
+			subtitle="Condiciones de uso de la plataforma Inkari"
 			lastUpdated="febrero 2026"
 			icon={<ScrollText size={24} />}
 		>
@@ -21,8 +21,8 @@ export default function TerminosPage() {
 
 			<LegalSection title="1. Identificación del titular">
 				<p>
-					<strong className="text-foreground">Inkari Coffee S.A.C.</strong>, con RUC [COMPLETAR], domicilio en [COMPLETAR
-					DIRECCIÓN], Lima, Perú. Correo de contacto:{' '}
+					<strong className="text-foreground">Inkari S.A.C.</strong>, con RUC 222333222333222, domicilio en Lima, Lima, Perú.
+					Correo de contacto:{' '}
 					<a href="mailto:info@inkari.shop" className="text-[var(--color-reno)] hover:underline">
 						info@inkari.shop
 					</a>
