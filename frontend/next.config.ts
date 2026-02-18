@@ -32,7 +32,7 @@ const nextConfig: NextConfig = {
 							"style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
 							"font-src 'self' https://fonts.gstatic.com",
 							"img-src 'self' data: blob: https:",
-							"connect-src 'self' https://api.inkari.shop https://challenges.cloudflare.com https://*.stripe.com",
+							"connect-src 'self' https://api.inkari.shop https://challenges.cloudflare.com https://*.stripe.com https://js.stripe.com/clover/stripe.js",
 							'worker-src blob:',
 						].join('; '),
 					},

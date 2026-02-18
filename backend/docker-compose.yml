@@ -13,6 +13,15 @@ services:
       - ./inkari_postgres_data:/var/lib/postgresql/data
 
   # --- INFRAESTRUCTURA DE QA ---
+  sonarqube:
+    image: sonarqube:community
+    container_name: inkari-sonarqube
+    ports:
+      - "9000:9000"
+    networks:
+      - inkari-network
+    environment:
+      - SONAR_ES_BOOTSTRAP_CHECKS_DISABLE=true
   mariadb:
     image: public.ecr.aws/bitnami/mariadb:10.11
     container_name: qa-database
@@ -62,6 +71,12 @@ services:
       - mariadb
     volumes:
       - mantis_internal_data:/var/www/html
+
+networks:
+  inkari-network:
+    driver: bridge
+    
+# sqp_2e5429e691f895e9e46e9f3e0e4e618c5c260401
 
 volumes:
   mantis_internal_data:
