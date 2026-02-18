@@ -18,19 +18,31 @@ export const useCoupons = () => {
 		},
 	});
 
-	// CREATE
+	// SAVE (CREATE OR UPDATE)
 	const saveMutation = useMutation({
 		mutationFn: async (payload: CreateCouponDTO & { id?: number }) => {
-			return api.post(API_URL, payload);
+			const { id, ...data } = payload;
+			if (id) {
+				// Si hay ID, llamamos al endpoint de actualización (PUT)
+				return api.put(`${API_URL}/${id}`, data);
+			}
+			// Si no hay ID, creamos uno nuevo (POST)
+			return api.post(API_URL, data);
 		},
-		onSuccess: () => {
+		onSuccess: (response, variables) => {
 			queryClient.invalidateQueries({ queryKey: ['coupons'] });
-			sileo.success({ title: 'Cupón guardado', description: 'El cupón se ha guardado exitosamente.' });
+			const isUpdate = !!variables.id;
+
+			sileo.success({
+				title: isUpdate ? 'Cupón actualizado' : 'Cupón guardado',
+				description: `El cupón se ha ${isUpdate ? 'actualizado' : 'guardado'} exitosamente.`,
+			});
 		},
-		onError: () => {
+		onError: (error: any) => {
+			const errorMessage = error.response?.data?.error || 'Hubo un problema. Intenta nuevamente.';
 			sileo.error({
-				title: 'Error al guardar',
-				description: 'Hubo un problema al guardar el cupón. Intenta nuevamente.',
+				title: 'Error en la operación',
+				description: errorMessage,
 				icon: <CloudAlert />,
 			});
 		},

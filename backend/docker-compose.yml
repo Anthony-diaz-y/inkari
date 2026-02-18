@@ -78,5 +78,7 @@ networks:
     
 # sqp_2e5429e691f895e9e46e9f3e0e4e618c5c260401
 
+#docker run --rm     --network backend_inkari-network     -e SONAR_HOST_URL="http://inkari-sonarqube:9000"     -v "/$(pwd):/usr/src"     sonarsource/sonar-scanner-cli:11.1     -Dsonar.projectKey=Inkari-Frontend     -Dsonar.sources=src     -Dsonar.token=TOKEN     -Dsonar.javascript.node.executable=/usr/bin/node
+
 volumes:
   mantis_internal_data:
