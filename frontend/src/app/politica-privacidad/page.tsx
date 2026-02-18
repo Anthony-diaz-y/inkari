@@ -2,7 +2,7 @@ import { Shield } from 'lucide-react';
 import { LegalHighlight, LegalLayout, LegalSection } from '@/shared/ui/legal/LegalLayout';
 
 export const metadata = {
-	title: 'Política de Privacidad — Inkari',
+	title: 'Política de Privacidad',
 	description: 'Política de privacidad y tratamiento de datos personales de Inkari Coffee.',
 };
 

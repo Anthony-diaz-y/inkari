@@ -2,7 +2,7 @@ import { ScrollText } from 'lucide-react';
 import { LegalHighlight, LegalLayout, LegalSection } from '@/shared/ui/legal/LegalLayout';
 
 export const metadata = {
-	title: 'Términos y Condiciones — Inkari',
+	title: 'Términos y Condiciones',
 	description: 'Términos y condiciones de uso de la plataforma Inkari.',
 };
 
