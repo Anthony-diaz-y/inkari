@@ -128,6 +128,9 @@ export class SizeController {
 				}
 			}
 
+			// Guardar precio anterior para comparar
+			const oldPriceModifier = size.basePriceModifier;
+
 			size.name = name ? name.trim() : size.name;
 			size.description = description !== undefined ? description?.trim() : size.description;
 			size.volume = volume !== undefined ? volume?.trim() : size.volume;
@@ -136,9 +139,30 @@ export class SizeController {
 			size.isActive = isActive ?? size.isActive;
 
 			await size.save();
+
+			// Si cambió el precio base, actualizar product_sizes que usan el precio por defecto
+			if (basePriceModifier !== undefined && basePriceModifier !== oldPriceModifier) {
+				// Actualizar solo los product_sizes que tienen el precio anterior no personalizados
+				const updated = await ProductSize.update(
+					{ priceModifier: basePriceModifier },
+					{ 
+						where: { 
+							sizeId: id,
+							priceModifier: oldPriceModifier // Solo los que no fueron personalizados
+						} 
+					}
+				);
+
+				console.log(`Actualizados ${updated[0]} product_sizes con el nuevo precio`);
+			}
+
 			clearProductCache(id);
 
-			res.json({ message: 'Tamaño actualizado', size });
+			res.json({ 
+				message: 'Tamaño actualizado', 
+				size,
+				productSizesUpdated: basePriceModifier !== oldPriceModifier 
+			});
 		} catch (error: any) {
 			console.error('Error en updateSize:', error);
 
