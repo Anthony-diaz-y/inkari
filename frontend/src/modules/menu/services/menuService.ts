@@ -2,15 +2,6 @@
 import api from '@/shared/api/api';
 import { Category, ProductDetail } from '../types/menu';
 
-const slugify = (text: string) =>
-	text
-		.toLowerCase()
-		.normalize('NFD')
-		.replace(/[\u0300-\u036f]/g, '') // Quita tildes
-		.replace(/[^\w\s-]/g, '') // Quita caracteres raros
-		.replace(/\s+/g, '-') // Espacios por guiones
-		.trim();
-
 export const menuService = {
 	getCategories: async () => {
 		const { data } = await api.get<Category[]>('/public/categories');
@@ -24,21 +15,22 @@ export const menuService = {
 		return data;
 	},
 
-	getProductById: async (productId: number | string) => {
-		const { data } = await api.get<ProductDetail>(`/public/products/${productId}`);
-		return data;
-	},
-
 	getPopularProducts: async () => {
 		const { data } = await api.get<ProductDetail[]>('/public/products/popular');
 		return data;
 	},
 
-	getProductBySlug: async (slug: string): Promise<ProductDetail | undefined> => {
-		// Obtenemos todos los productos
-		const { data: products } = await api.get<ProductDetail[]>('/public/products');
+	// Para la tienda (por slug) — usa fetch nativo para aprovechar next: { revalidate }
+	getProductBySlug: async (slug: string): Promise<ProductDetail | null> => {
+		const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/public/products/by-slug/${slug}`, { next: { revalidate: 60 } });
+		if (!res.ok) return null;
+		return res.json();
+	},
 
-		// Buscamos el que coincida con el slug generado
-		return products.find((p) => slugify(p.name) === slug);
+	// Para prefetch client-side desde ProductCard
+	getProductBySlugClient: async (slug: string): Promise<ProductDetail | null> => {
+		const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/public/products/by-slug/${slug}`);
+		if (!res.ok) return null;
+		return res.json();
 	},
 };

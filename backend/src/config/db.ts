@@ -8,7 +8,7 @@ import * as Models from '../models';
 const sequelize = new Sequelize(process.env.DATABASE_URL!, {
 	logging: false, // Deshabilitado
 	dialectOptions: {
-		ssl: { require: false },
+		// ssl: { require: false },
 	},
 });
 

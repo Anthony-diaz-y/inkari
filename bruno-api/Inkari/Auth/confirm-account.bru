@@ -1,0 +1,22 @@
+meta {
+  name: confirm-account
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{localhost}}/auth/confirm-account
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "token": "287258"
+  }
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

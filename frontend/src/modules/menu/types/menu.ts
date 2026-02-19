@@ -59,4 +59,5 @@ export interface ProductDetail {
 	category: Category;
 	sizes: ProductSize[];
 	customizations: ProductCustomization[];
+	slug: string;
 }

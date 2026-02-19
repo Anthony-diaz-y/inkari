@@ -1,5 +1,5 @@
+// src/app/ecommerce/menu/product/[slug]/page.tsx
 import { Metadata } from 'next';
-
 import { notFound } from 'next/navigation';
 import ProductDetailsContainer from '@/modules/menu/container/ProductDetails';
 import { menuService } from '@/modules/menu/services/menuService';
@@ -23,7 +23,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 				images: [product.image],
 			},
 		};
-	} catch (error) {
+	} catch {
 		return { title: 'Producto | Inkari Coffee' };
 	}
 }
@@ -33,7 +33,6 @@ export default async function Page({ params }: Props) {
 
 	try {
 		const product = await menuService.getProductBySlug(slug);
-
 		if (!product) return notFound();
 
 		return (

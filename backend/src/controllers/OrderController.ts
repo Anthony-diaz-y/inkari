@@ -14,7 +14,8 @@ import {
 import { hashPassword } from '../utils/auth';
 import Stripe from 'stripe';
 import { logActivity } from '../utils/logger';
-import { col, fn } from 'sequelize';
+import { col, fn, Op } from 'sequelize';
+import colors from 'colors';
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!);
 
 export class OrderController {

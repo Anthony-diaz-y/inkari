@@ -10,6 +10,10 @@ import OrderItem from '../order/OrderItem';
 			unique: true,
 			fields: ['name', 'categoryId'], //Nombre único por categoría
 		},
+		{
+			unique: true,
+			fields: ['slug'], // Índice para lookup rápido por slug
+		},
 	],
 } as any)
 class Product extends Model {
@@ -51,6 +55,12 @@ class Product extends Model {
 		defaultValue: true,
 	})
 	declare isActive: boolean;
+
+	@Column({
+		type: DataType.STRING(200),
+		allowNull: true,
+	})
+	declare slug: string;
 
 	@ForeignKey(() => Category)
 	@Column(DataType.INTEGER)

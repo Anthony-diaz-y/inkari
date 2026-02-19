@@ -29,5 +29,7 @@ router.post('/check-email', PublicController.checkEmailExists);
 
 // GET /api/products/:id (detalle de producto)
 router.get('/products/:id', param('id').isInt().withMessage('ID inválido'), handleInputErrors, PublicController.getProductById);
+// GET /api/products/:id (detalle de producto)
+router.get('/products/by-slug/:slug', ProductController.getProductBySlug);
 
 export default router;
