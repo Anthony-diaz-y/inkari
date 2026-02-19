@@ -1,33 +1,33 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import { usePathname } from 'next/navigation';
 import { StockAlertModal } from '../components/Dashboard/StockAlertModal';
 
 export const StockAlertContainer = () => {
   const [isOpen, setIsOpen] = useState(false);
   const [products, setProducts] = useState([]);
+  const pathname = usePathname();
 
   useEffect(() => {
     const fetchLowStock = async () => {
+      /**
+       * RESTRICCIÓN DE RUTA:
+       
+       */
+      if (pathname !== '/admin/dashboard') {
+       
+        return;
+      }
+
       try {
         const apiUrl = `${process.env.NEXT_PUBLIC_API_URL}/admin/products/inventory/low-stock`;
         
-        /**
-         * 
-         * Se usa una combinación del token o identificador de sesión para la llave.
-         * Si el usuario cierra sesión y vuelve a entrar, las cookies/tokens cambian,
-         * lo que nos permite diferenciar una "nueva entrada".
-         * no funcina muy bien pero algo es algo
-         */
-        const sessionIdentifier = document.cookie.split('; ').find(row => row.startsWith('connect.sid'))?.split('=')[1] || 'default';
-        const sessionKey = `inkari_stock_alert_seen_${sessionIdentifier.slice(-10)}`;
-        
-        const alreadyShown = sessionStorage.getItem(sessionKey);
-        if (alreadyShown === 'true') return;
+        console.log('[StockAlertContainer] Detectada ruta Dashboard. Validando inventario...');
 
         const response = await fetch(apiUrl, {
           method: 'GET',
-          credentials: 'include', // Importante para enviar la sesión actual
+          credentials: 'include',
           headers: {
             'Accept': 'application/json',
             'Content-Type': 'application/json'
@@ -41,8 +41,6 @@ export const StockAlertContainer = () => {
           if (lowStockArray.length > 0) {
             setProducts(lowStockArray);
             setIsOpen(true);
-            // Marcamos como visto para ESTA identificación de sesión específica
-            sessionStorage.setItem(sessionKey, 'true');
           }
         }
       } catch (error) {
@@ -50,9 +48,13 @@ export const StockAlertContainer = () => {
       }
     };
 
+    // Pequeño delay para permitir que el dashboard cargue visualmente primero
     const timer = setTimeout(fetchLowStock, 1500);
+    
     return () => clearTimeout(timer);
-  }, []);
+    
+    // El efecto se vuelve a disparar cada vez que el pathname cambia
+  }, [pathname]);
 
   const handleClose = () => {
     setIsOpen(false);
