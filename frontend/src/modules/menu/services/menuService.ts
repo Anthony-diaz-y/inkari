@@ -20,6 +20,11 @@ export const menuService = {
 		return data;
 	},
 
+	getProductById: async (productId: number | string) => {
+		const { data } = await api.get<ProductDetail>(`/public/products/${productId}`);
+		return data;
+	},
+
 	// Para la tienda (por slug) — usa fetch nativo para aprovechar next: { revalidate }
 	getProductBySlug: async (slug: string): Promise<ProductDetail | null> => {
 		const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/public/products/by-slug/${slug}`, { next: { revalidate: 60 } });

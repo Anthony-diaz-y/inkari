@@ -65,11 +65,11 @@ export function useMenuData() {
 /**
  * Hook para obtener el detalle de un producto por su ID
  */
-// export function useProductDetail(productId: number | null) {
-// 	return useQuery<ProductDetail>({
-// 		queryKey: ['menu', 'product', productId],
-// 		queryFn: () => menuService.getProductById(productId!),
-// 		enabled: !!productId,
-// 		staleTime: 1000 * 60 * 5,
-// 	});
-// }
+export function useProductDetail(productId: number | null) {
+	return useQuery<ProductDetail>({
+		queryKey: ['menu', 'product', productId],
+		queryFn: () => menuService.getProductById(productId!),
+		enabled: !!productId,
+		staleTime: 1000 * 60 * 5,
+	});
+}
