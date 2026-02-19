@@ -20,28 +20,29 @@ export default function ProductCard({ product }: ProductCardProps) {
 	const isOutOfStock = product.stock === 0;
 	const isLowStock = product.stock > 0 && product.stock < 10;
 
+	// Tilt 3D
 	const x = useMotionValue(0);
 	const y = useMotionValue(0);
-
 	const rotateX = useSpring(useTransform(y, [-0.5, 0.5], [4, -4]), { stiffness: 300, damping: 30 });
 	const rotateY = useSpring(useTransform(x, [-0.5, 0.5], [-4, 4]), { stiffness: 300, damping: 30 });
 	const scale = useSpring(1, { stiffness: 300, damping: 25 });
 
 	const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
 		const rect = e.currentTarget.getBoundingClientRect();
-		const nx = (e.clientX - rect.left) / rect.width - 0.5;
-		const ny = (e.clientY - rect.top) / rect.height - 0.5;
-		x.set(nx);
-		y.set(ny);
+		x.set((e.clientX - rect.left) / rect.width - 0.5);
+		y.set((e.clientY - rect.top) / rect.height - 0.5);
 	};
 
 	const handleMouseEnter = () => {
 		scale.set(1.02);
-		queryClient.prefetchQuery({
-			queryKey: ['menu', 'product', product.id],
-			queryFn: () => menuService.getProductById(product.id),
-			staleTime: 1000 * 60 * 5,
-		});
+		// Prefetch por slug — usa la misma queryKey que usará el detalle
+		if (product.slug) {
+			queryClient.prefetchQuery({
+				queryKey: ['menu', 'product', 'slug', product.slug],
+				queryFn: () => menuService.getProductBySlugClient(product.slug),
+				staleTime: 1000 * 60 * 5,
+			});
+		}
 	};
 
 	const handleMouseLeave = () => {
@@ -60,6 +61,7 @@ export default function ProductCard({ product }: ProductCardProps) {
 				isOutOfStock ? 'opacity-70' : ''
 			}`}
 		>
+			{/* Brillo de superficie */}
 			<motion.div
 				style={{
 					background: useTransform(
@@ -71,6 +73,7 @@ export default function ProductCard({ product }: ProductCardProps) {
 				className="absolute inset-0 z-10 pointer-events-none rounded-2xl"
 			/>
 
+			{/* Sombra animada */}
 			<motion.div
 				className="absolute -inset-px rounded-2xl pointer-events-none"
 				initial={{ boxShadow: '0 2px 8px 0 rgba(94,62,43,0.06)' }}
@@ -97,7 +100,6 @@ export default function ProductCard({ product }: ProductCardProps) {
 					/>
 				</motion.div>
 
-				{/* Overlay */}
 				<motion.div
 					className="absolute inset-0 bg-gradient-to-t from-black/30 via-transparent to-transparent pointer-events-none"
 					initial={{ opacity: 0 }}
@@ -105,7 +107,6 @@ export default function ProductCard({ product }: ProductCardProps) {
 					transition={{ duration: 0.3 }}
 				/>
 
-				{/* Badges */}
 				{isOutOfStock && (
 					<span className="absolute top-3 left-3 bg-black/70 backdrop-blur-sm text-white text-[10px] font-bold uppercase tracking-widest px-2.5 py-1 rounded-full z-10">
 						Agotado
@@ -117,7 +118,6 @@ export default function ProductCard({ product }: ProductCardProps) {
 					</span>
 				)}
 
-				{/* Precio flotante */}
 				<motion.div
 					className="absolute bottom-3 right-3 z-10"
 					initial={{ y: 10, opacity: 0 }}
@@ -132,10 +132,8 @@ export default function ProductCard({ product }: ProductCardProps) {
 
 			{/* Contenido */}
 			<div className="p-4 flex flex-col flex-1 gap-2 relative z-10">
-				{/* Categoría */}
 				<p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[var(--color-beaver)]">{product.category.name}</p>
 
-				{/* Nombre */}
 				<motion.h3
 					className="font-bold text-base text-foreground leading-snug line-clamp-2"
 					whileHover={{ color: 'var(--color-irish)' }}
@@ -144,15 +142,12 @@ export default function ProductCard({ product }: ProductCardProps) {
 					{product.name}
 				</motion.h3>
 
-				{/* Descripción */}
 				{product.description && (
 					<p className="text-xs text-muted-foreground line-clamp-2 leading-relaxed flex-1">{product.description}</p>
 				)}
 
-				{/* Footer */}
 				<div className="flex items-center justify-between pt-3 mt-auto border-t border-border/50">
 					<span className="text-lg font-bold text-[var(--color-reno)]">{formatPrice(product.basePrice)}</span>
-
 					<motion.span
 						className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-[var(--color-irish)]/60"
 						whileHover={{ color: 'var(--color-irish)', x: 2 }}
